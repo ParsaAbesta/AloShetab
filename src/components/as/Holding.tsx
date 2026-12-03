@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { money } from './util';
+import { MIZKALA_PUBLIC_ENABLE } from '@/lib/constants';
 
 const PILLARS = [
   { view: 'services' as const, icon: Briefcase, tKey: 'pillar1t' as const, dKey: 'pillar1d' as const, accent: 'from-emerald-600 to-emerald-800' },
@@ -164,9 +165,9 @@ export default function Holding() {
       {/* نوار جستجو — زیر اسلایدر (پیام ۱۱) */}
       <GlobalSearchBar lang={lang} />
 
-      {/* چهار ستون هلدینگ */}
-      <section className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {PILLARS.map((p, i) => (
+      {/* ستون‌های هلدینگ — پیام ۲۱: تا تأیید قیمت‌ها، کارت میز کالا از صفحهٔ اصلی حذف می‌شود */}
+      <section className={`mt-8 grid gap-3 sm:grid-cols-2 ${MIZKALA_PUBLIC_ENABLE ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+        {PILLARS.filter((p) => MIZKALA_PUBLIC_ENABLE || p.view !== 'products').map((p, i) => (
           <motion.div key={p.view} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}>
             <Card className="group h-full cursor-pointer transition-all hover:shadow-lg hover:-translate-y-1" onClick={() => setView(p.view)}>
               <CardContent className="flex h-full flex-col gap-3 p-5">

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ThemeProvider } from 'next-themes';
-import { Zap, Moon, Sun, Languages, Menu, X, MoreHorizontal, Globe2 } from 'lucide-react';
+import { Zap, Moon, Sun, Languages, Menu, X, MoreHorizontal, Globe2, ShoppingBag } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useAs, type View } from './store';
 import { t } from './i18n';
@@ -19,7 +19,9 @@ import Join from './Join';
 import Admin from './Admin';
 import ChatBot from './ChatBot';
 import GetAppButton from './GetApp';
+import { MIZKALA_PUBLIC_ENABLE } from '@/lib/constants';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
@@ -31,7 +33,8 @@ function NavButtons({ lang, view, setView, onPick, className }: { lang: 'fa' | '
   const primary: { key: View; label: string }[] = [
     { key: 'home', label: t('navHolding', lang) },
     { key: 'services', label: t('navServices', lang) },
-    { key: 'products', label: t('navProducts', lang) },
+    // پیام ۲۱: تا تأیید قیمت‌ها، میز کالا از منو حذف می‌شود
+    ...(MIZKALA_PUBLIC_ENABLE ? [{ key: 'products' as View, label: t('navProducts', lang) }] : []),
     { key: 'invest', label: t('navInvest', lang) },
     { key: 'fund', label: t('navFund', lang) },
   ];
@@ -98,6 +101,34 @@ function EditionSwitch({ compact = false }: { compact?: boolean }) {
       >
         {t('editionWORLD', lang)}
       </button>
+    </div>
+  );
+}
+
+/** پیام ۲۱: پردهٔ موقت میز کالا — تا تأیید قیمت‌ها */
+function MizkalaDisabled() {
+  const { lang, setView: setViewNav } = useAs();
+  const fa = lang === 'fa';
+  return (
+    <div className="mx-auto max-w-2xl px-4 py-14">
+      <Card className="text-center">
+        <CardContent className="flex flex-col items-center gap-4 py-12">
+          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <ShoppingBag className="h-8 w-8" />
+          </span>
+          <p className="text-lg font-extrabold">
+            {fa ? 'میز کالا موقتاً غیرفعال است' : 'Goods desk is temporarily disabled'}
+          </p>
+          <p className="max-w-md text-sm leading-7 text-muted-foreground">
+            {fa
+              ? 'نمایش موجودی و قیمت کالا تا نهایی‌شدن و تأیید قیمت‌ها موقتاً غیرفعال شده است. به‌زودی با قیمت‌های تأییدشده دوباره افتتاح می‌شود. برای مشاوره و خرید، با پشتیبانی تماس بگیرید.'
+              : 'Inventory and pricing display is temporarily disabled until prices are confirmed. The goods desk will reopen soon with approved prices. Contact support for purchases.'}
+          </p>
+          <Button variant="outline" onClick={() => setViewNav('services')}>
+            {fa ? 'رفتن به میز خدمات' : 'Go to services desk'}
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   );
 }
@@ -261,7 +292,8 @@ export default function AsApp({ initialView }: { initialView?: View } = {}) {
         <main className="flex-1">
           {view === 'home' && <Holding />}
           {view === 'services' && <Catalog />}
-          {view === 'products' && <Products />}
+          {/* پیام ۲۱: تا تأیید قیمت‌ها، مسیر میز کالا پردهٔ «موقتاً غیرفعال» می‌گیرد */}
+          {view === 'products' && (MIZKALA_PUBLIC_ENABLE ? <Products /> : <MizkalaDisabled />)}
           {view === 'invest' && <Invest />}
           {view === 'fund' && <Fund />}
           {view === 'order' && <OrderWizard />}

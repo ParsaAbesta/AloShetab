@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getSettings } from '@/lib/settings';
 import { isPriceFresh, freshCutoffJalaliKey, freshCutoffLabel, courierFeeFor, roundPrice, PRICE_RULE_V3 } from '@/lib/inventory';
-import { HEAVY_GOODS_CATEGORIES } from '@/lib/constants';
+import { HEAVY_GOODS_CATEGORIES, MIZKALA_PUBLIC_ENABLE } from '@/lib/constants';
 import { computeOfferPolicy } from '@/lib/policy';
 
 export const dynamic = 'force-dynamic';
@@ -14,9 +14,27 @@ export const dynamic = 'force-dynamic';
  *  • «موجودی فقط از بروزترین موجودی انبارها» — عدد موجودی از تازه‌ترین استعلام انبار
  *  • افزودنی پرداخت = سهم کارشناس (۱۶٫۵–۲۰٪+) + افزایش قیمت پلتفرم (۱۰–۱۶٫۵٪)
  *    + هزینهٔ ارسال و بسته‌بندی (پیک) — فقط در صفحهٔ پرداخت
- *  فقط قیمت‌های تازه (از ۱۴۰۵/۰۸/۱۰ = ۲۰۲۶/۱۱/۰۱ به بعد) نمایش داده می‌شوند. */
+ *  فقط قیمت‌های تازه (از ۱۴۰۵/۰۸/۱۰ = ۲۰۲۶/۱۱/۰۱ به بعد) نمایش داده می‌شوند.
+ *  پیام ۲۱ (v5.1): تا تأیید قیمت‌ها، MIZKALA_PUBLIC_ENABLE=false — فهرست عمومی خالی برمی‌گردد. */
 export async function GET() {
   const s = await getSettings();
+
+  // پیام ۲۱: کلید موقت — تا تأیید قیمت‌ها هیچ موجودی و قیمتی به نمایش عمومی نمی‌رود
+  if (!MIZKALA_PUBLIC_ENABLE) {
+    return NextResponse.json({
+      enabled: false,
+      products: [],
+      goods: [],
+      software: [],
+      checkout: {
+        minInvoice: parseInt(s.MIN_INVOICE_AMOUNT || '5000000', 10) || 5000000,
+        freshFromIso: s.PRICE_FRESH_FROM,
+        freshFromJalali: freshCutoffLabel(s.PRICE_FRESH_FROM),
+      },
+      notice: 'میز کالا موقتاً تا تأیید قیمت‌ها غیرفعال است — به‌زودی با قیمت‌های تأییدشده افتتاح می‌شود.',
+    });
+  }
+
   const cutoff = freshCutoffJalaliKey(s.PRICE_FRESH_FROM);
   const minInvoice = parseInt(s.MIN_INVOICE_AMOUNT || '5000000', 10) || 5000000;
   const courierSmall = parseInt(s.COURIER_FEE_SMALL || '250000', 10) || 250000;

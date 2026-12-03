@@ -436,16 +436,19 @@ export default function Products() {
   const [products, setProducts] = useState<ProductLite[] | null>(null);
   const [selected, setSelected] = useState<ProductLite | null>(null);
   const [minInvoice, setMinInvoice] = useState(5_000_000);
+  const [disabledNote, setDisabledNote] = useState<string | null>(null); // پیام ۲۱: پردهٔ موقت تا تأیید قیمت‌ها
   const fa = lang === 'fa';
 
   useEffect(() => {
     fetch('/api/products')
       .then((r) => r.json())
       .then((d) => {
+        if (d?.enabled === false) setDisabledNote(d.notice ?? (fa ? 'میز کالا موقتاً تا تأیید قیمت‌ها غیرفعال است.' : 'Goods desk is temporarily disabled.'));
         setProducts(d.products ?? []);
         if (d.checkout?.minInvoice) setMinInvoice(d.checkout.minInvoice);
       })
       .catch(() => setProducts([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const goods = useMemo(() => (products ?? []).filter((p) => p.section === 'GOODS'), [products]);
@@ -460,6 +463,13 @@ export default function Products() {
           <p className="mt-3 text-sm sm:text-base leading-7 opacity-90">{t('productsSub', lang)}</p>
         </div>
       </section>
+
+      {disabledNote && (
+        <div className="mt-6 flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm leading-6 text-amber-900 dark:text-amber-200">
+          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" />
+          <span>{disabledNote}</span>
+        </div>
+      )}
 
       {!products ? (
         <div className="mt-10 flex items-center justify-center gap-2 text-muted-foreground">
