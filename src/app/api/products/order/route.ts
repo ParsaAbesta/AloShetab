@@ -4,7 +4,7 @@ import { db } from '@/lib/db';
 import { queueReport, logActivity } from '@/lib/reports';
 import { formatJalaliTime } from '@/lib/jalali';
 import { getSettings, isFrozen } from '@/lib/settings';
-import { GOODS_LEAD_DAYS, SERVICE_LEAD_DAYS } from '@/lib/constants';
+import { GOODS_LEAD_DAYS, SERVICE_LEAD_DAYS, MIZKALA_PUBLIC_ENABLE } from '@/lib/constants';
 import { computeCheckout17, courierFeeFor, isPriceFresh, freshCutoffJalaliKey, freshCutoffLabel } from '@/lib/inventory';
 import { isFirstInvoiceAnyDesk } from '@/lib/referral';
 
@@ -45,6 +45,14 @@ function productOrderCode(): string {
  *  تخفیف ۱۰٪ فقط فاکتور اول مشتری معرفی‌شده؛ پیک و خرید از سهم بانک مهر (در گردش) پرداخت می‌شود؛
  *  تعدیل به حداقل فاکتور ۵٬۰۰۰٬۰۰۰ تومان (پیام ۱۲). */
 export async function POST(req: Request) {
+  // پیام ۲۱: تا تأیید قیمت‌ها، ثبت سفارش میز کالا ممنوع است
+  if (!MIZKALA_PUBLIC_ENABLE) {
+    return NextResponse.json(
+      { error: 'MIZKALA_DISABLED', message: 'ثبت سفارش کالا موقتاً تا تأیید قیمت‌ها غیرفعال است. پس از افتتاح مجدد میز کالا با قیمت‌های تأییدشده، امکان خرید وجود خواهد داشت.' },
+      { status: 503 }
+    );
+  }
+
   // توقف عملیات توسط حسابدار هوشمند
   const fr = await isFrozen();
   if (fr.frozen) {

@@ -1,0 +1,19 @@
+{
+  // ─── AloShetab v5.1-IR — استقرار روی Cloudflare Workers (مسیر رسمی OpenNext) ───
+  // این فایل توسط Workflow «deploy-cloudflare-ir» پس از ساخت .open-next استفاده می‌شود.
+  // نام Worker: aloshetab-ir  →  آدرس آزمایشی: https://aloshetab-ir.<account>.workers.dev
+  // دامنهٔ اصلی (aloshetab.ir) بعداً از پنل Cloudflare به‌صورت Custom Domain وصل می‌شود.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "aloshetab-ir",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-04-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "workers_dev": true
+}
