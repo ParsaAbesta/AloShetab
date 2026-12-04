@@ -1,3 +1,44 @@
+name: Build OpenNext bundle for Cloudflare
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NEXT_CF: '1'
+        run: npx opennextjs-cloudflare build
+۴. بعد از خط NEXT_CF: '1' این دو خط را اضافه کنید (دقیقاً با همان تورفتگی خط بالا — ۱۰ فاصله):
+
+yaml
+          NODE_OPTIONS: --max-old-space-size=6144
+          NEXT_TELEMETRY_DISABLED: '1'
+۵. دکمهٔ سبز Commit changes… (بالای صفحه) → گزینهٔ «Commit directly to main» → دوباره Commit changes.
+
+نکته: اگر ترجیح می‌دهید کل فایل را یک‌جا جایگزین کنید به‌جای ویرایش دستی، فایل آماده را از aloshetab-deploy-cloudflare.yml دانلود و محتوایش را در همان صفحهٔ ویرایش، بعد از انتخاب‌همه (Select all) جای‌گذاری کنید — نتیجه یکسان است.
+
+گام ۲ — اجرای workflow
+۱. این لینک را باز کنید (صفحهٔ خود workflow با دکمهٔ اجرا):
+
+صفحهٔ deploy-cloudflare-ir — Run workflow
+
+۲. سمت راست، Run workflow را بزنید → Branch روی main بماند → دکمهٔ سبز Run workflow را تأیید کنید.
+
+۳. چند ثانیه بعد صفحه را refresh کنید — اجرای جدید با نام deploy-cloudflare-ir #2 بالای لیست ظاهر می‌شود:
+
+لیست اجراها در تب Actions
+
+راه میان‌بر بدون ویرایش فایل: از صفحهٔ اجرای قرمز قبلی با دکمهٔ ⋯ گزینهٔ Re-run failed jobs را بزنید: اجراهای قبلی — چون build در بازسازی من سه بار سبز شد، احتمال موفقیت re-run ساده هم بالاست.
+
+گام ۳ — پایش اجرا
+زمان‌های مورد انتظار در اجرای جدید:
+
+مراحل آماده‌سازی و Load all data: حدود ۴ تا ۶ دقیقه
+Build OpenNext: حدود ۳ تا ۵ دقیقه — اگر لاگ موقتاً بی‌حرکت شد عادی است
+Deploy to Cloudflare + Set secret + Done: حدود ۱ تا ۲ دقیقه
+هر زمان خواستید بنویسید «وضعیت» تا من هم از طریق API زنده چک کنم.
+
+گام ۴ — وقتی سبز تمام شد
+روی اجرا و بعد روی مرحلهٔ Done بزنید — در لاگ آن، آدرس آزمایشی https://aloshetab-ir.<your-subdomain>.workers.dev را می‌بینید که باید در مرورگر باز و بررسی شود. اتصال دامنهٔ aloshetab.ir بعداً از پنل Cloudflare (Workers & Pages → aloshetab-ir → Settings → Domains & Routes) انجام می‌شود.
+
+اگر دوباره قرمز شد
+۱. صفحهٔ اجرا را باز کنید: لیست اجراها
+۲. روی اجرا و سپس روی مرحلهٔ قرمز Build OpenNext bundle for Cloudflare بزنید تا لاگش باز شود.
 name: deploy-cloudflare-ir
 
 # ─── AloShetab v5.1-IR — استقرار روی Cloudflare Workers (مسیر OpenNext + Neon) ───
@@ -221,10 +262,13 @@ jobs:
           node fix_version.mjs
           rm -f fix_version.mjs
 
+      # v5.1-IR پایدار: سقف حافظهٔ Node برای جلوگیری از OOM در build روی runner + خاموش‌کردن تله‌متری
       - name: Build OpenNext bundle for Cloudflare
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           NEXT_CF: '1'
+          NODE_OPTIONS: --max-old-space-size=6144
+          NEXT_TELEMETRY_DISABLED: '1'
         run: npx opennextjs-cloudflare build
 
       - name: Deploy to Cloudflare Workers
