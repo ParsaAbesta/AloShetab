@@ -1,0 +1,38 @@
+name: cleanup-repo
+
+# AloShetab v5.1-IR — پاک‌سازی فایل‌های اضافی مخزن (یک‌بار، فقط دستی)
+# اجرا: تب Actions ← cleanup-repo ← Run workflow
+# حذف: پوشهٔ تکراری AloShetab، پوشهٔ app-build، Dockerfile.bin و دو فایل راهنمای اضافی
+# حفظ: download/ (Dockerfile به فایل نرخ خدمات داخلش نیاز دارد)، migration.sql و bun.lock (بخشی از بستهٔ رسمی)
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Remove extra files
+        run: |
+          git rm -r --ignore-unmatch "AloShetab" || true
+          git rm -r --ignore-unmatch "app-build" || true
+          git rm --ignore-unmatch "Dockerfile.bin" || true
+          for f in AloShetab\ Dep* AloShetab-Dep*; do
+            if [ -e "$f" ]; then git rm --ignore-unmatch "$f" || true; fi
+          done
+          echo "--- remaining root ---"
+          ls -1
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Cleanup: remove extra uploaded files (v5.1)" || echo "Nothing to clean"
+          git pull --rebase origin main
+          git push
