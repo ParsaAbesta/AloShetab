@@ -222,6 +222,9 @@ jobs:
           node fix_version.mjs
           rm -f fix_version.mjs
 
+      - name: Install Bun (OpenNext build layer runs `bun run build` - repo has bun.lock)
+        run: npm install -g bun --no-audit --no-fund
+
       # v5.1-IR پایدار: سقف حافظهٔ Node برای جلوگیری از OOM در build روی runner + خاموش‌کردن تله‌متری
       - name: Build OpenNext bundle for Cloudflare
         env:
