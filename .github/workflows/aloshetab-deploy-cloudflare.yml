@@ -1,6 +1,10 @@
 name: deploy-cloudflare-ir
 
 # ─── AloShetab v5.1-IR — استقرار روی Cloudflare Workers (مسیر OpenNext + Neon) ───
+# تغییرات v5 نسبت به v4:
+#   • چک زودهنگام وجود Secretهای Cloudflare (خطای واضح در همان ابتدا، نه در انتهای Deploy)
+#   • مرحلهٔ «Capture deploy error log» — اگر Deploy قرمز شد، خروجی wrangler روی شاخهٔ ci-debug-logs پوش می‌شود
+#   • فهرست خروجی .open-next بعد از Build (برای اطمینان از وجود worker.js)
 # پیش‌نیازها (Secretهای ریپو):
 #   1) DATABASE_URL           → رشتهٔ اتصال Neon (postgresql://...)
 #   2) CLOUDFLARE_API_TOKEN   → توکن با الگوی «Edit Cloudflare Workers»
@@ -177,6 +181,21 @@ jobs:
             *) echo "::error::DATABASE_URL must start with postgresql://" ; exit 1 ;;
           esac
 
+      - name: Check Cloudflare secrets
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CF_TOKEN" ]; then
+            echo "::error::Secret CLOUDFLARE_API_TOKEN is not set in this repository (Settings > Secrets and variables > Actions)"
+            exit 1
+          fi
+          if [ -z "$CF_ACCOUNT" ]; then
+            echo "::error::Secret CLOUDFLARE_ACCOUNT_ID is not set in this repository (Settings > Secrets and variables > Actions)"
+            exit 1
+          fi
+          echo "Both Cloudflare secrets are present."
+
       - name: Setup Node 22
         uses: actions/setup-node@v4
         with:
@@ -232,7 +251,11 @@ jobs:
           NEXT_CF: '1'
           NODE_OPTIONS: --max-old-space-size=6144
           NEXT_TELEMETRY_DISABLED: '1'
-        run: npx opennextjs-cloudflare build
+        run: |
+          npx opennextjs-cloudflare build || { echo "::error::OpenNext build failed"; exit 1; }
+          echo "--- .open-next artifact check ---"
+          ls -la .open-next | head -20
+          du -sh .open-next 2>/dev/null || true
 
       - name: Capture build error log
         if: failure()
@@ -248,9 +271,55 @@ jobs:
           git push -f origin "HEAD:refs/heads/ci-debug-logs"
 
       - name: Deploy to Cloudflare Workers
+        id: deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy
+
+      - name: Capture deploy error log
+        if: failure() && steps.deploy.outcome == 'failure'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          {
+            echo "=== deploy-debug run_id=${{ github.run_id }}"; date -u
+            if [ -n "$CLOUDFLARE_API_TOKEN" ]; then echo "CLOUDFLARE_API_TOKEN: set"; else echo "CLOUDFLARE_API_TOKEN: MISSING"; fi
+            if [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "CLOUDFLARE_ACCOUNT_ID: set"; else echo "CLOUDFLARE_ACCOUNT_ID: MISSING"; fi
+            echo "--- wrangler version ---"
+            npx wrangler --version 2>&1 || true
+            echo "--- wrangler whoami ---"
+            npx wrangler whoami 2>&1 || true
+            echo "--- artifact check ---"
+            ls -la .open-next 2>&1 || true
+            if [ -f .open-next/worker.js ]; then echo "worker.js: EXISTS"; else echo "worker.js: MISSING"; fi
+            echo "--- retry deploy ---"
+            npx wrangler deploy 2>&1 || true
+          } > wrangler-debug.log 2>&1
+          tail -c 400000 wrangler-debug.log > deploy-error-latest.log
+          git config user.name "ci-debug-bot"
+          git config user.email "ci-debug-bot@users.noreply.github.com"
+          git add -f deploy-error-latest.log
+          git commit -m "deploy-debug log run ${{ github.run_id }}" || true
+          git push -f origin "HEAD:refs/heads/ci-debug-logs"
+
+      - name: Set DATABASE_URL secret on the Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: echo "$DATABASE_URL" | npx wrangler secret put DATABASE_URL --name aloshetab-ir
+
+      - name: Done
+        run: |
+          echo "=============================================="
+          echo "  Worker «aloshetab-ir» deployed."
+          echo "  Test URL: https://aloshetab-ir.<YOUR-SUBDOMAIN>.workers.dev"
+          echo "  Next: attach custom domain aloshetab.ir in"
+          echo "  Cloudflare Dashboard → Workers & Pages → aloshetab-ir → Settings → Domains & Routes"
+          echo "  Acceptance test: python3 deploy/post_deploy_check.py"
+          echo "=============================================="UNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy
 
       - name: Set DATABASE_URL secret on the Worker
