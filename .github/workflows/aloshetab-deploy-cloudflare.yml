@@ -143,7 +143,7 @@ jobs:
           EOF_DB
 
           # هم‌ترازسازی نسخه‌ها با مسیر Cloudflare (سازگار با @opennextjs/cloudflare@1.20.x)
-          npm pkg set "dependencies.next=^16.4.5"
+          npm pkg set "dependencies.next=16.4.5"
           npm pkg set "dependencies.@prisma/adapter-neon=6.19.3"
           npm pkg set "dependencies.@neondatabase/serverless=^1.2.1"
           npm pkg set "devDependencies.@opennextjs/cloudflare=1.20.18"
