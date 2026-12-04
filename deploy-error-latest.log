@@ -1,0 +1,77 @@
+=== deploy-debug run_id=47407613181
+Fri Dec  4 19:29:44 UTC 2026
+CLOUDFLARE_API_TOKEN: set
+CLOUDFLARE_ACCOUNT_ID: set
+--- wrangler version ---
+4.171.0
+--- wrangler whoami ---
+
+ ⛅️ wrangler 4.171.0
+────────────────────
+Getting User settings...
+👋 You are logged in with an User API Token, associated with the email aloshetabowner@gmail.com.
+ℹ️  The API Token is read from the CLOUDFLARE_API_TOKEN environment variable.
+┌────────────────────────────────────┬──────────────────────────────────┐
+│ Account Name                       │ Account ID                       │
+├────────────────────────────────────┼──────────────────────────────────┤
+│ Aloshetabowner@gmail.com's Account │ b4cff3fb443cc09ce43f4a7ad54bbdae │
+└────────────────────────────────────┴──────────────────────────────────┘
+🔓 To see token permissions visit https://dash.cloudflare.com/profile/api-tokens
+--- artifact check ---
+total 44
+drwxr-xr-x 10 runner runner 4096 Dec  4 19:29 .
+drwxr-xr-x 16 runner runner 4096 Dec  4 19:29 ..
+drwxr-xr-x  3 runner runner 4096 Dec  4 19:29 .build
+drwxr-xr-x  4 runner runner 4096 Dec  4 19:29 assets
+drwxr-xr-x  3 runner runner 4096 Dec  4 19:29 cache
+drwxr-xr-x  2 runner runner 4096 Dec  4 19:29 cloudflare
+drwxr-xr-x  3 runner runner 4096 Dec  4 19:29 cloudflare-templates
+drwxr-xr-x  2 runner runner 4096 Dec  4 19:29 dynamodb-provider
+drwxr-xr-x  4 runner runner 4096 Dec  4 19:29 middleware
+drwxr-xr-x  3 runner runner 4096 Dec  4 19:29 server-functions
+-rw-r--r--  1 runner runner 2216 Dec  4 19:29 worker.js
+worker.js: EXISTS
+--- retry deploy ---
+
+ ⛅️ wrangler 4.171.0
+────────────────────
+OpenNext project detected, calling `opennextjs-cloudflare deploy`
+
+┌──────────────────────────────┐
+│ OpenNext — Cloudflare deploy │
+└──────────────────────────────┘
+
+Incremental cache does not need populating
+Tag cache does not need populating
+
+ ⛅️ wrangler 4.171.0
+────────────────────
+? Would you like to register a workers.dev subdomain now?
+🤖 Using fallback value in non-interactive context: no
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mYou need to register a workers.dev subdomain before publishing to workers.dev[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mYou can either deploy your worker to one or more routes by specifying them in your wrangler.jsonc file, or register a workers.dev subdomain here:[0m
+
+  [4mhttps://dash.cloudflare.com/b4cff3fb443cc09ce43f4a7ad54bbdae/workers/onboarding[0m
+
+
+🪵  Logs were written to "/home/runner/.config/.wrangler/logs/wrangler-2026-12-04_19-29-52_661.log"
+ERROR Wrangler deploy command failed:
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mYou need to register a workers.dev subdomain before publishing to workers.dev[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mYou can either deploy your worker to one or more routes by specifying them in your wrangler.jsonc file, or register a workers.dev subdomain here:[0m
+
+  [4mhttps://dash.cloudflare.com/b4cff3fb443cc09ce43f4a7ad54bbdae/workers/onboarding[0m
+
+
+🪵  Logs were written to "/home/runner/.config/.wrangler/logs/wrangler-2026-12-04_19-29-52_661.log"
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1m[0m
+
+
+[32mIf you think this is a bug then please create an issue at https://github.com/cloudflare/workers-sdk/issues/new/choose[0m
+🪵  Logs were written to "/home/runner/.config/.wrangler/logs/wrangler-2026-12-04_19-29-49_103.log"
