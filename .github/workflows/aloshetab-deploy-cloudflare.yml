@@ -90,6 +90,9 @@ jobs:
           //  ۲) Cloudflare Workers (نسخهٔ ایران) → اداپتر Neon با درایور HTTP
           //     «@prisma/adapter-neon» + «@neondatabase/serverless» — چون موتور باینری Rust
           //     روی workerd اجرا نمی‌شود، در این محیط حتماً اداپتر استفاده می‌شود.
+          // v0.2b — ساخت «تنبل»: کلاینت فقط روی نخستین فراخوانی واقعی (داخل بافت یک درخواست)
+          // ساخته می‌شود، نه در زمان بارگذاری ماژول؛ چون getCloudflareContext() روی workerd
+          // پیش از ورود به بافت درخواست در دسترس نیست و مقدار DATABASE_URL را نمی‌بیند.
           import { PrismaClient } from '@prisma/client';
           import { PrismaNeon } from '@prisma/adapter-neon';
           import { neon } from '@neondatabase/serverless';
@@ -105,12 +108,15 @@ jobs:
           }
 
           function resolveNeonUrl(): string | undefined {
+            // ۱) بافت ابری Worker (Secretها) — فقط داخل بافت درخواست معتبر است
             try {
               const env = getCloudflareContext().env as Record<string, string | undefined>;
-              return env?.DATABASE_URL ?? process.env.DATABASE_URL;
+              if (env?.DATABASE_URL) return env.DATABASE_URL;
             } catch {
-              return process.env.DATABASE_URL;
+              // خارج از بافت درخواست — به متغیر محیطی برمی‌گردیم
             }
+            // ۲) متغیر محیطی (توسعهٔ محلی / Node / Vercel)
+            return process.env.DATABASE_URL;
           }
 
           function createClient(): PrismaClient {
@@ -125,10 +131,22 @@ jobs:
             });
           }
 
-          export const db =
-            globalForPrisma.prisma ?? createClient()
+          function getDb(): PrismaClient {
+            if (!globalForPrisma.prisma) globalForPrisma.prisma = createClient();
+            return globalForPrisma.prisma;
+          }
 
-          if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db
+          // Proxy: هر دسترسی به `db.X` در لحظهٔ استفاده کلاینت را (در صورت نبود) می‌سازد —
+          // نخستین دسترسی همیشه داخل یک درخواست رخ می‌دهد، پس بافت ابری و Secretها موجودند.
+          export const db: PrismaClient = new Proxy({} as PrismaClient, {
+            get(_target: unknown, prop: string | symbol) {
+              const real = getDb() as unknown as Record<string | symbol, unknown>;
+              const value = real[prop];
+              return typeof value === 'function'
+                ? (value as (...args: unknown[]) => unknown).bind(real)
+                : value;
+            },
+          }) as PrismaClient;
           EOF_DB
 
           # هم‌ترازسازی نسخه‌ها با مسیر Cloudflare (سازگار با @opennextjs/cloudflare@1.20.x)
