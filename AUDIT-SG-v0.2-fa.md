@@ -72,3 +72,54 @@
 - **کشف امنیتی:** دو `aloshetab.keystore` + یک `AloShetab.apk.idsig` از قدیمی‌ترین commitهای مخزن (نسخهٔ v5.0) در مخزن عمومی بودند ← با `git filter-repo` از **کل تاریخچه** پاک و force-push شد؛ بررسی نهایی: درخت فعلی و تاریخچه، هر دو بدون keystore/idsig/logins/.env.
 - توکن دسترسی پس از اتمام کار باید توسط مالک حذف شود (https://github.com/settings/tokens).
 - توصیهٔ امنیتی: برای انتشارهای رسمیِ آینده keystore تازه تولید و فقط در `LockData-v11.zip` نگهداری شود (کلید قبلی + رمز آن مدت‌ها در مخزن/اسکریپت‌ها بوده).
+
+## ۸) حادثهٔ دیپلوی و تعمیر نهایی (۱۴۰۵/۰۹/۱۷)
+
+**علائم:** پس از دیپلوی موفق (#۱۵ و #۱۶ سبز)، `/api/health` می‌داد `db:"down"` با خطای «اتصال پیش‌فرض به localhost».
+
+**ریشه‌ها و تعمیرها (commitهای `8c2eb5d` و `cc9c72d`):**
+1. **باگ db.ts (اصلی):** تشخیص محیط با `navigator.userAgent === 'Cloudflare-Workers'` در برخی ران‌تایم‌ها غلط می‌زند و شاخهٔ Node بدون اداپتر اجرا می‌شد ← نسخهٔ **v0.2c «اول اداپتر»**: هرجا `DATABASE_URL` پیدا شود (بافت ابری Worker یا متغیر محیطی) اداپتر Neon استفاده می‌شود؛ تشخیص محیط فقط برای پیام خطای روشن. هم در `src/lib/db.ts` و هم در heredoc داخل workflow دیپلوی.
+2. **تشخیص‌سنج در `/api/health`:** فیلد `diag` جدید (ua، runtimeEnvHasUrl، processEnvHasUrl — بدون افشای مقدار Secret).
+3. **commitهای تداخلی روز ۱۴۰۵/۰۹/۱۷:** snapshotهای ترکیبی از سیستم دیگر به‌همراه workflowهای قدیمیِ دوران v5.1 باعث commitهای ربات («AloShetab v5.1…») و حذف بازمانده‌های v5.1 شده بود؛ راستی‌آزمایی شد که هیچ ارجاعی در کد فعلی به آن فایل‌ها نیست (پاک‌سازی مجاز بود).
+4. **workflowهای سرکش حذف شدند:** `build.yml` (سازندهٔ داکر v5.0) و `aloshetab-cleanup.yml` ← فقط ۳ workflow دستی باقی است: دیپلوی Cloudflare، دیپلوی Neon، ساخت APK.
+5. **فایل‌های دادهٔ seed به بسته اضافه شد:** `catalog104_enriched.json`، `details_iran_a/b/c.json`، `world_catalog_v2.json`، `p23_data_14050914.json`، `p24_data_14050915_v11.json`، `download/alo_shetab_services_rates_1405-08-24.json` — بدون آن‌ها seedها روی checkout می‌شکستند.
+6. **schema.postgres.prisma:** نسخهٔ تست‌شده در دیپلوی موفق (با `previewFeatures = ["driverAdapters"]`) حفظ شد؛ تغییر رباتِ بعدی نادیده گرفته شد.
+
+**گام بعدی:** اجرای دوبارهٔ workflow دیپلوی Cloudflare ← انتظار: `"db":"up"` و `"sg":{"version":"v0.2","services":25,…}` در `/api/health`. اگر باز هم db:down شد، فیلد `diag` پاسخ دقیقاً می‌گوید کدام منبع متغیر خالی است.
+
+## ۹) ریشهٔ واقعی db:down و اصلاحیهٔ v0.2d (۱۴۰۵/۰۹/۱۷)
+
+**علامت:** حتی پس از اصلاحات بخش ۸ و دیپلوی سبز، `/api/health` هنوز می‌داد:
+`db:"down"` با خطای «No database host or connection string was set, and key
+parameters have default values (host: localhost, user: undefined, db: undefined,
+password: null)» — در حالی که `diag` می‌گفت `runtimeEnvHasUrl: true` و
+`processEnvHasUrl: true` (یعنی Secret موجود است ولی به کلاینت نمی‌رسد).
+
+**ریشهٔ واقعی (اثبات‌شده با بازتولید حرف‌به‌حرفِ پیام در محیط محلی با همین نسخهٔ کتابخانه‌ها):**
+در `@prisma/adapter-neon@6.19.3` کلاس `PrismaNeon` دیگر یک اداپتر آماده نیست؛ یک
+`SqlDriverAdapterFactory` است که «پیکربندی Pool» می‌گیرد و خودش در `connect()` یک
+`new neon.Pool(this.config)` می‌سازد. الگوی قدیمی (مخصوص اداپترهای 5.x):
+
+```ts
+const adapter = new PrismaNeon(neon(url));   // ✗ تابع کوئری به‌جای پیکربندی
+```
+
+تابعِ کوئریِ HTTP را به‌عنوان config می‌داد؛ اسپردِ تابع → `{}` خالی → Pool بدون
+host/user/database → پیام دقیق همان خطای زنده (اعتبارسنجی داخل `Pool.connect`).
+یعنی `DATABASE_URL` اصلاً به Pool نرسیده بود، هرچند در هر دو محیط موجود بود.
+
+**اصلاحیهٔ v0.2d (الگوی رسمی Prisma برای Workers + Neon):**
+
+```ts
+const adapter = new PrismaNeon({ connectionString: url });   // ✓
+```
+
+- مسیر Pool/WebSocket انتخاب شد نه `PrismaNeonHTTP`، چون HTTP تراکنش ندارد و
+  پروژه در ۴ مسیر (payments، admin/orders، admin/orders/[id]، settlement) از
+  `$transaction` استفاده می‌کند. درایور در workerd خودش WebSocket سراسری را
+  پیدا می‌کند و fallback هم دارد؛ درایور ضد خطای «اعتبارسنجی پارامترها» هم دیگر
+  با پیکربندی درست فعال نمی‌شود.
+- ایمپورت بلااستفادهٔ `neon` از `db.ts` حذف شد.
+- **workflow دیپلوی Cloudflare:** heredoc بازنویسیِ `src/lib/db.ts` حذف شد — فایل
+  مخزن مبناست (کدِ مخزن = حقیقت) و دیگر دو کپی که از هم فاصله بگیرند وجود ندارد.
+- `Source-v11-sg02.zip` با همین اصلاحیه بازسازی شد.
