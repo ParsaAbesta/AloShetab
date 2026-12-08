@@ -2,3 +2,13 @@ node_modules
 .next
 *.log
 .env
+dev.db
+dev.db-journal
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+# پیام ۲۷ (تکمیل): کلید امضای APK و فایل‌های جانبی آن نباید به مخزن عمومی برود
+# (هرکس keystore را داشته باشد می‌تواند آپدیت جعلی با همان امضا بسازد) — فقط توزیع خصوصی.
+# نکتهٔ مهم: keystoreها از ZIP سورس حذف شده‌اند و فقط در LockData-v11.zip هستند؛
+# قاعدهٔ gitignore روی *.keystore برداشته شد تا فایل‌ها در محیط کار همیشه موجود بمانند.
+*.idsig
