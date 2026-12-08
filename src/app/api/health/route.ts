@@ -28,6 +28,20 @@ export async function GET() {
     out.error = e instanceof Error ? e.message.slice(0, 300) : 'خطای دیتابیس';
     // پیام راهنما برای پرتکرارترین علت (اتصال Neon)
     out.hint = 'DATABASE_URL در Worker تنظیم نشده یا پروژهٔ Neon غیرفعال است — پنل Neon و Secret وردر را بررسی کنید.';
+    // تشخیص بدون افشای مقدار: فقط بولی و نوع ران‌تایم
+    let envSeen = false;
+    try {
+      const { getCloudflareContext } = await import('@opennextjs/cloudflare');
+      const env = getCloudflareContext().env as Record<string, string | undefined>;
+      envSeen = !!env?.DATABASE_URL;
+    } catch {
+      envSeen = !!process.env.DATABASE_URL;
+    }
+    out.diag = {
+      ua: typeof navigator !== 'undefined' ? navigator.userAgent : 'none',
+      runtimeEnvHasUrl: envSeen,
+      processEnvHasUrl: !!process.env.DATABASE_URL,
+    };
     return NextResponse.json(out, { status: 200, headers: { 'Cache-Control': 'no-store' } });
   }
 }
