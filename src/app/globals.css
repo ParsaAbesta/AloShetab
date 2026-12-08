@@ -1,0 +1,128 @@
+/* ─── پیام ۲۷ (بازسازی): globals.css جاافتاده بود — Tailwind v4 + توکن‌های برند الوشتاب
+   برند: سبز #177A67 → #0B3D34 + طلایی #F5B841 | RTL | فونت Vazirmatn با فالبک سیستم
+   نکته CSP: font-src 'self' — فونت از CDN نمی‌آید؛ فالبک Tahoma/Segoe UI است. */
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: 168 30% 97%;
+  --foreground: 165 25% 12%;
+  --card: 0 0% 100%;
+  --card-foreground: 165 25% 12%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 165 25% 12%;
+  --primary: 168 68% 28%; /* #177A67 */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 168 25% 93%;
+  --secondary-foreground: 165 30% 20%;
+  --muted: 168 20% 92%;
+  --muted-foreground: 165 12% 42%;
+  --accent: 40 90% 61%; /* طلایی #F5B841 */
+  --accent-foreground: 165 40% 14%;
+  --destructive: 0 72% 46%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 165 20% 87%;
+  --input: 165 20% 84%;
+  --ring: 168 68% 28%;
+  --radius: 0.75rem;
+  --brand-dark: #0b3d34;
+  --brand-gold: #f5b841;
+}
+
+.dark {
+  --background: 168 30% 7%;
+  --foreground: 165 20% 92%;
+  --card: 168 25% 10%;
+  --card-foreground: 165 20% 92%;
+  --popover: 168 25% 10%;
+  --popover-foreground: 165 20% 92%;
+  --primary: 168 55% 45%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 168 20% 15%;
+  --secondary-foreground: 165 20% 88%;
+  --muted: 168 18% 14%;
+  --muted-foreground: 165 12% 62%;
+  --accent: 40 85% 55%;
+  --accent-foreground: 168 40% 8%;
+  --destructive: 0 62% 50%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 168 15% 20%;
+  --input: 168 15% 24%;
+  --ring: 168 55% 45%;
+}
+
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+}
+
+@keyframes accordion-down {
+  from { height: 0; }
+  to { height: var(--radix-accordion-content-height); }
+}
+@keyframes accordion-up {
+  from { height: var(--radix-accordion-content-height); }
+  to { height: 0; }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    font-family: Vazirmatn, "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* اعداد لاتین در متن فارسی — همیشه چپ‌به‌راست */
+.ltr-num {
+  direction: ltr;
+  unicode-bidi: embed;
+  font-variant-numeric: tabular-nums;
+}
+
+/* اسکرول باریک و نرم برای لیست‌ها */
+.as-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--primary) / 0.35) transparent;
+}
+.as-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.as-scroll::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.35);
+  border-radius: 99px;
+}
+.as-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}

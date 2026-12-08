@@ -1,0 +1,337 @@
+name: deploy-cloudflare-ir
+
+# ─── AloShetab v1.1 + SG v0.2 — استقرار روی Cloudflare Workers (مسیر OpenNext + Neon) ───
+# تغییرات v5 نسبت به v4:
+#   • چک زودهنگام وجود Secretهای Cloudflare (خطای واضح در همان ابتدا، نه در انتهای Deploy)
+#   • مرحلهٔ «Capture deploy error log» — اگر Deploy قرمز شد، خروجی wrangler روی شاخهٔ ci-debug-logs پوش می‌شود
+#   • فهرست خروجی .open-next بعد از Build (برای اطمینان از وجود worker.js)
+# پیش‌نیازها (Secretهای ریپو):
+#   1) DATABASE_URL           → رشتهٔ اتصال Neon (postgresql://...)
+#   2) CLOUDFLARE_API_TOKEN   → توکن با الگوی «Edit Cloudflare Workers»
+#   3) CLOUDFLARE_ACCOUNT_ID  → شناسهٔ اکانت Cloudflare
+# اجرا: تب Actions → deploy-cloudflare-ir → Run workflow
+# خروجی: Worker «aloshetab-ir» + لینک workers.dev برای آزمون؛
+#        اتصال دامنهٔ aloshetab.ir از پنل Cloudflare (Custom Domain) انجام می‌شود.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # سورس مستقیماً از خودِ checkout استفاده می‌شود (کدِ مخزن = حقیقت) — بستهٔ قدیمی alo_shetab_release_v5.1.zip حذف شد
+      - name: Apply Cloudflare adaptation (wrangler + OpenNext + db adapter)
+        run: |
+          cat > wrangler.jsonc <<'EOF_WRANGLER'
+          {
+            // ─── AloShetab v5.1-IR — استقرار روی Cloudflare Workers (مسیر رسمی OpenNext) ───
+            // نام Worker: aloshetab-ir  →  آدرس آزمایشی: https://aloshetab-ir.<account>.workers.dev
+            // دامنهٔ اصلی (aloshetab.ir) بعداً از پنل Cloudflare به‌صورت Custom Domain وصل می‌شود.
+            "$schema": "node_modules/wrangler/config-schema.json",
+            "name": "aloshetab-ir",
+            "main": ".open-next/worker.js",
+            "compatibility_date": "2025-04-01",
+            "compatibility_flags": ["nodejs_compat"],
+            "assets": {
+              "directory": ".open-next/assets",
+              "binding": "ASSETS"
+            },
+            "observability": {
+              "enabled": true
+            },
+            "workers_dev": true
+          }
+          EOF_WRANGLER
+
+          cat > open-next.config.ts <<'EOF_ONEXT'
+          // کش افزایشی «دامی» — مناسب شروع روی پلن رایگان (بدون KV/R2)
+          import { defineCloudflareConfig } from "@opennextjs/cloudflare";
+
+          export default defineCloudflareConfig({
+            incrementalCache: "dummy",
+          });
+          EOF_ONEXT
+
+          cat > next.config.ts <<'EOF_NEXTCFG'
+          import type { NextConfig } from "next";
+          import path from "path";
+
+          // NEXT_CF=1 → ساخت برای Cloudflare Workers (مسیر OpenNext):
+          //  • خروجی standalone حذف می‌شود (آداپتر خودش worker.js می‌سازد)
+          //  • بهینه‌سازی تصویر غیرفعال می‌شود (sharp روی workerd اجرا نمی‌شود)
+          const isCF = process.env.NEXT_CF === "1";
+
+          const nextConfig: NextConfig = {
+            ...(isCF ? {} : { output: "standalone" as const }),
+            // خروجی standalone همیشه مسطح ساخته شود تا دستور مستند DEPLOYMENT.md معتبر بماند.
+            ...(isCF ? {} : { outputFileTracingRoot: path.join(__dirname) }),
+            ...(isCF ? { images: { unoptimized: true } } : {}),
+            typescript: {
+              ignoreBuildErrors: true,
+            },
+            reactStrictMode: false,
+          };
+
+          export default nextConfig;
+          EOF_NEXTCFG
+
+          cat > src/lib/db.ts <<'EOF_DB'
+          // ─── AloShetab — لایهٔ اتصال دیتابیس (Prisma) ─────────────────────────────
+          // دو محیط اجرا:
+          //  ۱) Node (توسعهٔ محلی با SQLite / ورسل با Postgres) → موتور پیش‌فرض Prisma
+          //  ۲) Cloudflare Workers (نسخهٔ ایران) → اداپتر Neon با درایور HTTP
+          //     «@prisma/adapter-neon» + «@neondatabase/serverless» — چون موتور باینری Rust
+          //     روی workerd اجرا نمی‌شود، در این محیط حتماً اداپتر استفاده می‌شود.
+          import { PrismaClient } from '@prisma/client';
+          import { PrismaNeon } from '@prisma/adapter-neon';
+          import { neon } from '@neondatabase/serverless';
+          import { getCloudflareContext } from '@opennextjs/cloudflare';
+
+          const globalForPrisma = globalThis as unknown as {
+            prisma: PrismaClient | undefined
+          }
+
+          function isWorkers(): boolean {
+            // workerd در navigator.userAgent مقدار ثابت «Cloudflare-Workers» می‌گذارد
+            return typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers';
+          }
+
+          function resolveNeonUrl(): string | undefined {
+            try {
+              const env = getCloudflareContext().env as Record<string, string | undefined>;
+              return env?.DATABASE_URL ?? process.env.DATABASE_URL;
+            } catch {
+              return process.env.DATABASE_URL;
+            }
+          }
+
+          function createClient(): PrismaClient {
+            if (isWorkers()) {
+              const url = resolveNeonUrl();
+              if (!url) throw new Error('DATABASE_URL secret on the Worker is not set (wrangler secret put DATABASE_URL)');
+              const adapter = new PrismaNeon(neon(url));
+              return new PrismaClient({ adapter } as unknown as ConstructorParameters<typeof PrismaClient>[0]);
+            }
+            return new PrismaClient({
+              log: ['query'],
+            });
+          }
+
+          export const db =
+            globalForPrisma.prisma ?? createClient()
+
+          if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db
+          EOF_DB
+
+          # هم‌ترازسازی نسخه‌ها با مسیر Cloudflare (سازگار با @opennextjs/cloudflare@1.20.x)
+          npm pkg set "dependencies.next=16.4.5"
+          npm pkg set "dependencies.@prisma/adapter-neon=6.19.3"
+          npm pkg set "dependencies.@neondatabase/serverless=^1.2.1"
+          npm pkg set "devDependencies.@opennextjs/cloudflare=1.20.18"
+          npm pkg set "devDependencies.wrangler=^4.166.0"
+          echo "package.json aligned"
+
+      - name: Prepare postgres schema (Neon + driverAdapters)
+        run: |
+          cp prisma/schema.prisma prisma/schema.postgres.prisma
+          sed -i 's/provider = "sqlite"/provider = "postgresql"/' prisma/schema.postgres.prisma
+          python3 - <<'EOF_PY'
+          p = 'prisma/schema.postgres.prisma'
+          s = open(p).read()
+          if 'driverAdapters' not in s:
+              s = s.replace(
+                  'provider = "prisma-client-js"',
+                  'provider        = "prisma-client-js"\n  previewFeatures = ["driverAdapters"]',
+                  1,
+              )
+              open(p, 'w').write(s)
+          print('driverAdapters preview enabled')
+          EOF_PY
+          echo "Models: $(grep -c '^model' prisma/schema.postgres.prisma)"
+
+      - name: Check DATABASE_URL secret
+        env:
+          DB_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DB_URL" ]; then
+            echo "::error::Secret DATABASE_URL is not set in this repository"
+            exit 1
+          fi
+          case "$DB_URL" in
+            postgresql*|postgres*) echo "Connection string OK" ;;
+            *) echo "::error::DATABASE_URL must start with postgresql://" ; exit 1 ;;
+          esac
+
+      - name: Check Cloudflare secrets
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CF_TOKEN" ]; then
+            echo "::error::Secret CLOUDFLARE_API_TOKEN is not set in this repository (Settings > Secrets and variables > Actions)"
+            exit 1
+          fi
+          if [ -z "$CF_ACCOUNT" ]; then
+            echo "::error::Secret CLOUDFLARE_ACCOUNT_ID is not set in this repository (Settings > Secrets and variables > Actions)"
+            exit 1
+          fi
+          echo "Both Cloudflare secrets are present."
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+
+      - name: Generate Prisma client (postgres + driverAdapters)
+        run: npx prisma generate --schema prisma/schema.postgres.prisma
+
+      - name: Create tables in Neon
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npx prisma db push --schema prisma/schema.postgres.prisma --accept-data-loss
+
+      # پیام ۲۲: seedهای مخرب (deleteMany) فقط با متغیر مخزن SEED_FULL=1 اجرا می‌شوند —
+      # در دیپلوی معمولی داده‌های پروداکشن (سفارش/مشتری/کارشناس/کالا) حفظ می‌شود.
+      # برای راه‌اندازی دیتابیس نو: Settings→Secrets and variables→Actions→Variables→ SEED_FULL=1
+      - name: Load all data (only when SEED_FULL=1)
+        if: ${{ vars.SEED_FULL == '1' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          node scripts/seed104.mjs
+          node scripts/seed_v2.mjs
+          node scripts/seed_p11.mjs
+          node scripts/seed_p13.mjs
+          node scripts/seed_p14.mjs
+          node scripts/seed_p14_contacts.mjs
+
+      # پیام ۲۳: دسته‌بندی خدمت‌ازما/آچاره (۱۲ دسته + زیرشاخه) + نرخ‌های بروز + کالاهای جدید + میز محصولات —
+      # idempotent و غیرمخرب؛ در هر دیپلوی اجرا می‌شود
+      - name: Apply prices & categories update (msg-23)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: node scripts/seed_p23_14050914b.mjs
+
+      # پیام ۲۷ (v11): تکمیل ۱۰۴ خدمت + نام‌گذاری فارسی + ۸۳۴ زیرشاخهٔ قیمت ۱۴۰۵/۰۹/۱۵ +
+      # تأیید/اصلاح قیمت کالاها + VERSION v1.1 — idempotent و غیرمخرب
+      - name: Apply v11 catalog & pricing (msg-27)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: node scripts/seed_p24_v11_14050915.mjs
+
+      # سفارش‌گیر (SG) v0.2: کاتالوگ ۲۵ خدمت + ۱۲۴ ریزخدمت — idempotent و غیرمخرب
+      - name: Apply SG v0.2 order-desk catalog
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: node scripts/seed_sg_v0.2.mjs
+
+      - name: Apply v1.1 version
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          cat > fix_version.mjs <<'EOF_FIX'
+          import { PrismaClient } from '@prisma/client';
+          const p = new PrismaClient();
+          await p.setting.upsert({
+            where: { key: 'VERSION' },
+            update: { value: 'v1.1' },
+            create: { key: 'VERSION', value: 'v1.1' },
+          });
+          console.log('VERSION = v1.1');
+          await p.$disconnect();
+          EOF_FIX
+          node fix_version.mjs
+          rm -f fix_version.mjs
+
+      - name: Install Bun (OpenNext build layer runs `bun run build` - repo has bun.lock)
+        run: npm install -g bun --no-audit --no-fund
+
+      # v5.1-IR پایدار: سقف حافظهٔ Node برای جلوگیری از OOM در build روی runner + خاموش‌کردن تله‌متری
+      - name: Build OpenNext bundle for Cloudflare
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NEXT_CF: '1'
+          NODE_OPTIONS: --max-old-space-size=6144
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          npx opennextjs-cloudflare build || { echo "::error::OpenNext build failed"; exit 1; }
+          echo "--- .open-next artifact check ---"
+          ls -la .open-next | head -20
+          du -sh .open-next 2>/dev/null || true
+
+      - name: Capture build error log
+        if: failure()
+        run: |
+          set -o pipefail
+          npx opennextjs-cloudflare build 2>&1 | tee build-debug.log || true
+          { echo "=== run_id=${{ github.run_id }}"; node -v; npm -v; nproc; free -m | head -2; df -h / | tail -1; } >> build-debug.log
+          tail -c 400000 build-debug.log > build-error-latest.log
+          git config user.name "ci-debug-bot"
+          git config user.email "ci-debug-bot@users.noreply.github.com"
+          git add -f build-error-latest.log
+          git commit -m "ci-debug log run ${{ github.run_id }}" || true
+          git push -f origin "HEAD:refs/heads/ci-debug-logs"
+
+# پیام ۲۳: secret دیتابیس قبل از دیپلوی ست می‌شود تا Worker بدون DATABASE_URL بالا نیاید
+      - name: Set DATABASE_URL secret on the Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: echo "$DATABASE_URL" | npx wrangler secret put DATABASE_URL --name aloshetab-ir
+
+      - name: Deploy to Cloudflare Workers
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy
+
+      - name: Capture deploy error log
+        if: failure() && steps.deploy.outcome == 'failure'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          {
+            echo "=== deploy-debug run_id=${{ github.run_id }}"; date -u
+            if [ -n "$CLOUDFLARE_API_TOKEN" ]; then echo "CLOUDFLARE_API_TOKEN: set"; else echo "CLOUDFLARE_API_TOKEN: MISSING"; fi
+            if [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "CLOUDFLARE_ACCOUNT_ID: set"; else echo "CLOUDFLARE_ACCOUNT_ID: MISSING"; fi
+            echo "--- wrangler version ---"
+            npx wrangler --version 2>&1 || true
+            echo "--- wrangler whoami ---"
+            npx wrangler whoami 2>&1 || true
+            echo "--- artifact check ---"
+            ls -la .open-next 2>&1 || true
+            if [ -f .open-next/worker.js ]; then echo "worker.js: EXISTS"; else echo "worker.js: MISSING"; fi
+            echo "--- retry deploy ---"
+            npx wrangler deploy 2>&1 || true
+          } > wrangler-debug.log 2>&1
+          tail -c 400000 wrangler-debug.log > deploy-error-latest.log
+          git config user.name "ci-debug-bot"
+          git config user.email "ci-debug-bot@users.noreply.github.com"
+          git add -f deploy-error-latest.log
+          git commit -m "deploy-debug log run ${{ github.run_id }}" || true
+          git push -f origin "HEAD:refs/heads/ci-debug-logs"
+
+      - name: Done
+        run: |
+          echo "=============================================="
+          echo "  Worker «aloshetab-ir» deployed."
+          echo "  Test URL: https://aloshetab-ir.<YOUR-SUBDOMAIN>.workers.dev"
+          echo "  Next: attach custom domain aloshetab.ir in"
+          echo "  Cloudflare Dashboard → Workers & Pages → aloshetab-ir → Settings → Domains & Routes"
+          echo "  Acceptance test: python3 deploy/post_deploy_check.py"
+          echo "=============================================="
+# ─── پایان فایل v5.2 ─── اگر بعد از این خط خط دیگری وجود داشت (مثل run: یا - name: Done) یعنی در پیست چیزی اضافه چسبیده؛ آن اضافه‌ها را کامل حذف کنید ───

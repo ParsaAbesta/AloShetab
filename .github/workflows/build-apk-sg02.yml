@@ -1,0 +1,59 @@
+name: build-apk-sg02
+
+# ─── AloShetab + سفارش‌گیر v0.2 — ساخت خودکار هر سه APK روی گیت‌هاب ───
+# نیازی به Android SDK روی سیستم شما نیست؛ runner گیت‌هاب SDK دارد.
+# اجرا: تب Actions → build-apk-sg02 → Run workflow → دانلود Artifact «AloShetab-APKs-sg-v0.2»
+# خروجی: AloShetab-v0.2.apk (مشتری ایران)، AloShetab-World-v0.2.apk (مشتری جهانی)،
+#        AloShetab-Admin-v0.2.apk (پنل ادمین).
+# امضا: در مخزن keystore نیست (قاعدهٔ امنیتی)؛ اسکریپت کلید موقت می‌سازد —
+#       برای امضای رسمی، scripts را روی سیستم خودتان با LockData-v11.zip اجرا کنید.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Ensure Android SDK packages (build-tools 34 + platform 34)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" "platforms;android-34" > /dev/null
+
+      - name: Build customer APK (IRAN)
+        env:
+          KS_PASS: aloshetab1405
+        run: bash scripts/build_apk_v02.sh IR
+
+      - name: Build customer APK (WORLD)
+        env:
+          KS_PASS: aloshetab1405
+        run: bash scripts/build_apk_v02.sh WORLD
+
+      - name: Build admin APK
+        env:
+          KS_PASS: aloshetab1405
+        run: bash scripts/build_apk_admin_v02.sh
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: AloShetab-APKs-sg-v0.2
+          path: |
+            download/AloShetab-v0.2.apk
+            download/AloShetab-World-v0.2.apk
+            download/AloShetab-Admin-v0.2.apk
+          if-no-files-found: error

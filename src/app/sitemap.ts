@@ -1,0 +1,24 @@
+import type { MetadataRoute } from 'next';
+
+// پیام ۲۲ (سئو): سایت‌مپ رسمی — در Google Search Console ثبت می‌شود
+export const dynamic = 'force-static';
+
+const BASE = 'https://aloshetab.ir';
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  return [
+    {
+      url: BASE,
+      lastModified: new Date(),
+      changeFrequency: 'daily',
+      priority: 1,
+    },
+    {
+      // سفارش‌گیر (SG) v0.2 — ثبت سفارش خدمات و ریزخدمات با فاکتور
+      url: `${BASE}/sg`,
+      lastModified: new Date(),
+      changeFrequency: 'daily',
+      priority: 0.9,
+    },
+  ];
+}
