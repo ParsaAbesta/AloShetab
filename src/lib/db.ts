@@ -1,17 +1,16 @@
-// ─── AloShetab — لایهٔ اتصال دیتابیس (Prisma) ─────────────────────────────
-// دو محیط اجرا:
-//  ۱) Node (توسعهٔ محلی با SQLite / ورسل با Postgres) → موتور پیش‌فرض Prisma
-//  ۲) Cloudflare Workers (نسخهٔ ایران) → اداپتر Neon با درایور HTTP
-//     «@prisma/adapter-neon» + «@neondatabase/serverless» — چون موتور باینری Rust
-//     روی workerd اجرا نمی‌شود، در این محیط حتماً اداپتر استفاده می‌شود.
+// ─── پیام ۲۷ (بازسازی): لایهٔ اتصال دیتابیس — عیناً طبق قالب مرحلهٔ «Apply Cloudflare adaptation»
+// در .github/workflows/aloshetab-deploy-cloudflare.yml (خطوط EOF_DB) تا CI و مخزن یکسان بمانند.
+//  دو محیط اجرا:
+//   ۱) Node (توسعهٔ محلی با SQLite / ورسل با Postgres) → موتور پیش‌فرض Prisma
+//   ۲) Cloudflare Workers (نسخهٔ ایران) → اداپتر Neon با درایور HTTP
 import { PrismaClient } from '@prisma/client';
 import { PrismaNeon } from '@prisma/adapter-neon';
 import { neon } from '@neondatabase/serverless';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 
 const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined
-}
+  prisma: PrismaClient | undefined;
+};
 
 function isWorkers(): boolean {
   // workerd در navigator.userAgent مقدار ثابت «Cloudflare-Workers» می‌گذارد
@@ -39,7 +38,6 @@ function createClient(): PrismaClient {
   });
 }
 
-export const db =
-  globalForPrisma.prisma ?? createClient()
+export const db = globalForPrisma.prisma ?? createClient();
 
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db
+if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db;

@@ -32,7 +32,7 @@ interface SearchHit {
 
 /** نوار جستجوی سراسری — طبق پیام ۱۱ زیر اسلایدر سایت، تقریباً بالای صفحه */
 function GlobalSearchBar({ lang }: { lang: 'fa' | 'en' }) {
-  const { setView, setEdition } = useAs();
+  const { setView, setEdition, edition } = useAs();
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -112,7 +112,7 @@ function GlobalSearchBar({ lang }: { lang: 'fa' | 'en' }) {
             </div>
           ) : (
             <div className="divide-y">
-              {hits.map((h) => (
+              {hits.filter((h) => edition === 'WORLD' || h.edition !== 'WORLD').map((h) => ( // پیام ۲۵: در نسخهٔ ایران، نتیجهٔ جهانی نمی‌آید
                 <button
                   key={`${h.type}-${h.key}`}
                   className="flex w-full items-center gap-3 p-3 text-start text-sm hover:bg-secondary/60 transition-colors"
@@ -151,7 +151,7 @@ export default function Holding() {
         <div className="absolute -top-16 -start-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
         <div className="absolute -bottom-20 -end-10 h-64 w-64 rounded-full bg-amber-400/20 blur-2xl" />
         <div className="relative max-w-2xl">
-          <Badge className="bg-white/15 text-primary-foreground backdrop-blur border-0">{fa ? 'هلدینگ ألو شتاب' : 'Alo Shetab Holding'}</Badge>
+          <Badge className="bg-white/15 text-primary-foreground backdrop-blur border-0">{fa ? 'هلدینگ الوشتاب' : 'Alo Shetab Holding'}</Badge>
           <h1 className="mt-3 text-2xl sm:text-4xl font-extrabold leading-snug">{t('holdingHeroTitle', lang)}</h1>
           <p className="mt-3 text-sm sm:text-base leading-7 opacity-90">{t('holdingHeroSub', lang)}</p>
           <div className="mt-5 flex flex-wrap items-center gap-2 text-xs font-semibold">

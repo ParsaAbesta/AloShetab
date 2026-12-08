@@ -1,5 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
@@ -20,6 +21,7 @@ model Service {
   remoteCapable Boolean     @default(true)
   isMisc        Boolean     @default(false) // متفرقه
   category      String      @default("سایر خدمات روزمره") // دستهٔ کاتالوگ رسمی
+  subcategory   String      @default("") // پیام ۲۳: زیرشاخه — الگوی آچاره/خدمت‌ازما
   percentValue  Float? // خدمات کارمزد درصدی (مثلاً ۰٫۴۹٪ کارمزد معامله) — null یعنی نرخ ثابت
   active        Boolean     @default(true)
   sortOrder     Int         @default(0)
@@ -595,4 +597,87 @@ model PriceChangeRequest {
   status      String    @default("PENDING") // PENDING | APPROVED | REJECTED
   decidedAt   DateTime?
   createdAt   DateTime  @default(now())
+}
+
+// ─── سفارش‌گیر (SG) v0.1 — ثبت سفارش خدمات/ریزخدمات + فاکتور مشتری ───
+model SgService {
+  id         String         @id @default(cuid())
+  key        String         @unique
+  nameFa     String
+  nameEn     String         @default("")
+  groupKey   String         @default("tech")
+  icon       String         @default("brand")
+  descFa     String         @default("")
+  scope      String         @default("BOTH")
+  unit       String         @default("خدمت")
+  active     Boolean        @default(true)
+  sortOrder  Int            @default(0)
+  subs       SgSubService[]
+}
+
+model SgSubService {
+  id         String      @id @default(cuid())
+  key        String      @unique
+  serviceId  String
+  service    SgService   @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  nameFa     String
+  kind       String      @default("SERVICE")
+  unit       String      @default("عدد")
+  price      Int?
+  priceNote  String      @default("")
+  needsModel Boolean     @default(false)
+  askModel   String      @default("")
+  active     Boolean     @default(true)
+  sortOrder  Int         @default(0)
+}
+
+model SgOrder {
+  id           String       @id @default(cuid())
+  code         String       @unique
+  fullName     String
+  phone        String
+  email        String       @default("")
+  city         String       @default("")
+  address      String       @default("")
+  source       String       @default("WEB")
+  notes        String       @default("")
+  status       String       @default("NEW")
+  quotePending Boolean      @default(false)
+  subtotal     Int          @default(0)
+  discount     Int          @default(0)
+  total        Int          @default(0)
+  invoiceNo    String       @default("")
+  emailedAt    DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  items        SgOrderItem[]
+  payments     SgPayment[]
+}
+
+model SgOrderItem {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       SgOrder  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  subKey      String
+  titleFa     String
+  serviceName String
+  model       String   @default("")
+  unit        String   @default("عدد")
+  qty         Int      @default(1)
+  unitPrice   Int      @default(0)
+  lineTotal   Int      @default(0)
+  details     String   @default("")
+}
+
+model SgPayment {
+  id          String    @id @default(cuid())
+  orderId     String
+  order       SgOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amount      Int
+  method      String    @default("CARD_TRANSFER")
+  status      String    @default("PENDING")
+  ref         String    @default("")
+  note        String    @default("")
+  createdAt   DateTime  @default(now())
+  confirmedAt DateTime?
 }

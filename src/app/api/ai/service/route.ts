@@ -54,7 +54,7 @@ export async function POST(req: Request) {
       reason: 'FORBIDDEN',
       message:
         lang === 'fa'
-          ? 'این درخواست مجاز نیست و ساخته نمی‌شود. فقط خدمات قانونی و حرفه‌ای در الو شتاب ارائه می‌شوند.'
+          ? 'این درخواست مجاز نیست و ساخته نمی‌شود. فقط خدمات قانونی و حرفه‌ای در الوشتاب ارائه می‌شوند.'
           : 'This request is not allowed and cannot be created. Alo Shetab only offers lawful professional services.',
     });
   }
@@ -84,7 +84,7 @@ export async function POST(req: Request) {
     const zai = await ZAI.create();
     const system =
       lang === 'fa'
-        ? `تو مدیر کاتالوگ خدمات «الو شتاب» هستی. مشتری خدمتی را می‌خواهد که در کاتالوگ نیست؛ آن را به‌صورت خدمت استاندارد و قانونی تعریف کن. نسخهٔ کاتالوگ: ${isWorld ? 'جهانی (قیمت به دلار)' : 'ایران (قیمت به تومان)'}. فقط و فقط JSON خالص برگردان بدون هیچ متن دیگر:
+        ? `تو مدیر کاتالوگ خدمات «الوشتاب» هستی. مشتری خدمتی را می‌خواهد که در کاتالوگ نیست؛ آن را به‌صورت خدمت استاندارد و قانونی تعریف کن. نسخهٔ کاتالوگ: ${isWorld ? 'جهانی (قیمت به دلار)' : 'ایران (قیمت به تومان)'}. فقط و فقط JSON خالص برگردان بدون هیچ متن دیگر:
 {"nameFa":"نام خدمت","nameEn":"English name","descFa":"یک جملهٔ شفاف","descEn":"one clear sentence","category":"نام دستهٔ کوتاه","baseRate":<نرخ پایهٔ کل خدمت، ${rateRange}>,"remoteCapable":true|false,"details":[{"nameFa":"ریز جزئیات","price":<قیمت آن قلم، ${detRange}>}]}
 قواعد: ۴ تا ۸ ریز جزئیات؛ هر قلم زیرخدمت یا تحویل‌دادنی مشخص است؛ خدمت باید قانونی، حرفه‌ای و قابل انجام باشد؛ هیچ چیز غیرقانونی نساز.`
         : `You are the catalog manager of "Alo Shetab" marketplace. The customer wants a service that is missing. Define it as a standard, lawful service. Catalog edition: ${isWorld ? 'WORLD (prices in USD)' : 'IRAN (prices in Toman)'}. Return ONLY pure JSON, no other text:

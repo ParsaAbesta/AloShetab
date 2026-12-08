@@ -4,6 +4,7 @@ import { generateDailyReport } from '@/lib/inventory';
 import { runAudit, checkFreezeEscalation } from '@/lib/audit';
 import { getSettings } from '@/lib/settings';
 import { runFeedCycle } from '@/lib/pricefeed';
+import { autoSyncPrices } from '@/lib/priceEngine';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +33,14 @@ export async function GET(req: Request) {
     results.liveFeed = await runFeedCycle();
   } catch (e) {
     results.liveFeedError = e instanceof Error ? e.message : 'خطا';
+  }
+
+  // ۰٫۵) پیام ۲۳: موتور قیمت بروز — نسبت به تغییر ترمینال بازار (tgju.org)،
+  //     اگر از لنگر آخرین اعمال بیش از آستانه فاصله افتاده باشد، خدمات و کالاها تعدیل می‌شوند
+  try {
+    results.priceSync = await autoSyncPrices('TICK');
+  } catch (e) {
+    results.priceSyncError = e instanceof Error ? e.message : 'خطا';
   }
 
   // ۱) گزارش روزانهٔ قیمت (تکرار در یک روز خودکار جلوگیری می‌شود)

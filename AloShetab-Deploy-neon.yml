@@ -1,11 +1,19 @@
 name: deploy-neon
 
-# AloShetab v5.0-IR - Neon Postgres provisioning + seed + Vercel-ready source push
-# Requirements (repo secrets): DATABASE_URL
-# Run: Actions tab -> deploy-neon -> Run workflow
+# AloShetab v5.1-IR — نسخهٔ ۳ (پیام ۲۱)
+# مخزن رسمی: https://github.com/ParsaAbesta/AloShetab  (کاربر: ParsaAbesta)
+# نیازمندی (Repo secrets): DATABASE_URL  — قبلاً ثبت شده است
+# اجرا: فقط یک‌بار و فقط دستی — تب Actions ← deploy-neon ← Run workflow
+#  این workflow فقط با workflow_dispatch اجرا می‌شود؛ هیچ تریگر خودکاری (push/schedule) ندارد.
+#  گام‌ها: بازکردن بستهٔ alo_shetab_release_v5.1.zip در ریشهٔ مخزن + ساخت جداول Neon + بارگذاری همهٔ داده‌ها + ثبت نسخهٔ v5.1.
 
 on:
   workflow_dispatch:
+
+# اجرای هم‌زمان دوم ممنوع — اگر دکمهٔ Run دوبار زده شود فقط یکی اجرا می‌شود
+concurrency:
+  group: deploy-neon
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -19,14 +27,14 @@ jobs:
 
       - name: Check release zip exists
         run: |
-          if [ ! -f alo_shetab_release_v5.0.zip ]; then
-            echo "::error::alo_shetab_release_v5.0.zip not found in repo root"
+          if [ ! -f alo_shetab_release_v5.1.zip ]; then
+            echo "::error::alo_shetab_release_v5.1.zip not found in repo root"
             exit 1
           fi
 
       - name: Extract source to repo root
         run: |
-          unzip -o alo_shetab_release_v5.0.zip -d .
+          unzip -o alo_shetab_release_v5.1.zip -d .
           cat > vercel.json <<'EOF_VERCEL'
           {
             "$schema": "https://openapi.vercel.sh/vercel.json",
@@ -51,8 +59,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "AloShetab v5.0: source at repo root + Vercel config" || echo "Nothing new to commit"
-          # If another run moved main forward, rebase first, then push
+          git commit -m "AloShetab v5.1: source at repo root + Vercel config + میز کالا موقتاً غیرفعال" || echo "Nothing new to commit"
+          # اگر اجرای دیگری main را جلو برده باشد، اول rebase سپس push
           git pull --rebase origin main
           git push
 
@@ -75,7 +83,7 @@ jobs:
           node-version: '22'
 
       - name: Install prisma
-        # --legacy-peer-deps neutralizes the nodemailer conflict (project ^10 vs next-auth peer ^7)
+        # --legacy-peer-deps: تعارض nodemailer (پروژه ^10 در برابر peer Optional next-auth ^7) را بی‌اثر می‌کند
         run: npm i --no-save --legacy-peer-deps prisma@6.11.1 @prisma/client@6.11.1
 
       - name: Create tables in Neon
@@ -94,7 +102,21 @@ jobs:
           node scripts/seed_p14.mjs
           node scripts/seed_p14_contacts.mjs
 
-      - name: Apply v5.0 version
+      # پیام ۲۷ (v11): p23 (دسته/نرخ) + p24 (۱۰۴ خدمت + جزئیات قیمت + کالا) — idempotent و غیرمخرب؛ همیشه اجرا می‌شود
+      - name: Apply v1.1 catalog & pricing (msg-23 + msg-27)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          node scripts/seed_p23_14050914b.mjs
+          node scripts/seed_p24_v11_14050915.mjs
+
+      # سفارش‌گیر (SG) v0.2: کاتالوگ ۲۵ خدمت + ۱۲۴ ریزخدمت — idempotent و غیرمخرب؛ همیشه اجرا می‌شود
+      - name: Apply SG v0.2 order-desk catalog
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: node scripts/seed_sg_v0.2.mjs
+
+      - name: Apply v1.1 version
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
@@ -103,10 +125,10 @@ jobs:
           const p = new PrismaClient();
           await p.setting.upsert({
             where: { key: 'VERSION' },
-            update: { value: 'v5.0-IR' },
-            create: { key: 'VERSION', value: 'v5.0-IR' },
+            update: { value: 'v1.1' },
+            create: { key: 'VERSION', value: 'v1.1' },
           });
-          console.log('VERSION = v5.0-IR');
+          console.log('VERSION = v1.1');
           await p.$disconnect();
           EOF_FIX
           node fix_version.mjs
@@ -114,4 +136,4 @@ jobs:
 
       - name: Done
         run: |
-          echo "ALL OK - Neon seeded, source pushed. Next: Cloudflare workflow."
+          echo "ALL OK - Neon seeded with v1.1 data, source pushed. Next: Cloudflare workflow." 

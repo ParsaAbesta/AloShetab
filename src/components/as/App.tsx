@@ -2,16 +2,18 @@
 
 import { useEffect, useState } from 'react';
 import { ThemeProvider } from 'next-themes';
-import { Zap, Moon, Sun, Languages, Menu, X, MoreHorizontal, Globe2, ShoppingBag } from 'lucide-react';
+import { Zap, Moon, Sun, Languages, Menu, X, MoreHorizontal, Globe2, ShoppingBag, Sparkles } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useAs, type View } from './store';
 import { t } from './i18n';
 import Holding from './Holding';
 import Catalog from './Catalog';
 import Products from './Products';
+import Market from './Market';
 import Invest from './Invest';
 import Fund from './Fund';
 import OrderWizard from './OrderWizard';
+import Sofareshgir from './Sofareshgir';
 import Track from './Track';
 import Help from './Help';
 import Contact from './Contact';
@@ -19,13 +21,14 @@ import Join from './Join';
 import Admin from './Admin';
 import ChatBot from './ChatBot';
 import GetAppButton from './GetApp';
-import { MIZKALA_PUBLIC_ENABLE } from '@/lib/constants';
+import { MIZKALA_PUBLIC_ENABLE, OWN_PUBLIC_ENABLE } from '@/lib/constants';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 function NavButtons({ lang, view, setView, onPick, className }: { lang: 'fa' | 'en'; view: View; setView: (v: View) => void; onPick?: () => void; className?: string }) {
+  const { edition } = useAs(); // پیام ۲۴: ترمینال بازار فقط در نسخهٔ ایران
   const go = (v: View) => {
     setView(v);
     onPick?.();
@@ -33,8 +36,11 @@ function NavButtons({ lang, view, setView, onPick, className }: { lang: 'fa' | '
   const primary: { key: View; label: string }[] = [
     { key: 'home', label: t('navHolding', lang) },
     { key: 'services', label: t('navServices', lang) },
+    { key: 'sg', label: t('navSg', lang) }, // سفارش‌گیر (SG) v0.2 — ثبت سفارش + فاکتور مشتری
+    ...(edition === 'IRAN' ? [{ key: 'market' as View, label: t('navMarket', lang) }] : []), // پیام ۲۴: ترمینال بازار — فقط نسخهٔ ایران
     // پیام ۲۱: تا تأیید قیمت‌ها، میز کالا از منو حذف می‌شود
-    ...(MIZKALA_PUBLIC_ENABLE ? [{ key: 'products' as View, label: t('navProducts', lang) }] : []),
+    ...(MIZKALA_PUBLIC_ENABLE ? [{ key: 'products' as View, label: t('navGoods', lang) }] : []),
+    ...(OWN_PUBLIC_ENABLE ? [{ key: 'own' as View, label: t('navOwn', lang) }] : []), // پیام ۲۷: میز محصولات تا تکمیل دیتا از منو پنهان است
     { key: 'invest', label: t('navInvest', lang) },
     { key: 'fund', label: t('navFund', lang) },
   ];
@@ -43,7 +49,7 @@ function NavButtons({ lang, view, setView, onPick, className }: { lang: 'fa' | '
     { key: 'help', label: t('navHelp', lang) },
     { key: 'join', label: t('navJoin', lang) },
     { key: 'contact', label: t('navContact', lang) },
-    { key: 'admin', label: t('navAdmin', lang) },
+    // پیام ۲۶: ورود ادمین/مالک از برنامهٔ مشتری حذف شد — پنل فقط از مسیر مستقیم /admin (خارج از اپ مشتری)
   ];
   return (
     <div className={className}>
@@ -105,6 +111,36 @@ function EditionSwitch({ compact = false }: { compact?: boolean }) {
   );
 }
 
+/** پیام ۲۷ (v11): پردهٔ «به‌زودی» میز محصولات + نمونه‌کارها — تا تکمیل دیتا؛ دادهٔ OWN در DB حفظ می‌شود */
+function OwnSoon() {
+  const { lang, setView: setViewNav } = useAs();
+  const fa = lang === 'fa';
+  return (
+    <div className="mx-auto max-w-2xl px-4 py-14">
+      <Card className="relative overflow-hidden text-center">
+        <span aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#F5B841]/10 blur-2xl" />
+        <CardContent className="flex flex-col items-center gap-4 py-12">
+          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <Sparkles className="h-8 w-8" />
+          </span>
+          <p className="text-lg font-extrabold">
+            {fa ? 'میز محصولات و نمونه‌کارها — به‌زودی' : 'Products & portfolio — coming soon'}
+          </p>
+          <p className="max-w-md text-sm leading-7 text-muted-foreground">
+            {fa
+              ? 'تا تکمیل دیتای محصولات و نمونه‌کارهای واقعی، این بخش طبق قاعدهٔ طلایی الوشتاب با برچسب «به‌زودی» بسته است — چیزی ناقص یا جعلی نمایش داده نمی‌شود. سفارش میز کالا و خدمات کامل فعال است.'
+              : 'Until real product and portfolio data is complete, this section stays closed with an honest “coming soon” label — nothing fake is shown. Goods desk and services ordering remain fully active.'}
+          </p>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setViewNav('services')}>{fa ? 'میز خدمات' : 'Services'}</Button>
+            <Button variant="outline" onClick={() => setViewNav('products')}>{fa ? 'میز کالا' : 'Goods desk'}</Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 /** پیام ۲۱: پردهٔ موقت میز کالا — تا تأیید قیمت‌ها */
 function MizkalaDisabled() {
   const { lang, setView: setViewNav } = useAs();
@@ -134,7 +170,7 @@ function MizkalaDisabled() {
 }
 
 function Header() {
-  const { lang, setLang, view, setView } = useAs();
+  const { lang, setLang, view, setView, edition } = useAs();
   const { setTheme, resolvedTheme } = useTheme();
   const [open, setOpen] = useState(false);
 
@@ -158,7 +194,7 @@ function Header() {
         </div>
 
         <div className="ms-auto md:ms-0 flex items-center gap-1.5">
-          <div className="hidden sm:block"><EditionSwitch /></div>
+          {/* پیام ۲۴: سوییچ نسخه حذف شد — در برنامهٔ ایران نامی از نسخهٔ جهانی نمی‌آید */}
           <GetAppButton />
           <Button
             variant="ghost"
@@ -195,7 +231,6 @@ function Header() {
                 {t('brand', lang)}
               </SheetTitle>
               <div className="mt-4 flex flex-col gap-1.5">
-                <div className="pb-1"><EditionSwitch compact /></div>
                 <NavButtons lang={lang} view={view} setView={setView} onPick={() => setOpen(false)} className="flex flex-col gap-1.5 items-stretch [&>button]:justify-center" />
                 <div className="mt-1 flex justify-center pb-2">
                   <GetAppButton />
@@ -258,7 +293,7 @@ function Footer() {
 }
 
 export default function AsApp({ initialView }: { initialView?: View } = {}) {
-  const { view, setEdition, setLang, setView } = useAs();
+  const { view, edition, setEdition, setLang, setView } = useAs();
 
   // نمای اولیهٔ اختصاصی (مثلاً مسیر مستقل پنل مدیریت /admin — پیام ۱۴)
   useEffect(() => {
@@ -292,8 +327,13 @@ export default function AsApp({ initialView }: { initialView?: View } = {}) {
         <main className="flex-1">
           {view === 'home' && <Holding />}
           {view === 'services' && <Catalog />}
+          {/* سفارش‌گیر (SG) v0.2 — ثبت سفارش خدمات/ریزخدمات + فاکتور مشتری */}
+          {view === 'sg' && <Sofareshgir />}
           {/* پیام ۲۱: تا تأیید قیمت‌ها، مسیر میز کالا پردهٔ «موقتاً غیرفعال» می‌گیرد */}
           {view === 'products' && (MIZKALA_PUBLIC_ENABLE ? <Products /> : <MizkalaDisabled />)}
+          {/* پیام ۲۷ (v11): میز محصولات تا تکمیل دیتا → صفحهٔ برند‌شدهٔ «به‌زودی» */}
+          {view === 'own' && (OWN_PUBLIC_ENABLE ? <Products own /> : <OwnSoon />)}
+          {view === 'market' && edition === 'IRAN' && <Market />}
           {view === 'invest' && <Invest />}
           {view === 'fund' && <Fund />}
           {view === 'order' && <OrderWizard />}

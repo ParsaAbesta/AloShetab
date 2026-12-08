@@ -139,7 +139,7 @@ export default function GatewayDialog({ open, onOpenChange, code, mobile, amount
           <div className="grid grid-cols-2 gap-2 rounded-xl bg-secondary p-3 text-sm">
             <div>
               <p className="text-[10px] text-muted-foreground">{t('merchant', lang)}</p>
-              <p className="font-bold">ألو شتاب</p>
+              <p className="font-bold">الوشتاب</p>
             </div>
             <div className="text-end">
               <p className="text-[10px] text-muted-foreground">{t('amount', lang)}</p>

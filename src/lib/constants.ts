@@ -18,7 +18,7 @@ export const ORDER_STATUS_FLOW: OrderStatus[] = [
 // سهم‌بندی جدید (مجموعاً ۷/۷):
 export const WORKER_SHARE = 4 / 7; // سهم انجام‌دهنده — ۴/۷ مبلغ کل
 export const REFERRAL_SHARE = 1 / 7; // سهم معرف مشتری — ۱/۷ مبلغ کل
-export const COMPANY_SHARE = 2 / 7; // سهم ألو شتاب — ۲/۷ مبلغ کل (در سفارش بدون معرف، ۳/۷)
+export const COMPANY_SHARE = 2 / 7; // سهم الوشتاب — ۲/۷ مبلغ کل (در سفارش بدون معرف، ۳/۷)
 
 export const PAYMENT_METHOD = { GATEWAY: 'GATEWAY', CARD_TRANSFER: 'CARD_TRANSFER' } as const;
 export const PAYMENT_STATUS = { PENDING: 'PENDING', SUCCESS: 'SUCCESS', FAILED: 'FAILED', AWAITING_ADMIN: 'AWAITING_ADMIN' } as const;
@@ -68,29 +68,29 @@ export const COURIER_FEE_HEAVY_DEFAULT = '750000'; // کالای سنگین (ی�
 // دسته‌های کالای سنگین برای هزینهٔ پیک
 export const HEAVY_GOODS_CATEGORIES = ['یخچال', 'لباسشویی', 'تلویزیون', 'کولر', 'بخاری'];
 
-// ─── پیام ۲۱ (v5.1): کلید موقت نمایش میز کالا ──────────────
+// ─── پیام ۲۱→۲۲ (v5.2): کلید نمایش میز کالا ─────────────────
 // «نمایش موجودی میز کالا موقتاً تا تأیید قیمت‌ها غیرفعال شود» —
-// با false شدن این کلید:
-//  • کارت «میز کالا» از صفحهٔ اصلی و منو حذف می‌شود؛
-//  • مسیر میز کالا به‌جای لیست، پیام «موقتاً غیرفعال» می‌دهد؛
-//  • API عمومی /api/products فهرست خالی برمی‌گرداند (هیچ قیمتی بیرون نمی‌رود)؛
-//  • ثبت سفارش کالا رد می‌شود؛
-//  • جستجوی سراسری، کالا را نشان نمی‌دهد؛
-//  • پنل مدیریت دست‌نخورده می‌ماند تا قیمت‌ها همان‌جا تأیید شود.
-// فعال‌سازی مجدد پس از تأیید قیمت‌ها: فقط این مقدار را true کنید.
-export const MIZKALA_PUBLIC_ENABLE = false;
+// پیام ۲۲ (۱۴۰۵/۰۹/۱۴): قیمت خرید (ارزان‌ترین انبار) و فروش (هم‌تراز مرجع معتبر)
+// همهٔ کالاها با منبع/تاریخ ثبت و تأیید شد (scripts/seed_p22_14050914.mjs) → افتتاح مجدد.
+// در صورت نیاز به قفل مجدد فقط false کنید.
+export const MIZKALA_PUBLIC_ENABLE = true; // پیام ۲۳: میز کالا فعال + پیام ۲۷: قیمت‌گذاری ۱۴۰۵/۰۹/۱۵ تکمیل شد
+
+// ─── پیام ۲۷ (v11): میز محصولات (تولیدات خودمان) + نمونه‌کارها موقتاً غیرفعال تا تکمیل دیتا ───
+// صفحهٔ برند‌شدهٔ «به‌زودی» روی مسیر مستقیم می‌آید؛ دادهٔ OWN در DB حفظ می‌شود. برای فعال‌سازی true کنید.
+export const OWN_PUBLIC_ENABLE = false;
 
 export const DEFAULT_SETTING_VALUES = {
-  ACCOUNT_NAME: 'ألو شتاب',
+  ACCOUNT_NAME: 'الوشتاب',
   CARD_1: '6037998140974550', // کارت تقسیم‌بندی (ملی) — محرمانه/داخلی
   CARD_2: '6063731121468624', // کارت سهم شرکت (مهر ایران) — محرمانه/داخلی
   SUPPORT_PHONE: '09014700109',
-  EMAIL_1: 'AloShetabOwner@Gmail.com',
-  EMAIL_2: 'AloShetabAdmin@Gmail.com',
+  // پیام ۲۷ (v11): ایمیل دامنه‌دار رسمی — طبق پرامپت تکمیل سایت، آدرس‌های Gmail حذف شد
+  EMAIL_1: 'info@aloshetab.ir',
+  EMAIL_2: 'support@aloshetab.ir',
   REFERRAL_PERCENT: '5',
   REMOTE_FACTOR: '0.7',
   ADMIN_PASSWORD: 'AloShetab1404',
-  VERSION: 'v5.1-IR', // پیام ۲۱: نسخهٔ V5.1 — نسخهٔ جهانی en در هدر سایت جابه‌جا می‌شود
+  VERSION: 'v1.1', // پیام ۲۷ (v11): نسخهٔ ۱٫۱ — تکمیل دیتا/قیمت + UI هوشمند + بستهٔ iOS/Windows
   // پیام ۱۹/۲۰ (V4.1→V5.0): قفل «سود بلاصاحب → بانک ملی» + پاداش سقف‌دار دوره‌ای معرف
   // پیام ۲۰ (V5.0): هر ۵ فاکتور قطعی‌شده از جانب هر معرف → ۵۰۰٬۰۰۰ تومان پاداش ثابت
   PERIODIC_BONUS_ENABLE: '1', // فعال/غیرفعال پاداش دوره‌ای

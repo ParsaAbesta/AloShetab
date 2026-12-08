@@ -1,41 +1,70 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { isAdmin, getSession, unauthorized } from '@/lib/adminAuth';
-import { runAudit, resolveFreeze, checkFreezeEscalation } from '@/lib/audit';
-import { logActivity } from '@/lib/reports';
+import { getSession, isAdmin, unauthorized } from '@/lib/adminAuth';
+import { runAudit, checkFreezeEscalation, resolveFreeze } from '@/lib/audit';
+import { getSettings } from '@/lib/settings';
 
 export const dynamic = 'force-dynamic';
 
-/** گزارش‌های حسابرسی + وضعیت توقف عملیات */
+// ─── پیام ۲۷ (بازسازی): حسابدار هوشمند — آرشیو حسابرسی، اجرای دستی، فرمان ادامهٔ عملیات
+// محرمانگی: totalsJson/anomaliesJson حاوی جمع‌بندی‌هاست؛ سهم‌ها داخل بدنهٔ گزارش‌ها ماسک می‌شوند
+// (مسیر admin/reports) و هرگز مستقیم به UI عمومی نمی‌روند.
+
+/** GET /api/admin/audit → { reports, stats } */
 export async function GET() {
   if (!(await isAdmin())) return unauthorized();
-  await checkFreezeEscalation();
-  const reports = await db.auditReport.findMany({ orderBy: { createdAt: 'desc' }, take: 20 });
-  const session = await getSession();
-  return NextResponse.json({ reports, role: session?.role ?? 'ADMIN' });
+  const [reports, s] = await Promise.all([
+    db.auditReport.findMany({ orderBy: { createdAt: 'desc' }, take: 30 }),
+    getSettings(),
+  ]);
+  return NextResponse.json({
+    reports,
+    stats: {
+      operationsFrozen: s.OPERATIONS_FROZEN === 'true',
+      frozenAt: s.FROZEN_AT || null,
+    },
+  });
 }
 
-/** اجرای حسابرسی (حسابدار هوشمند) */
+/** POST — اجرای حسابرسی کامل (دستی) */
 export async function POST() {
   if (!(await isAdmin())) return unauthorized();
-  const result = await runAudit('ADMIN');
-  await logActivity('ADMIN', 'اجرای حسابرسی حسابدار هوشمند', `خطاها: ${result.anomalyCount}`);
-  return NextResponse.json(result);
+  try {
+    const result = await runAudit('ADMIN');
+    return NextResponse.json({
+      ok: true,
+      reportId: result.reportId,
+      anomalyCount: result.anomalyCount,
+      status: result.status,
+      frozen: result.frozen,
+      dateShamsi: result.dateShamsi,
+    });
+  } catch (e) {
+    return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'خطای حسابرسی' }, { status: 500 });
+  }
 }
 
-/** فرمان ادامهٔ عملیات — مالک همیشه؛ ادمین فقط پس از ۳ ساعت */
-export async function PATCH(req: Request) {
-  if (!(await isAdmin())) return unauthorized();
+/** PATCH — فرمان ادامهٔ عملیات (رفع توقف): مالک همیشه؛ ادمین فقط پس از ۳ ساعت (اسکِیلِیشن) */
+export async function PATCH() {
   const session = await getSession();
-  const role = session?.role === 'OWNER' ? 'OWNER' : 'ADMIN';
+  if (!(await isAdmin())) return unauthorized();
+  await checkFreezeEscalation();
+  if (session.role !== 'OWNER') {
+    // گارد زمانی ادمین داخل resolveFreeze هم اعمال می‌شود — اینجا پیام واضح می‌دهیم
+    const s = await getSettings();
+    const frozenAt = s.FROZEN_AT ? new Date(s.FROZEN_AT) : null;
+    const threeHours = frozenAt ? Date.now() - frozenAt.getTime() >= 3 * 60 * 60 * 1000 : true;
+    if (!threeHours) {
+      return NextResponse.json(
+        { error: 'ADMIN_WAIT', message: 'تأیید ادمین تا ۳ ساعت پس از توقف مجاز نیست — تأیید مالک لازم است' },
+        { status: 403 }
+      );
+    }
+  }
   try {
-    await resolveFreeze(role, session?.username ?? '?');
-    await logActivity('ADMIN', 'فرمان ادامهٔ عملیات پس از حسابرسی', role);
-    return NextResponse.json({ ok: true, resumed: true, by: role });
-  } catch (err) {
-    return NextResponse.json(
-      { error: 'NOT_ALLOWED', message: err instanceof Error ? err.message : 'اجازهٔ ادامه نیست' },
-      { status: 403 }
-    );
+    await resolveFreeze(session.role, session.displayName || session.username);
+    return NextResponse.json({ ok: true });
+  } catch (e) {
+    return NextResponse.json({ error: 'RESUME_FAIL', message: e instanceof Error ? e.message : 'خطا' }, { status: 400 });
   }
 }

@@ -1,60 +1,68 @@
-# مسیر استقرار Production — سامانه الو شتاب **V5.1** (خلاصه و مختصر)
+# مسیر استقرار Production — الوشتاب v1.0 (پیام ۲۷ — تکمیل بسته)
 
-> نسخهٔ کامل گام‌به‌گام: همین فایل، بخش ۱ تا ۹ — همین کافی است.
-> نسخهٔ مصور قدیمی: «راهنمای-استقرار-v3.0-گام-به-گام.pdf» (هنوز معتبر؛ فقط شماره نسخه فرق دارد).
-> پیام ۲۱ (V5.1): نمایش موجودی میز کالا موقتاً تا تأیید قیمت‌ها غیرفعال است (کلید MIZKALA_PUBLIC_ENABLE در src/lib/constants.ts).
+> این راهنما جایگزین راهنمای V5.1 است و فقط مسیرهای فعال نسخهٔ ۱٫۰ را توضیح می‌دهد.
+> همهٔ دستورها عیناً از `package.json`، `vercel.json` و workflowهای `.github/workflows/` برداشته شده‌اند.
 
-## ۱) پیش‌نیازها
-- سرور لینوکسی: 2GB RAM / 10GB دیسک — Ubuntu 22+ (یا هر توزیع با Docker)
-- Docker + Docker Compose
-- دامنه `aloshetab.ir` با رکورد A به IP سرور + گواهی TLS (Caddy خودکار می‌گیرد)
+## ۱) مسیر رسمی — Cloudflare Workers (توصیه‌شده)
 
-## ۲) دریافت بسته
-فایل `alo_shetab_release_v5.1.zip` را روی سرور منتقل و باز کنید:
-```bash
-unzip alo_shetab_release_v5.1.zip -d aloshetab && cd aloshetab
-```
+فایل `.github/workflows/aloshetab-deploy-cloudflare.yml` با اجرای دستی (تب Actions → deploy-cloudflare-ir → Run workflow) انجام می‌شود.
 
-## ۳) اجرا با Docker (مسیر توصیه‌شده — یک دستور)
-```bash
-docker compose up -d --build
-```
-سرویس روی پورت 3000 بالا می‌آید؛ Caddy روی 80/443 پروکسی و TLS خودکار می‌دهد.
-
-## ۴) راه‌اندازی دیتابیس و کاتالوگ
-```bash
-docker compose exec app npx prisma db push
-docker compose exec app node scripts/seed104.mjs
-```
-
-## ۵) تنظیم متغیرهای حساس (فقط بار اول)
-فایل `.env` کنار docker-compose.yml — کلیدها:
-- `TICK_SECRET` — کلید کرن شبانه (تغییر دهید)
-- رمزهای پنل بعد از اولین ورود از داخل پنل تغییر می‌شوند (مالک: `owner`).
-
-## ۶) بررسی سلامت
-- سایت: `https://www.aloshetab.ir` (فارسی) و `?lang=en` (انگلیسی)
-- پنل: `https://www.aloshetab.ir/admin` — ورود مالک/ادمین
-- اپ‌ها: APKها را با لینک‌های داخل بسته امضا‌شده نصب کنید؛ Windows zipها Portable هستند.
-
-## ۷) کرن شبانه (اتصال لحظه‌ای + تسویه)
-روی سرور یک cron اضافه کنید:
-```
-0 3 * * *  curl -s -X POST https://www.aloshetab.ir/api/tick -H "x-tick-secret: <TICK_SECRET>"
-```
-
-## ۸) قواعد مالی فعال در V5.1 (یادآوری کوتاه)
-- پلن ۱۸: کارشناس ۶۷٪ اجرت → بانک مهر | سود شرکت → بانک ملی | پورسانت معرف فقط فاکتور اول
-- **پیام ۲۰ (جدید): هر ۵ فاکتور قطعی‌شده از جانب هر معرف (خدمات + کالا) → پاداش ثابت ۵۰۰٬۰۰۰ تومان؛ در لحظهٔ فاکتور پنجم از واریزی بانک ملی کسر و به بانک مهر واریز می‌شود** — خودکار، با سند محرمانه ایمیلی.
-- امنیت V5.0/5.1: هدرهای CSP/HSTS، محدودسازی نرخ ورود پنل (۸/دقیقه) و API، نشست امضاشدهٔ زمان‌ثابت.
-- پیام ۲۱: میز کالا (نمایش موجودی/قیمت + ثبت سفارش کالا) موقتاً غیرفعال است؛ فعال‌سازی مجدد فقط با `MIZKALA_PUBLIC_ENABLE = true` در `src/lib/constants.ts` و استقرار دوباره.
-
-## ۹) فایل‌های نسخهٔ V5.1 (کنار بسته)
-| فایل | مقصد |
+**Secretهای لازم در مخزن:**
+| Secret | مقدار |
 |---|---|
-| `AloShetab-V5.1-IR.apk` | اپ اندروید مشتری — فارسی/ایران |
-| `AloShetab-V5.1-World.apk` | اپ اندروید مشتری — انگلیسی/جهان |
-| `AloShetab-Admin-V5.1.apk` | اپ اندروید پنل مدیریت |
-| `AloShetab-Windows-V5.1-x64.zip` | ویندوز مشتری (Portable) |
-| `AloShetab-Admin-Windows-V5.1-x64.zip` | ویندوز پنل مدیریت (Portable) |
-| `CHECKSUMS-v5.1.0.sha256` | صحت‌سنجی: `sha256sum -c CHECKSUMS-v5.1.0.sha256` |
+| `DATABASE_URL` | رشتهٔ اتصال Neon (باید با `postgresql://` شروع شود) |
+| `CLOUDFLARE_API_TOKEN` | توکن با مجوز «Edit Cloudflare Workers» |
+| `CLOUDFLARE_ACCOUNT_ID` | شناسهٔ اکانت Cloudflare |
+
+**کارهای خودکار workflow (به‌ترتیب):** ساخت `prisma/schema.postgres.prisma` از اسکیمای SQLite (provider + `driverAdapters`) ← `prisma generate` ← ساخت جداول در Neon (`db push`) ← seed پیام ۲۳ (`scripts/seed_p23_14050914b.mjs` — هر بار اجرا می‌شود و idempotent است) ← ثبت `VERSION=v1.0` ← بیلد OpenNext ← دیپلوی با wrangler.
+
+- Worker: `aloshetab-ir` — دامنهٔ `aloshetab.ir` بعداً از پنل Cloudflare (Custom Domain) وصل می‌شود.
+- متغیر مخزن `SEED_FULL=1` فقط برای دیتابیس نو است (مسیر معمول به آن نیاز ندارد).
+- ⚠️ اگر `SEED_FULL=1` ست شود، workflow به `seed104.mjs`، `seed_p13.mjs`، `seed_p14.mjs` و `seed_p14_contacts.mjs` هم ارجاع دارد که در این بسته نیستند (فقط `seed_v2.mjs` و `seed_p11.mjs` بازیابی شده‌اند). برای دیتابیس نو، ابتدا مخزن قدیمی را بررسی کنید یا دادهٔ اولیه را از پنل ادمین وارد کنید.
+
+## ۲) مسیر Vercel
+
+فایل `vercel.json` آماده است (ریجن `fra1`) و دستور بیلد آن عبارت است از:
+
+```bash
+npx prisma generate --schema prisma/schema.postgres.prisma && npx prisma db push --schema prisma/schema.postgres.prisma --accept-data-loss --skip-generate && npx next build
+```
+
+فقط `DATABASE_URL` (Neon/Postgres) را در Environment Variables پروژه ست کنید. فایل `prisma/schema.postgres.prisma` اکنون داخل بسته هست و نیازی به ساخت دستی ندارد.
+
+## ۳) اجرای مستقیم با Node (توسعه/سرور ساده — SQLite)
+
+```bash
+npm install --legacy-peer-deps
+export DATABASE_URL="file:./dev.db"     # SQLite — یا رشتهٔ Postgres
+npx prisma generate
+npx prisma db push
+npm run build
+node .next/standalone/server.js          # همین دستور در کامنت next.config.ts مستند شده است
+```
+
+## ۴) کرن شبانه (اتصال لحظه‌ای + تسویه + ترمینال بازار)
+
+```
+30 21 * * *  curl -s "https://www.aloshetab.ir/api/tick?key=<TICK_SECRET>"
+```
+
+- `TICK_SECRET` یک کلید از نوع Setting است؛ مقدار پیش‌فرض `AloShetab-Tick-1405` (در پنل ادمین قابل تغییر).
+- این فراخوانی نرخ‌ها را از tgju می‌گیرد، ترمینال بازار و موتور قیمت را تازه می‌کند و تسویه/حسابرسی شبانه را اجرا می‌کند.
+
+## ۵) ساخت APK (روی دستگاه/سیستم خودتان — نه روی GitHub)
+
+پیش‌نیاز: JDK 17+ و Android SDK با `build-tools;34.0.0` و `platforms;android-34`.
+
+```bash
+ANDROID_HOME=/path/to/android-sdk bash scripts/build_apk_v10.sh IR      # → download/AloShetab-v1.0.apk (فارسی/ایران)
+ANDROID_HOME=/path/to/android-sdk bash scripts/build_apk_v10.sh WORLD   # → download/AloShetab-World.apk (انگلیسی/جهانی)
+```
+
+- کلید امضا: `app-build/android-src/aloshetab.keystore` (همان کلید رسمی APK منتشرشدهٔ v1.0 — SHA-256 گواهی با APK رونمایی برابر است).
+- ⚠️ **امنیت**: keystore و رمز آن فقط برای توزیع خصوصی است؛ به مخزن عمومی آپلود نشود (در `.gitignore` هم مستثنا شده). اگر مخزن GitHub عمومی است، این فایل را آپلود نکنید.
+
+## ۶) بررسی سلامت و ورود پنل
+
+- سلامت: `https://www.aloshetab.ir/api/health` → `db:"up"` و `version:"v1.0"`.
+- پنل مدیریت: فقط از مسیر مستقیم `https://www.aloshetab.ir/admin` (در برنامهٔ مشتری هیچ ورودی پنل نیست — پیام ۲۶). بوت‌استریپ مالک طبق بخش «ورود به پنل» در `README-v10-fa.md`؛ رمز واقعی‌ها فقط در `aloshetab-logins.md` محلی (بیرون از مخزن).

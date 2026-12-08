@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
-import { Copy, Check, Share2, Smartphone, QrCode, Download, Loader2 } from 'lucide-react';
+import { useEffect, useState, useSyncExternalStore, useCallback } from 'react';
+import { Copy, Check, Share2, Smartphone, QrCode, Download, Loader2, Apple, Monitor, MonitorDown } from 'lucide-react';
 import { useAs } from './store';
 import { t } from './i18n';
 import { Button } from '@/components/ui/button';
@@ -17,12 +17,72 @@ function useAppUrl(): string {
   return useSyncExternalStore(noopSubscribe, getAppUrl, emptyUrl);
 }
 
-/** محتوای مشترک دیالوگ/بخش «دریافت برنامه»: QR + لینک + کپی + اشتراک‌گذاری */
+// ─── پیام ۲۲: نصب اپلیکیشن (Android / iOS / Windows) ──────────
+// بسته‌ها در GitHub Releases منتشر می‌شوند؛ لینکِ releases/latest همیشه
+// آخرین نسخه را می‌دهد. نصب اصلی روی هر سه پلتفرم همان PWA رسمی است.
+const RELEASES = 'https://github.com/ParsaAbesta/Aloshetab/releases';
+const APK_IR = `${RELEASES}/latest/download/AloShetab-v1.0.apk`; // پیام ۲۵: رونمایی با نام AloShetab v1.0 — بدون پسوند IR
+const APK_WORLD = `${RELEASES}/latest/download/AloShetab-World.apk`;
+const WIN_PKG = `${RELEASES}/latest/download/AloShetab-Windows-x64.zip`;
+
+type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+
+function useInstallPrompt() {
+  const [deferred, setDeferred] = useState<BIPEvent | null>(null);
+  const [installed, setInstalled] = useState(false);
+
+  useEffect(() => {
+    const onBip = (e: Event) => {
+      e.preventDefault();
+      setDeferred(e as BIPEvent);
+    };
+    const onInstalled = () => {
+      setInstalled(true);
+      setDeferred(null);
+    };
+    window.addEventListener('beforeinstallprompt', onBip);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBip);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  const promptInstall = useCallback(async () => {
+    if (!deferred) return;
+    try {
+      await deferred.prompt();
+      await deferred.userChoice;
+    } catch { /* dismissed */ }
+    setDeferred(null);
+  }, [deferred]);
+
+  return { canInstall: !!deferred, promptInstall, installed };
+}
+
+function usePlatform(): 'android' | 'ios' | 'windows' | 'other' {
+  return useSyncExternalStore(
+    noopSubscribe,
+    () => {
+      const ua = navigator.userAgent;
+      if (/iPad|iPhone|iPod/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+      if (/Android/.test(ua)) return 'android';
+      if (/Windows/.test(ua)) return 'windows';
+      return 'other';
+    },
+    () => 'other' as const
+  );
+}
+
+/** محتوای مشترک دیالوگ/بخش «دریافت برنامه»: QR + لینک + کپی + اشتراک‌گذاری + نصب سه‌پلتفرمی */
 export function GetAppContent({ compact = false }: { compact?: boolean }) {
-  const { lang } = useAs();
+  const { lang, edition } = useAs();
   const url = useAppUrl();
   const [copied, setCopied] = useState(false);
   const [imgOk, setImgOk] = useState(true);
+  const { canInstall, promptInstall, installed } = useInstallPrompt();
+  const platform = usePlatform();
+  const fa = lang === 'fa';
 
   async function copyLink() {
     try {
@@ -37,7 +97,7 @@ export function GetAppContent({ compact = false }: { compact?: boolean }) {
   async function shareLink() {
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'Alo Shetab — ألو شتاب', text: lang === 'fa' ? 'سامانهٔ ألو شتاب' : 'Alo Shetab app', url });
+        await navigator.share({ title: 'Alo Shetab — الوشتاب', text: fa ? 'سامانهٔ الوشتاب' : 'Alo Shetab app', url });
       } else {
         await navigator.clipboard.writeText(url);
         setCopied(true);
@@ -47,6 +107,13 @@ export function GetAppContent({ compact = false }: { compact?: boolean }) {
       /* share cancelled */
     }
   }
+
+  const installBtn = canInstall ? (
+    <Button size="sm" onClick={promptInstall} className="gap-1.5 font-bold">
+      <Download className="h-4 w-4" />
+      {installed ? t('appInstalled', lang) : t('appInstallBtn', lang)}
+    </Button>
+  ) : null;
 
   return (
     <div className={compact ? 'flex flex-col items-center gap-4 sm:flex-row sm:items-center' : 'flex flex-col items-center gap-5'}>
@@ -100,8 +167,80 @@ export function GetAppContent({ compact = false }: { compact?: boolean }) {
               {t('navGetApp', lang)}
             </Button>
           </a>
+          {installBtn}
         </div>
         <p className="rounded-lg bg-secondary/50 p-2.5 text-xs leading-5 text-muted-foreground">{t('getAppInstall', lang)}</p>
+
+        {/* نصب اپلیکیشن — سه پلتفرم (پیام ۲۲) */}
+        <div className="grid gap-2 sm:grid-cols-3">
+          {/* اندروید */}
+          <div className="rounded-xl border p-3 flex flex-col gap-2">
+            <p className="flex items-center gap-1.5 text-xs font-extrabold">
+              <Smartphone className="h-4 w-4 text-primary" />
+              {t('appAndroid', lang)}
+            </p>
+            <p className="text-[10px] leading-4 text-muted-foreground">{t('appInstallHint', lang)}</p>
+            <div className="mt-auto flex flex-col gap-1.5">
+              <a href={APK_IR} download className="block">
+                <Button size="sm" variant="outline" className="w-full gap-1 text-[11px]">
+                  <Download className="h-3.5 w-3.5" />
+                  {fa ? 'دانلود APK' : 'Download APK'}
+                </Button>
+              </a>
+              {edition === 'WORLD' && (
+              <a href={APK_WORLD} download className="block">
+                <Button size="sm" variant="ghost" className="w-full gap-1 text-[11px]">
+                  <Download className="h-3.5 w-3.5" />
+                  APK {fa ? 'جهانی' : 'World'}
+                </Button>
+              </a>
+              )}
+            </div>
+          </div>
+          {/* iOS */}
+          <div className="rounded-xl border p-3 flex flex-col gap-2">
+            <p className="flex items-center gap-1.5 text-xs font-extrabold">
+              <Apple className="h-4 w-4 text-primary" />
+              {t('appIOS', lang)}
+            </p>
+            <p className="text-[10px] leading-4 text-muted-foreground">{t('appIosSteps', lang)}</p>
+            <p className="mt-auto text-[10px] font-semibold text-primary">{t('appPwaNote', lang)}</p>
+          </div>
+          {/* ویندوز */}
+          <div className="rounded-xl border p-3 flex flex-col gap-2">
+            <p className="flex items-center gap-1.5 text-xs font-extrabold">
+              <Monitor className="h-4 w-4 text-primary" />
+              {t('appWindows', lang)}
+            </p>
+            <p className="text-[10px] leading-4 text-muted-foreground">{t('appWinSteps', lang)}</p>
+            <div className="mt-auto flex flex-col gap-1.5">
+              <a href={WIN_PKG} download className="block">
+                <Button size="sm" variant="outline" className="w-full gap-1 text-[11px]">
+                  <MonitorDown className="h-3.5 w-3.5" />
+                  {t('appWinPkg', lang)}
+                </Button>
+              </a>
+              <a href={RELEASES} target="_blank" rel="noreferrer" className="text-center text-[10px] font-semibold text-primary hover:underline">
+                {t('appDownloadsPage', lang)}
+              </a>
+            </div>
+          </div>
+        </div>
+        {platform !== 'other' && (
+          <p className="text-[10px] text-muted-foreground">
+            {fa
+              ? platform === 'android'
+                ? '💡 روی همین گوشی اندرویدی: دکمهٔ «نصب برنامه» بالا مستقیم نصب می‌کند.'
+                : platform === 'ios'
+                  ? '💡 روی همین دستگاه: مراحل iOS بالا را در Safari دنبال کنید.'
+                  : '💡 روی همین ویندوز: در Chrome/Edge آیکن نصبِ نوار آدرس را بزنید یا بستهٔ Portable را دانلود کنید.'
+              : platform === 'android'
+                ? '💡 On this Android device: the "Install app" button above installs directly.'
+                : platform === 'ios'
+                  ? '💡 On this device: follow the iOS steps above in Safari.'
+                  : '💡 On this Windows PC: use the address-bar install icon in Chrome/Edge, or grab the portable package.'}
+          </p>
+        )}
       </div>
     </div>
   );

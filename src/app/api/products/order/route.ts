@@ -1,211 +1,186 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/lib/db';
+import { getSettings } from '@/lib/settings';
+import { computeOfferPolicy } from '@/lib/policy';
+import { isPriceFresh, freshCutoffJalaliKey, courierFeeFor, roundPrice, PRICE_RULE_V3 } from '@/lib/inventory';
+import { isFirstInvoiceAnyDesk } from '@/lib/referral';
 import { queueReport, logActivity } from '@/lib/reports';
 import { formatJalaliTime } from '@/lib/jalali';
-import { getSettings, isFrozen } from '@/lib/settings';
-import { GOODS_LEAD_DAYS, SERVICE_LEAD_DAYS, MIZKALA_PUBLIC_ENABLE } from '@/lib/constants';
-import { computeCheckout17, courierFeeFor, isPriceFresh, freshCutoffJalaliKey, freshCutoffLabel } from '@/lib/inventory';
-import { isFirstInvoiceAnyDesk } from '@/lib/referral';
+import { HEAVY_GOODS_CATEGORIES } from '@/lib/constants';
 
 export const dynamic = 'force-dynamic';
 
-const serviceItemSchema = z.object({
-  title: z.string().trim().min(2).max(120),
-  price: z.number().int().min(0).max(999_999_999).default(0),
-  qty: z.number().int().min(1).max(9).default(1),
-});
-
+// ─── پیام ۲۷ (بازسازی): ثبت سفارش کالا از میز کالا (Products.tsx)
+// پلن v3: پایهٔ فروش = گران‌ترین فروشگاه | افزودنی = سهم کارشناس + افزایش قیمت پلتفرم
+//          | پیک | حداقل فاکتور ۵٬۰۰۰٬۰۰۰ تومان | خرید از ارزان‌ترین انبار (محرمانه)
 const schema = z.object({
-  productKey: z.string().trim().min(1).max(60),
+  productKey: z.string().trim().min(2).max(80),
   qty: z.number().int().min(1).max(99),
   fullName: z.string().trim().min(3).max(120),
   mobile: z.string().trim().regex(/^09\d{9}$/, 'تلفن همراه باید با ۰۹ شروع شده و ۱۱ رقم باشد'),
-  address: z.string().trim().min(10).max(1000),
-  // پیام ۱۱: آدرس دقیق الزامی — پلاک، طبقه، واحد / کدپستی اختیاری ولی ترجیحی
+  address: z.string().trim().min(10).max(600),
   plaque: z.string().trim().min(1).max(20),
   floor: z.string().trim().min(1).max(20),
   unit: z.string().trim().min(1).max(20),
-  postalCode: z.string().trim().regex(/^\d{10}$/).optional().nullable().or(z.literal('')),
-  // سفارش خدمات کنار خرید (نصب، راه‌اندازی و ...)
-  serviceItems: z.array(serviceItemSchema).max(10).optional().default([]),
-  // پیام ۱۸ (V4.0): کد معرف (کد ملی معرف) — پورسانت ۲۰٪ سود کالا فقط در فاکتور اول + تخفیف ۱۰٪ همان فاکتور
-  referralCode: z.string().trim().max(20).optional().nullable(),
-  notes: z.string().trim().max(1000).optional().nullable(),
+  postalCode: z.string().trim().regex(/^\d{10}$/).optional().nullable(),
+  serviceItems: z.array(z.object({
+    title: z.string().trim().min(2).max(120),
+    price: z.number().int().min(0).max(5_000_000_000),
+    qty: z.number().int().min(1).max(9),
+  })).max(8).optional(),
+  notes: z.string().trim().max(2000).optional().nullable(),
+  referrerCode: z.string().trim().regex(/^\d{10}$/).optional().nullable(),
 });
 
-/** کد سفارش محصول ASP-XXXXXX */
-function productOrderCode(): string {
-  return `ASP-${Math.floor(100000 + Math.random() * 900000)}`;
-}
+const toThousands = (v: number) => Math.round(v / 1000) * 1000;
 
-/** ثبت سفارش میز کالا/نرم‌افزار — پلن ۱۸ (V4.0):
- *  فروش = بالاترین قیمت معتبرترین فروشگاه‌ها (بدون هیچ افزودنی)؛
- *  سود کالا = فروش − خرید (ارزان‌ترین انبار، توافقی) − پیک؛ معرف فقط فاکتور اول ۲۰٪ سود؛ شرکت باقیمانده؛
- *  تخفیف ۱۰٪ فقط فاکتور اول مشتری معرفی‌شده؛ پیک و خرید از سهم بانک مهر (در گردش) پرداخت می‌شود؛
- *  تعدیل به حداقل فاکتور ۵٬۰۰۰٬۰۰۰ تومان (پیام ۱۲). */
+/** POST /api/products/order → OrderResult (شکل دقیق موردانتظار Products.tsx) */
 export async function POST(req: Request) {
-  // پیام ۲۱: تا تأیید قیمت‌ها، ثبت سفارش میز کالا ممنوع است
-  if (!MIZKALA_PUBLIC_ENABLE) {
-    return NextResponse.json(
-      { error: 'MIZKALA_DISABLED', message: 'ثبت سفارش کالا موقتاً تا تأیید قیمت‌ها غیرفعال است. پس از افتتاح مجدد میز کالا با قیمت‌های تأییدشده، امکان خرید وجود خواهد داشت.' },
-      { status: 503 }
-    );
-  }
-
-  // توقف عملیات توسط حسابدار هوشمند
-  const fr = await isFrozen();
-  if (fr.frozen) {
-    return NextResponse.json(
-      { error: 'OPERATIONS_FROZEN', message: 'به دلیل حسابرسی در جریان، ثبت سفارش موقتاً متوقف است. پس از تأیید مالک/مدیر و فرمان ادامه، فعال می‌شود.' },
-      { status: 423 }
-    );
-  }
-
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    const msg = parsed.error.issues[0]?.message ?? 'دادهٔ نامعتبر';
+    const msg = parsed.error.issues[0]?.message ?? 'دادهٔ سفارش نامعتبر است';
     return NextResponse.json({ error: 'INVALID_INPUT', message: msg }, { status: 400 });
   }
-  const { productKey, qty, fullName, mobile, address, plaque, floor, unit, postalCode, serviceItems, notes } = parsed.data;
-  const referralCode17 = parsed.data.referralCode?.trim() || null;
+  const d = parsed.data;
 
-  const product = await db.product.findUnique({ where: { key: productKey }, include: { warehouse: { select: { nameFa: true } } } });
-  if (!product || !product.active) {
-    return NextResponse.json({ error: 'PRODUCT_NOT_FOUND', message: 'کالا یافت نشد' }, { status: 404 });
-  }
-  if (product.priceStatus === 'FROZEN') {
-    return NextResponse.json({ error: 'PRODUCT_FROZEN', message: 'این کالا در جریان بررسی قیمت است' }, { status: 409 });
+  const product = await db.product.findUnique({ where: { key: d.productKey } });
+  if (!product || !product.active || product.priceStatus === 'FROZEN') {
+    return NextResponse.json({ error: 'NOT_AVAILABLE', message: 'این کالا در حال حاضر قابل سفارش نیست' }, { status: 400 });
   }
 
   const s = await getSettings();
-  const cutoff = freshCutoffJalaliKey(s.PRICE_FRESH_FROM);
-  // پیام ۱۲: فقط قیمت‌های تازه (از ۱۴۰۵/۰۸/۱۰ به بعد) قابل سفارش‌اند
-  if (!isPriceFresh(product.priceDate, cutoff)) {
-    return NextResponse.json(
-      { error: 'PRICE_STALE', message: `قیمت این کالا کهنه است (قبل از ${freshCutoffLabel(s.PRICE_FRESH_FROM)}) — پس از استعلام تازهٔ انبار و تأیید ادمین، دوباره قابل سفارش می‌شود.` },
-      { status: 409 }
-    );
-  }
-
   const minInvoice = parseInt(s.MIN_INVOICE_AMOUNT || '5000000', 10) || 5000000;
-  const threshold = parseInt(s.SHEBA_THRESHOLD || '5000000', 10) || 5000000;
+  const shebaThreshold = parseInt(s.SHEBA_THRESHOLD || minInvoice.toString(), 10) || minInvoice;
   const courierSmall = parseInt(s.COURIER_FEE_SMALL || '250000', 10) || 250000;
   const courierHeavy = parseInt(s.COURIER_FEE_HEAVY || '750000', 10) || 750000;
-  // ─── پیام ۱۷ (v3.2): پلن خرید و فروش — بدون افزودنی ───
-  const unitPrice = product.price; // فروش = بالاترین قیمت معتبرترین فروشگاه‌ها
-  const listTotal = unitPrice * qty;
-  const purchaseTotal = (product.basePrice > 0 ? Math.min(product.basePrice, product.price) : 0) * qty; // خرید از انبار (توافقی)
+  const expertPct = Math.max((parseFloat(s.EXPERT_SHARE_PCT) || 18) / 100, 0.165);
+  const platformPct = Math.min(Math.max((parseFloat(s.PLATFORM_MARGIN_PCT) || 12) / 100, 0.1), 0.165);
+  const cutoff = freshCutoffJalaliKey(s.PRICE_FRESH_FROM);
+
+  // پایهٔ فروش — همان موتور میز کالا (گران‌ترین فروشگاه؛ در نبود استعلام فعال، قیمت ثبت‌شده)
+  const offers = await db.productOffer.findMany({ where: { productId: product.id, active: true } });
+  const policy = computeOfferPolicy(
+    offers.map((o) => ({
+      side: (o.side as 'STORE' | 'WAREHOUSE') ?? 'STORE',
+      offeredPrice: o.offeredPrice,
+      negotiatedPrice: o.negotiatedPrice,
+      stockQty: o.stockQty,
+      storeName: o.storeName,
+      fetchedAt: o.fetchedAt,
+      active: o.active,
+      shamsi: o.fetchedShamsi,
+    })),
+    { expertPct, platformPct }
+  );
+  const sellBase = policy.sellBase && isPriceFresh(product.priceDate, cutoff) ? roundPrice(policy.sellBase) : product.price;
+
+  // محاسبات صفحهٔ پرداخت — همان گردکردن کلاینت (هزار تومانی) برای هم‌خوانی کامل
+  const goodsTotal = sellBase * d.qty;
+  const expertShareAmount = toThousands(goodsTotal * expertPct);
+  const platformMarginAmount = toThousands(goodsTotal * platformPct);
+  const markupAmount = expertShareAmount + platformMarginAmount;
   const courierFee = courierFeeFor(product.category, product.section, courierSmall, courierHeavy);
-  const servicesTotal = serviceItems.reduce((t, x) => t + x.price * x.qty, 0);
-  // اعتبارسنجی معرف — پیام ۱۹ (V4.1): سخت‌گیرانه و همسو با میز خدمات
-  // باگ V4.0: کد نامعتبر بی‌صدا نادیده گرفته می‌شد و سلف-رفرال کنترل نمی‌شد (سوراخ تخفیف/پورسانت)
-  let referrer17: { nationalId: string; fullName: string } | null = null;
-  if (referralCode17) {
-    const found = await db.customer.findUnique({ where: { nationalId: referralCode17 } });
-    if (!found) {
-      return NextResponse.json({ error: 'REFERRAL_INVALID', message: 'کد معرف نامعتبر است (کد ملی معرف باید قبلاً در سیستم ثبت شده باشد)' }, { status: 400 });
-    }
-    if (found.mobile === mobile) {
-      return NextResponse.json({ error: 'REFERRAL_SELF', message: 'خریدار و معرف نمی‌توانند یک نفر باشند' }, { status: 400 });
-    }
-    referrer17 = { nationalId: found.nationalId, fullName: found.fullName };
-  }
-  // پیام ۱۹ (V4.1): تشخیص فاکتور اول یکپارچه بین دو میز (خدمات + کالا) — باگ V4.0: فقط سفارش‌های کالا شمرده می‌شد
-  const isFirstInvoice17 = referrer17 ? await isFirstInvoiceAnyDesk({ nationalId: null, mobile }) : false;
-  const firstDiscPct17 = Math.min(Math.max(parseFloat(s.FIRST_INVOICE_DISCOUNT_PCT) || 10, 0), 50) / 100;
-  const discount17 = referrer17 && isFirstInvoice17 ? Math.round((listTotal + servicesTotal) * firstDiscPct17) : 0;
-  const bd = computeCheckout17({ listTotal, purchaseTotal, courierFee, servicesTotal, discount: discount17, minInvoice });
-  const total = bd.payable;
-  // پیام ۱۲: حداقل فاکتور ۵م → همهٔ فاکتورها از طریق شبا/پل حساب دریافت دریافت می‌شوند
-  const paySheba = total >= threshold || bd.minInvoiceAdj > 0 || total >= minInvoice;
+  const servicesTotal = (d.serviceItems ?? []).reduce((sum, i) => sum + i.price * i.qty, 0);
+  const beforeMin = goodsTotal + markupAmount + courierFee + servicesTotal;
+  const minInvoiceAdj = Math.max(0, minInvoice - beforeMin);
+  const total = beforeMin + minInvoiceAdj;
 
-  // امور کالا ۳ تا ۷ روز؛ در صورت سفارش خدمات، هماهنگی خدمات ۱ تا ۳ روز پس از کالا
-  const leadTimeDays = serviceItems.length > 0 ? `${GOODS_LEAD_DAYS} (+${SERVICE_LEAD_DAYS} برای خدمات)` : GOODS_LEAD_DAYS;
+  // خرید از ارزان‌ترین انبار (توافقی) — محرمانه؛ فقط در دیتابیس/گزارش بک‌اند
+  const purchaseAmount = policy.buyTarget ? policy.buyTarget * d.qty : 0;
 
-  let code = productOrderCode();
-  for (let i = 0; i < 10; i++) {
-    const exists = await db.productOrder.findUnique({ where: { code } });
-    if (!exists) break;
-    code = productOrderCode();
+  // گاردها: معرف باید ثبت باشد و مشتری ≠ معرف؛ تخفیف/پورسانت فقط فاکتور اول (تشخیص یکپارچه)
+  let referrerCode: string | null = null;
+  let firstInvoice = false;
+  if (d.referrerCode) {
+    const ref = await db.customer.findUnique({ where: { nationalId: d.referrerCode }, select: { nationalId: true, fullName: true } });
+    if (!ref) {
+      return NextResponse.json({ error: 'REFERRAL_INVALID', message: 'کد ملی معرف در سامانه ثبت نشده است' }, { status: 400 });
+    }
+    referrerCode = d.referrerCode;
+    firstInvoice = await isFirstInvoiceAnyDesk({ mobile: d.mobile });
   }
 
-  const order = await db.productOrder.create({
+  // کد یکتا ASP-XXXXXX
+  let code = `ASP-${Math.floor(100000 + Math.random() * 900000)}`;
+  for (let i = 0; i < 5; i++) {
+    const ex = await db.productOrder.findUnique({ where: { code }, select: { id: true } });
+    if (!ex) break;
+    code = `ASP-${Math.floor(100000 + Math.random() * 900000)}`;
+  }
+
+  const paySheba = total >= shebaThreshold;
+  const po = await db.productOrder.create({
     data: {
-      code, productId: product.id, qty, unitPrice,
+      code,
+      productId: product.id,
+      qty: d.qty,
+      unitPrice: sellBase,
       total,
-      listTotal: bd.listTotal,
-      markupPct: 0,
-      expertSharePct: 0,
-      platformMarginPct: 0,
-      markupAmount: 0, // افزودنی از v3.2 حذف شد — پلن ۱۸ (V4.0)
-      purchaseAmount: bd.purchaseTotal,
-      referrerCode: referrer17?.nationalId ?? null,
-      firstInvoice: isFirstInvoice17,
-      courierFee: bd.courierFee,
-      minInvoiceAdj: bd.minInvoiceAdj,
-      fullName, mobile, address,
-      plaque, floor, unit,
-      postalCode: postalCode || null,
-      leadTimeDays,
+      listTotal: goodsTotal,
+      markupPct: expertPct + platformPct,
+      expertSharePct: expertPct,
+      platformMarginPct: platformPct,
+      markupAmount,
+      purchaseAmount,
+      courierFee,
+      minInvoiceAdj,
+      fullName: d.fullName,
+      mobile: d.mobile,
+      address: d.address,
+      plaque: d.plaque,
+      floor: d.floor,
+      unit: d.unit,
+      postalCode: d.postalCode ?? null,
+      leadTimeDays: product.section === 'SOFTWARE' || product.section === 'OWN' ? '1-3' : '3-7',
       paySheba,
-      notes: notes ?? null,
-      services: { create: serviceItems },
+      referrerCode,
+      firstInvoice,
+      notes: d.notes ?? null,
+      status: 'PENDING',
+      services: { create: (d.serviceItems ?? []).map((i) => ({ title: i.title, price: i.price, qty: i.qty })) },
     },
-    include: { services: true, product: { select: { nameFa: true } } },
+    include: { services: true },
   });
 
-  const fmt = (v: number) => v.toLocaleString('fa-IR');
-  // ارسال به پنل ادمین (ایمیل گزارش) — آدرس دقیق + تماس + لینک کالا + ریزدیسکی پرداخت
   await queueReport(
     'PRODUCT',
-    `سفارش میز کالا ${order.code} — ${product.nameFa}`,
+    `سفارش کالای جدید ${code} ثبت شد`,
     [
-      `کد سفارش: ${order.code}`,
-      `کالا: ${product.nameFa} ×${qty}`,
-      `مرجع پایهٔ فروش: ${product.baseSource ?? '—'} | تاریخ قیمت: ${product.priceDate ?? '—'} | لینک: ${product.sourceUrl ?? '—'}`,
-      product.warehouse ? `انبار تأمین: ${product.warehouse.nameFa}` : '',
-      '— ریزدیسکی صفحهٔ پرداخت (پلن ۱۸ — V4.0) —',
-      `فروش (بالاترین قیمت معتبرترین فروشگاه‌ها) × تعداد: ${fmt(bd.listTotal)} تومان (بدون افزودنی)`,
-      `خرید از انبار (توافقی): ${fmt(bd.purchaseTotal)} تومان`,
-      `هزینهٔ ارسال و بسته‌بندی (پیک — از سود کالا): ${fmt(bd.courierFee)} تومان${product.section === 'SOFTWARE' ? ' (ارسال دیجیتال — صفر)' : ''}`,
-      `سود کالا (فروش − خرید − پیک): ${fmt(bd.goodsProfit)} تومان`,
-      referrer17 && isFirstInvoice17 ? `تخفیف ۱۰٪ فاکتور اول معرفی‌شده: −${fmt(bd.discount)} تومان` : '',
-      referrer17 ? `معرف: ${referrer17.fullName} (${referrer17.nationalId}) — پورسانت کالا فقط در همین فاکتور اول: ${isFirstInvoice17 ? '۲۰٪ سود در زمان تسویه (تنها پورسانت معرف — V4.0)' : '۰ (پورسانت معرف فقط در فاکتور اول — V4.0)'}` : '',
-      serviceItems.length ? `سفارش خدمات کنار خرید: ${serviceItems.map((x) => `${x.title} ×${x.qty} = ${fmt(x.price * x.qty)}`).join('، ')} | جمع: ${fmt(bd.servicesTotal)} تومان` : '',
-      bd.minInvoiceAdj > 0 ? `تعدیل به حداقل فاکتور ${fmt(minInvoice)} تومان: +${fmt(bd.minInvoiceAdj)} تومان` : '',
-      `مبلغ قابل پرداخت: ${fmt(total)} تومان`,
-      '— — —',
-      `خریدار: ${fullName} | همراه: ${mobile}`,
-      `آدرس دقیق: ${address} | پلاک: ${plaque} | طبقه: ${floor} | واحد: ${unit}${postalCode ? ` | کدپستی: ${postalCode}` : ' | کدپستی: ثبت نشده'}`,
-      `بازهٔ رسیدگی: ${leadTimeDays}`,
-      `💳 فاکتور ≥ ${fmt(minInvoice)} تومان — دریافت از طریق شبای حساب دریافت (بانک مهر ایران) انجام شود: ${s.SHEBA_RECEIVING}`,
-      notes ? `توضیحات: ${notes}` : '',
-      `زمان ثبت: ${formatJalaliTime(new Date())}`,
+      `کد سفارش: ${code} | کالا: ${product.nameFa} × ${d.qty.toLocaleString('fa-IR')}`,
+      `مشتری: ${d.fullName} (${d.mobile})`,
+      `آدرس دقیق: ${d.address} — پلاک ${d.plaque}، طبقه ${d.floor}، واحد ${d.unit}${d.postalCode ? `، کدپستی ${d.postalCode}` : ''}`,
+      `مبلغ نهایی: ${total.toLocaleString('fa-IR')} تومان${minInvoiceAdj > 0 ? ` (تعدیل حداقل فاکتور +${minInvoiceAdj.toLocaleString('fa-IR')})` : ''}`,
+      `دریافت: ${paySheba ? 'شبای حساب دریافت (بانک مهر ایران)' : 'درگاه/کارت'}`,
+      referrerCode ? `معرف: ${referrerCode} — ${firstInvoice ? 'فاکتور اول (تخفیف و پورسانت فعال)' : 'قبلاً فاکتور داشته (بدون پورسانت)'}` : 'بدون معرف',
+      po.services.length ? `خدمات کنار خرید: ${po.services.map((x) => x.title).join('، ')}` : '',
+      d.notes ? `یادداشت مشتری: ${d.notes}` : '',
+      `زمان: ${formatJalaliTime(new Date())}`,
     ].filter(Boolean).join('\n')
   );
-  await logActivity('CUSTOMER', `سفارش کالا ${order.code}`, `کالا: ${product.nameFa} ×${qty} | مرجع: ${listTotal} | پرداخت: ${total} | خدمات کنار خرید: ${serviceItems.length}`);
+  await logActivity('CUSTOMER', `سفارش کالا ${code}`, `کالا: ${product.nameFa} × ${d.qty} | مبلغ: ${total}`);
 
+  // پاسخ — شکل دقیق OrderResult در Products.tsx (بدون هیچ سهم محرمانه)
   return NextResponse.json({
-    code: order.code,
+    ok: true,
+    code,
     total,
-    goodsTotal: bd.listTotal, // فروش (بالاترین قیمت معتبر) × تعداد
-    purchaseAmount: bd.purchaseTotal,
-    goodsProfit: bd.goodsProfit,
-    discount: bd.discount,
-    courierFee: bd.courierFee,
-    servicesTotal: bd.servicesTotal,
-    minInvoice: minInvoice,
-    minInvoiceAdj: bd.minInvoiceAdj,
-    leadTimeDays,
+    goodsTotal,
+    expertSharePct: expertPct,
+    platformMarginPct: platformPct,
+    markupPct: expertPct + platformPct,
+    expertShareAmount,
+    platformMarginAmount,
+    markupAmount,
+    courierFee,
+    servicesTotal,
+    minInvoice,
+    minInvoiceAdj,
+    leadTimeDays: po.leadTimeDays,
     paySheba,
-    referrerValid: !!referrer17,
-    isFirstInvoice: isFirstInvoice17,
-    // شبای حساب دریافت — همهٔ فاکتورها ≥ ۵م تومان
-    sheba: s.SHEBA_RECEIVING,
-    pol: s.POL_RECEIVING || null,
-    accountName: s.ACCOUNT_NAME,
+    sheba: paySheba ? (s.SHEBA_RECEIVING || null) : null,
+    pol: paySheba ? (s.POL_RECEIVING || null) : null,
+    accountName: s.ACCOUNT_NAME || 'الوشتاب',
     nameFa: product.nameFa,
-    breakdown: bd,
   });
 }

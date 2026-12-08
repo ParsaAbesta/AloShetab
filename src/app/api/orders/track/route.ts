@@ -1,71 +1,100 @@
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 import { db } from '@/lib/db';
+import { ORDER_STATUS } from '@/lib/constants';
 
 export const dynamic = 'force-dynamic';
 
-const schema = z.object({
-  code: z.string().trim().min(3).max(20),
-  mobile: z.string().trim().regex(/^09\d{9}$/),
-});
+// ─── پیام ۲۷ (بازسازی): پیگیری سفارش — کد رهگیری + موبایل (AS-… خدمات | ASP-… کالا)
+// محرمانگی: سهم‌ها و اطلاعات مالی داخلی هرگز در پاسخ نمی‌آید؛ فقط وضعیت و رویدادها.
 
-/** پیگیری سفارش با کد رهگیری + موبایل همراه */
-export async function POST(req: Request) {
-  const parsed = schema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) {
-    return NextResponse.json({ error: 'INVALID_INPUT', message: 'کد رهگیری یا موبایل نامعتبر است' }, { status: 400 });
+function faStatus(s: string): string {
+  const map: Record<string, string> = {
+    [ORDER_STATUS.PENDING_PAYMENT]: 'در انتظار پرداخت',
+    [ORDER_STATUS.EXPERT_REVIEW]: 'در انتظار بررسی و کارشناسی',
+    [ORDER_STATUS.PAID]: 'پرداخت‌شده — آمادهٔ زمان‌بندی',
+    [ORDER_STATUS.SCHEDULED]: 'زمان‌بندی‌شده',
+    [ORDER_STATUS.IN_PROGRESS]: 'در حال انجام',
+    [ORDER_STATUS.DONE]: 'انجام‌شده — منتظر ثبت رضایت شما',
+    [ORDER_STATUS.CANCELLED]: 'لغو شده',
+  };
+  return map[s] ?? s;
+}
+
+/** GET /api/orders/track?code=AS-123456&mobile=09… */
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  const codeRaw = (url.searchParams.get('code') ?? '').toUpperCase().replace(/\s+/g, '');
+  const mobile = (url.searchParams.get('mobile') ?? '').trim();
+  if (!/^(AS|ASP)-\d{6}$/.test(codeRaw) || !/^09\d{9}$/.test(mobile)) {
+    return NextResponse.json({ error: 'INVALID_INPUT', message: 'کد رهگیری و موبایل را درست وارد کنید' }, { status: 400 });
   }
-  const code = parsed.data.code.toUpperCase().replace(/^AS-/i, '').trim();
-  const fullCode = `AS-${code}`;
+  const code = codeRaw.startsWith('ASP-') ? `ASP-${codeRaw.slice(4)}` : `AS-${codeRaw.slice(3)}`;
 
-  const order = await db.order.findUnique({
-    where: { code: fullCode },
-    include: {
-      customer: true,
-      items: { include: { service: true, worker: true } },
-      events: { orderBy: { createdAt: 'asc' } },
-      rating: true,
-      payments: { orderBy: { createdAt: 'desc' } },
-      referral: true,
-    },
-  });
-  if (!order || order.customer.mobile !== parsed.data.mobile) {
-    return NextResponse.json({ error: 'NOT_FOUND', message: 'سفارشی با این کد رهگیری و موبایل یافت نشد' }, { status: 404 });
+  try {
+    if (code.startsWith('ASP-')) {
+      // سفارش کالا
+      const po = await db.productOrder.findUnique({
+        where: { code },
+        include: { product: { select: { nameFa: true, nameEn: true } }, stages: { orderBy: { createdAt: 'asc' } } },
+      });
+      if (!po || po.mobile !== mobile) {
+        return NextResponse.json({ order: null }, { headers: { 'Cache-Control': 'no-store' } });
+      }
+      return NextResponse.json(
+        {
+          order: {
+            kind: 'PRODUCT',
+            code: po.code,
+            status: po.status,
+            total: po.total,
+            createdAt: po.createdAt,
+            paidAt: null,
+            doneAt: po.status === 'DELIVERED' ? po.updatedAt : null,
+            productName: po.product.nameFa,
+            leadTimeDays: po.leadTimeDays,
+            events: po.stages.map((st) => ({ id: st.id, status: st.stage, noteFa: st.note ?? `مرحله ثبت شد — ${st.stage}`, noteEn: `Stage recorded — ${st.stage}`, createdAt: st.createdAt })),
+            rating: null,
+          },
+        },
+        { headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
+    // سفارش خدمات
+    const order = await db.order.findUnique({
+      where: { code },
+      include: {
+        customer: true,
+        items: { include: { service: { select: { nameFa: true, nameEn: true } } } },
+        events: { orderBy: { createdAt: 'asc' }, take: 30 },
+        rating: true,
+      },
+    });
+    if (!order || order.customer.mobile !== mobile) {
+      return NextResponse.json({ order: null }, { headers: { 'Cache-Control': 'no-store' } });
+    }
+    return NextResponse.json(
+      {
+        order: {
+          kind: 'SERVICE',
+          code: order.code,
+          status: order.status,
+          statusFa: faStatus(order.status),
+          total: order.total,
+          createdAt: order.createdAt,
+          paidAt: order.paidAt,
+          scheduledAt: order.scheduledAt,
+          doneAt: order.doneAt,
+          needsExpertise: order.needsExpertise,
+          mode: order.mode,
+          items: order.items.map((i) => ({ name: i.service.nameFa, qty: i.qty })),
+          events: order.events.map((ev) => ({ id: ev.id, status: ev.status, noteFa: ev.noteFa, noteEn: ev.noteEn, createdAt: ev.createdAt })),
+          rating: order.rating ? { skill: order.rating.skill, ethics: order.rating.ethics, comment: order.rating.comment } : null,
+        },
+      },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
+  } catch (e) {
+    return NextResponse.json({ error: 'TRACK_FAIL', message: e instanceof Error ? e.message.slice(0, 200) : 'خطا' }, { status: 500 });
   }
-
-  // پاسخ عمومی: فقط داده‌های مورد نیاز مشتری؛ فیلدهای مالی محرمانه (سهم‌ها) هرگز به کلاینت نمی‌روند
-  const safeItems = order.items.map((i) => ({
-    id: i.id,
-    qty: i.qty,
-    baseRate: i.baseRate,
-    lineTotal: i.lineTotal,
-    workerId: i.workerId,
-    service: { key: i.service.key, nameFa: i.service.nameFa, nameEn: i.service.nameEn },
-  }));
-  const safePayments = order.payments.map((p) => ({
-    id: p.id, method: p.method, status: p.status, amount: p.amount, rrn: p.rrn, cardMask: p.cardMask, createdAt: p.createdAt,
-  }));
-  return NextResponse.json({
-    order: {
-      id: order.id,
-      code: order.code,
-      status: order.status,
-      mode: order.mode,
-      total: order.total,
-      discount: order.discount,
-      grossTotal: order.grossTotal,
-      serviceMarkup: order.serviceMarkup, // پلن ۳۳٪ میز خدمات
-      needsExpertise: order.needsExpertise,
-      miscNotes: order.miscNotes,
-      createdAt: order.createdAt,
-      paidAt: order.paidAt,
-      settledAt: order.settledAt ? true : null, // فقط نشان «تسویه‌شده»، بدون جزئیات
-      customer: { fullName: order.customer.fullName, address: order.customer.address, lat: order.customer.lat, lng: order.customer.lng },
-      items: safeItems,
-      events: order.events,
-      rating: order.rating,
-      payments: safePayments,
-      hasReferral: !!order.referral, // وجود معرف، بدون مبلغ محرمانه
-    },
-  });
 }

@@ -65,7 +65,7 @@ function fallbackReply(message: string, lang: 'fa' | 'en'): string {
   }
   if (has('پرداخت', 'درگاه', 'کارت', 'pay', 'payment', 'gateway')) {
     return lang === 'fa'
-      ? 'پرداخت فقط از طریق میز خدمات و به حساب‌های شرکت «ألو شتاب» انجام می‌شود: درگاه اینترنتی شاپرک/شتاب (کارت ← رمز دوم ← OTP) یا کارت‌به‌کارت با ثبت رسید و تأیید ادمین. کل مبلغ ابتدا در کیف پول شرکت امانت می‌ماند و پس از رضایت شما تسویه می‌شود.'
+      ? 'پرداخت فقط از طریق میز خدمات و به حساب‌های شرکت «الوشتاب» انجام می‌شود: درگاه اینترنتی شاپرک/شتاب (کارت ← رمز دوم ← OTP) یا کارت‌به‌کارت با ثبت رسید و تأیید ادمین. کل مبلغ ابتدا در کیف پول شرکت امانت می‌ماند و پس از رضایت شما تسویه می‌شود.'
       : 'Payment goes only through the service desk to "Alo Shetab" company accounts: Shaparak/Shetab gateway (card → PIN2 → OTP) or card-to-card with a receipt confirmed by the admin. The full amount is held in escrow and settled after your satisfaction.';
   }
   if (has('معرف', 'معرفی', 'تخفیف', 'referral', 'discount')) {
@@ -75,12 +75,12 @@ function fallbackReply(message: string, lang: 'fa' | 'en'): string {
   }
   if (has('همکار', 'جذب', 'worker', 'join')) {
     return lang === 'fa'
-      ? 'برای همکاری با ألو شتاب، از منو «جذب همکار» را باز کنید و نام، کد ملی، موبایل، شهر، رشتهٔ تخصصی و سوابق را ثبت کنید. پس از تأیید ادمین، در تسویهٔ سفارش‌ها قابل انتخاب می‌شوید و با امتیاز مشتری‌ها به سطح برنزی/نقره‌ای/طلایی می‌رسید.'
+      ? 'برای همکاری با الوشتاب، از منو «جذب همکار» را باز کنید و نام، کد ملی، موبایل، شهر، رشتهٔ تخصصی و سوابق را ثبت کنید. پس از تأیید ادمین، در تسویهٔ سفارش‌ها قابل انتخاب می‌شوید و با امتیاز مشتری‌ها به سطح برنزی/نقره‌ای/طلایی می‌رسید.'
       : 'To join Alo Shetab, open "Join as worker" from the menu and submit your name, national ID, mobile, city, specialty and résumé. After admin approval you become selectable for order settlements, plus Bronze/Silver/Gold levels from customer ratings.';
   }
   if (has('تسویه', 'سهم', 'کیف پول', 'settle', 'settlement', 'wallet')) {
     return lang === 'fa'
-      ? 'کل مبلغ سفارش ابتدا در کیف پول ألو شتاب نگه داشته می‌شود. پس از ثبت رضایت شما، تسویه به‌صورت خودکار انجام می‌شود؛ جزئیات سهم‌ها مطابق قرارداد نزد ألو شتاب محرمانه است.'
+      ? 'کل مبلغ سفارش ابتدا در کیف پول الوشتاب نگه داشته می‌شود. پس از ثبت رضایت شما، تسویه به‌صورت خودکار انجام می‌شود؛ جزئیات سهم‌ها مطابق قرارداد نزد الوشتاب محرمانه است.'
       : 'The full order amount is held in the Alo Shetab wallet. After your satisfaction rating, settlement runs automatically; share details stay confidential to Alo Shetab per the contract.';
   }
   if (has('امتیاز', 'رضایت', 'rating', 'stars')) {
@@ -90,7 +90,7 @@ function fallbackReply(message: string, lang: 'fa' | 'en'): string {
   }
   if (has('سلام', 'درود', 'hello', 'hi', 'سلام علیکم')) {
     return lang === 'fa'
-      ? 'سلام! به میز خدمات ألو شتاب خوش آمدید. دربارهٔ خدمات، قیمت، پرداخت، کد معرف یا وضعیت سفارش (کد را با فرمت AS-XXXXXX بفرستید) هر سؤالی دارید بپرسید.'
+      ? 'سلام! به میز خدمات الوشتاب خوش آمدید. دربارهٔ خدمات، قیمت، پرداخت، کد معرف یا وضعیت سفارش (کد را با فرمت AS-XXXXXX بفرستید) هر سؤالی دارید بپرسید.'
       : 'Hello! Welcome to the Alo Shetab Service Desk. Ask me anything about services, pricing, payment, referral codes, or your order status (send the code as AS-XXXXXX).';
   }
   return lang === 'fa'
@@ -98,7 +98,7 @@ function fallbackReply(message: string, lang: 'fa' | 'en'): string {
     : 'I understand. I can help with the service catalog, dynamic pricing, payment methods, referral discounts, joining as a worker, or order status (tracking code AS-XXXXXX + mobile). The support phone number is listed at the bottom of the site.';
 }
 
-/** پشتیبانی هوشمند ألو شتاب — پاسخ دربارهٔ خدمات، قیمت، پرداخت، معرفی و وضعیت سفارش (fa/en) */
+/** پشتیبانی هوشمند الوشتاب — پاسخ دربارهٔ خدمات، قیمت، پرداخت، معرفی و وضعیت سفارش (fa/en) */
 export async function POST(req: Request) {
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
@@ -116,7 +116,7 @@ export async function POST(req: Request) {
     const services = await db.service.findMany({ where: { active: true }, orderBy: { sortOrder: 'asc' } });
     const list = services.map((s) => `• ${lang === 'fa' ? s.nameFa : s.nameEn}${s.isMisc ? '' : ` — ${(lang === 'fa' ? s.baseRate.toLocaleString('fa-IR') : s.baseRate.toLocaleString('en-US'))} ${lang === 'fa' ? 'تومان' : 'Toman'}`}`).join('\n');
     const reply = lang === 'fa'
-      ? `فهرست خدمات ألو شتاب:\n${list}\n\nهزینهٔ نهایی بر اساس روز، ساعت و حالت انجام (حضوری/از راه دور) محاسبه می‌شود. کدام خدمت را می‌خواهید؟`
+      ? `فهرست خدمات الوشتاب:\n${list}\n\nهزینهٔ نهایی بر اساس روز، ساعت و حالت انجام (حضوری/از راه دور) محاسبه می‌شود. کدام خدمت را می‌خواهید؟`
       : `Alo Shetab services:\n${list}\n\nFinal price depends on day, hour and mode (on-site/remote). Which service do you need?`;
     return NextResponse.json({ reply, source: 'catalog' });
   }
@@ -131,13 +131,13 @@ export async function POST(req: Request) {
     const svcList = services.map((s) => `- ${lang === 'fa' ? s.nameFa : s.nameEn} (${s.key}): base ${(lang === 'fa' ? s.baseRate.toLocaleString('fa-IR') : s.baseRate.toLocaleString('en-US'))} Toman, ${s.remoteCapable ? 'remote OK' : 'on-site only'}`).join('\n');
     const system = [
       lang === 'fa'
-        ? 'تو «پشتیبان هوشمند میز خدمات ألو شتاب» هستی. فقط به زبان کاربر و کوتاه (حداکثر ۱۲۰ کلمه) پاسخ بده.'
+        ? 'تو «پشتیبان هوشمند میز خدمات الوشتاب» هستی. فقط به زبان کاربر و کوتاه (حداکثر ۱۲۰ کلمه) پاسخ بده.'
         : 'You are the Alo Shetab Service Desk smart assistant. Answer briefly (max 120 words) in the user\'s language.',
       lang === 'fa'
-        ? 'قواعد: قیمت = نرخ پایه × ضریب روز هفته (پنجشنبه ×۱٫۱، جمعه ×۱٫۲) × ضریب ساعت (۸–۱۷ ×۱ | ۱۷–۲۲ ×۱٫۱ | ۲۲–۸ ×۱٫۲۵) × نرخ روز خدمت − تخفیف معرف ۵٪. از راه دور ×۰٫۷. پرداخت فقط به حساب‌های ألو شتاب با درگاه شاپرک/شتاب یا کارت‌به‌کارت با تأیید ادمین. کل مبلغ امانی در کیف پول ألو شتاب می‌ماند و پس از رضایت مشتری، تسویهٔ خودکار انجام می‌شود. امتیازدهی: ۵ مهارت + ۵ اخلاق (۰ تا ۵ ستاره). تلفن پشتیبانی فقط در فوتر سایت است.'
+        ? 'قواعد: قیمت = نرخ پایه × ضریب روز هفته (پنجشنبه ×۱٫۱، جمعه ×۱٫۲) × ضریب ساعت (۸–۱۷ ×۱ | ۱۷–۲۲ ×۱٫۱ | ۲۲–۸ ×۱٫۲۵) × نرخ روز خدمت − تخفیف معرف ۵٪. از راه دور ×۰٫۷. پرداخت فقط به حساب‌های الوشتاب با درگاه شاپرک/شتاب یا کارت‌به‌کارت با تأیید ادمین. کل مبلغ امانی در کیف پول الوشتاب می‌ماند و پس از رضایت مشتری، تسویهٔ خودکار انجام می‌شود. امتیازدهی: ۵ مهارت + ۵ اخلاق (۰ تا ۵ ستاره). تلفن پشتیبانی فقط در فوتر سایت است.'
         : 'Rules: price = base × weekday factor (Thu ×1.1, Fri ×1.2) × hour factor (8–17 ×1 | 17–22 ×1.1 | 22–8 ×1.25) × day rate − 5% referral discount. Remote ×0.7. Payment only to Alo Shetab accounts via Shaparak/Shetab gateway or card-to-card confirmed by admin. Full amount held in escrow; after customer satisfaction, settlement runs automatically. Rating: 5 skill + 5 ethics (0–5 stars). Support phone is only in the site footer.',
       `Services:\n${svcList}`,
-      `Company accounts (name: ${setMap.ACCOUNT_NAME ?? 'ألو شتاب'}): ${setMap.CARD_1 ?? ''} , ${setMap.CARD_2 ?? ''}`,
+      `Company accounts (name: ${setMap.ACCOUNT_NAME ?? 'الوشتاب'}): ${setMap.CARD_1 ?? ''} , ${setMap.CARD_2 ?? ''}`,
       lang === 'fa'
         ? 'برای وضعیت سفارش از کاربر کد رهگیری AS-XXXXXX و موبایل را بخواه (خودت به دیتابیس دسترسی نداری). اطلاعات غیروقوعی اختراع نکن.'
         : 'For order status ask the user for the AS-XXXXXX code and mobile (you have no direct DB access). Never invent facts.',

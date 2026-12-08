@@ -107,6 +107,7 @@ export interface ServiceLite {
   remoteCapable: boolean;
   isMisc: boolean;
   category?: string;
+  subcategory?: string; // پیام ۲۳
   percentValue?: number | null;
   icon?: string;
   edition?: 'IRAN' | 'WORLD';

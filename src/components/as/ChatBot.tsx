@@ -12,7 +12,7 @@ interface Msg {
   content: string;
 }
 
-/** پشتیبانی هوشمند ألو شتاب — چت‌بات در همهٔ صفحات (PRD §11) */
+/** پشتیبانی هوشمند الوشتاب — چت‌بات در همهٔ صفحات (PRD §11) */
 export default function ChatBot() {
   const { lang } = useAs();
   const [open, setOpen] = useState(false);

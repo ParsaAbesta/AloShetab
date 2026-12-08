@@ -21,7 +21,7 @@ const RANGE_FA: Record<string, string> = {
   OVER_1B: 'بالای ۱ میلیارد تومان',
 };
 
-/** ثبت درخواست سرمایه‌گذاری در هلدینگ ألو شتاب */
+/** ثبت درخواست سرمایه‌گذاری در هلدینگ الوشتاب */
 export async function POST(req: Request) {
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {

@@ -1,142 +1,104 @@
-// ─── تبدیل و قالب‌بندی تقویم شمسی + زمان رسمی ایران ──────────
+// ─── پیام ۲۷ (بازسازی): تقویم جلالی — الگوریتم استاندارد (بدون وابستگی خارجی)
+// توابع موردنیاز کد موجود: toJalali، jalaliToDate، formatJalali، formatJalaliTime، tehranDateKey
 
-const BREAKS = [-61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097, 2192, 2262, 2324, 2394, 2456, 3178];
+const TEHRAN_TZ = 'Asia/Tehran';
 
-function div(a: number, b: number) { return ~~(a / b); }
-function mod(a: number, b: number) { return a - ~~(a / b) * b; }
+/** تبدیل میلادی → جلالی (الگوریتم جلالی دقت-بالا) */
+export function toJalali(date: Date): { jy: number; jm: number; jd: number } {
+  // بخش تاریخ به وقت تهران (نه UTC) ملاک است
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: TEHRAN_TZ,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const get = (t: string) => parseInt(parts.find((p) => p.type === t)?.value ?? '0', 10);
+  const gy = get('year');
+  const gm = get('month');
+  const gd = get('day');
+  return gregorianToJalali(gy, gm, gd);
+}
 
-function jalCal(jy: number) {
-  const bl = BREAKS.length;
-  const gy = jy + 621;
-  let leapJ = -14;
-  let jp = BREAKS[0];
-  let jm = 0;
-  let jump = 0;
-  if (jy < jp || jy >= BREAKS[bl - 1]) throw new Error('Invalid Jalali year ' + jy);
-  for (let i = 1; i < bl; i += 1) {
-    jm = BREAKS[i];
-    jump = jm - jp;
-    if (jy < jm) break;
-    leapJ = leapJ + div(jump, 33) * 8 + div(mod(jump, 33), 4);
-    jp = jm;
+function gregorianToJalali(gy: number, gm: number, gd: number): { jy: number; jm: number; jd: number } {
+  const g_d_m = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+  const gy2 = gm > 2 ? gy + 1 : gy;
+  let days =
+    355666 +
+    365 * gy +
+    Math.floor((gy2 + 3) / 4) -
+    Math.floor((gy2 + 99) / 100) +
+    Math.floor((gy2 + 399) / 400) +
+    gd +
+    g_d_m[gm - 1];
+  let jy = -1595 + 33 * Math.floor(days / 12053);
+  days %= 12053;
+  jy += 4 * Math.floor(days / 1461);
+  days %= 1461;
+  if (days > 365) {
+    jy += Math.floor((days - 1) / 365);
+    days = (days - 1) % 365;
   }
-  let n = jy - jp;
-  leapJ = leapJ + div(n, 33) * 8 + div(mod(n, 33) + 3, 4);
-  if (mod(jump, 33) === 4 && jump - n === 4) leapJ += 1;
-  const leapG = div(gy, 4) - div((div(gy, 100) + 1) * 3, 4) - 150;
-  const march = 20 + leapJ - leapG;
-  if (jump - n < 6) n = n - jump + div(jump + 4, 33) * 33;
-  let leap = mod(mod(n + 1, 33) - 1, 4);
-  if (leap === -1) leap = 4;
-  return { leap, gy, march };
+  const jm = days < 186 ? 1 + Math.floor(days / 31) : 7 + Math.floor((days - 186) / 30);
+  const jd = 1 + (days < 186 ? days % 31 : (days - 186) % 30);
+  return { jy, jm, jd };
 }
 
-function g2d(gy: number, gm: number, gd: number) {
-  let d = div((gy + div(gm - 8, 6) + 100100) * 1461, 4) + div(153 * mod(gm + 9, 12) + 2, 5) + gd - 34840408;
-  d = d - div(div(gy + 100100 + div(gm - 8, 6), 100) * 3, 4) + 752;
-  return d;
-}
-
-function d2g(jdn: number) {
-  let j = 4 * jdn + 139361631;
-  j = j + div(div(4 * jdn + 183187720, 146097) * 3, 4) * 4 - 3908;
-  const i = div(mod(j, 1461), 4) * 5 + 308;
-  const gd = div(mod(i, 153), 5) + 1;
-  const gm = mod(div(i, 153), 12) + 1;
-  const gy = div(j, 1461) - 100100 + div(8 - gm, 6);
+function jalaliToGregorian(jy: number, jm: number, jd: number): { gy: number; gm: number; gd: number } {
+  let days =
+    355666 +
+    365 * (jy + 621) +
+    Math.floor((jy + 624) / 4) -
+    Math.floor((jy + 634) / 100) +
+    Math.floor((jy + 639) / 400) +
+    (jm < 7 ? (jm - 1) * 31 : (jm - 7) * 30 + 186) +
+    jd -
+    1;
+  let gy = 400 * Math.floor(days / 146097);
+  days %= 146097;
+  if (days > 36524) {
+    gy += 100 * Math.floor(--days / 36524);
+    days %= 36524;
+    if (days >= 365) days++;
+  }
+  gy += 4 * Math.floor(days / 1461);
+  days %= 1461;
+  if (days > 365) {
+    gy += Math.floor((days - 1) / 365);
+    days = (days - 1) % 365;
+  }
+  let gd = days + 1;
+  const sal_a = [0, 31, (gy % 4 === 0 && gy % 100 !== 0) || gy % 400 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  let gm = 0;
+  for (gm = 1; gm <= 12 && gd > sal_a[gm]; gm++) gd -= sal_a[gm];
   return { gy, gm, gd };
 }
 
-export function toJalali(date: Date): { jy: number; jm: number; jd: number } {
-  const jdn = g2d(date.getFullYear(), date.getMonth() + 1, date.getDate());
-  const gy = d2g(jdn).gy;
-  let jy = gy - 621;
-  const r = jalCal(jy);
-  const jdn1f = g2d(gy, 3, r.march);
-  let k = jdn - jdn1f;
-  if (k >= 0) {
-    if (k <= 185) {
-      return { jy, jm: 1 + div(k, 31), jd: mod(k, 31) + 1 };
-    }
-    k -= 186;
-  } else {
-    jy -= 1;
-    k += 179;
-    if (r.leap === 1) k += 1;
-  }
-  return { jy, jm: 7 + div(k, 30), jd: mod(k, 30) + 1 };
-}
-
+/** تبدیل جلالی → Date (نیمه‌شب تهران) */
 export function jalaliToDate(jy: number, jm: number, jd: number): Date {
-  const r = jalCal(jy);
-  const jdn = g2d(r.gy, 3, r.march) + (jm - 1) * 31 - div(jm, 7) * (jm - 7) + jd - 1;
-  const g = d2g(jdn);
-  return new Date(g.gy, g.gm - 1, g.gd);
+  const { gy, gm, gd } = jalaliToGregorian(jy, jm, jd);
+  // نیمه‌شب تهران ≈ 20:30 UTC روز قبل (UTC+3:30)
+  return new Date(Date.UTC(gy, gm - 1, gd, -4, -30, 0));
 }
 
-export const JALALI_MONTHS = {
-  fa: ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'],
-  en: ['Farvardin', 'Ordibehesht', 'Khordad', 'Tir', 'Mordad', 'Shahrivar', 'Mehr', 'Aban', 'Azar', 'Dey', 'Bahman', 'Esfand'],
-};
-
-// ─── زمان رسمی ایران (Asia/Tehran) ─────────────────────────
-export interface TehranParts {
-  y: number; m: number; d: number; // میلادی زیربنایی
-  hour: number; minute: number;
-  weekday: number; // 0=شنبه ... 6=جمعه (هفتهٔ ایرانی)
-}
-
-const WEEK_ORDER: Record<string, number> = { Sat: 0, Sun: 1, Mon: 2, Tue: 3, Wed: 4, Thu: 5, Fri: 6 };
-
-export function tehranParts(date: Date = new Date()): TehranParts {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Tehran',
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hour12: false,
-    weekday: 'short',
-  }).formatToParts(date);
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
-  const hour = parseInt(get('hour'), 10) % 24;
-  return {
-    y: parseInt(get('year'), 10),
-    m: parseInt(get('month'), 10),
-    d: parseInt(get('day'), 10),
-    hour,
-    minute: parseInt(get('minute'), 10),
-    weekday: WEEK_ORDER[get('weekday')] ?? 0,
-  };
-}
-
-/** yyyy-mm-dd به وقت تهران */
-export function tehranDateKey(date: Date = new Date()): string {
-  const p = tehranParts(date);
-  return `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
-}
-
-export function pad2(n: number): string {
-  return String(n).padStart(2, '0');
-}
-
-/** قالب شمسی: ۱۴۰۴/۰۸/۲۴ */
+/** قالب تاریخ جلالی — fa با ارقام فارسی، en با ارقام لاتین: ۱۴۰۵/۰۹/۱۵ */
 export function formatJalali(date: Date, lang: 'fa' | 'en' = 'fa'): string {
-  const j = toJalali(date);
-  if (lang === 'fa') {
-    return toFaDigits(`${j.jy}/${pad2(j.jm)}/${pad2(j.jd)}`);
-  }
-  return `${j.jy}/${pad2(j.jm)}/${pad2(j.jd)}`;
+  const { jy, jm, jd } = toJalali(date);
+  const s = `${jy}/${String(jm).padStart(2, '0')}/${String(jd).padStart(2, '0')}`;
+  return lang === 'fa' ? s.replace(/[0-9]/g, (c) => '۰۱۲۳۴۵۶۷۸۹'[Number(c)]) : s;
 }
 
-export function formatJalaliTime(date: Date, lang: 'fa' | 'en' = 'fa'): string {
-  const p = tehranParts(date);
-  const t = `${pad2(p.hour)}:${pad2(p.minute)}`;
-  const d = formatJalali(date, lang);
-  return lang === 'fa' ? `${d} - ${toFaDigits(t)}` : `${d} ${t}`;
+/** تاریخ + ساعت به وقت تهران — برای گزارش‌ها: ۱۴۰۵/۰۹/۱۵ — ساعت ۲۱:۳۰ */
+export function formatJalaliTime(date: Date): string {
+  const time = new Intl.DateTimeFormat('fa-IR', {
+    timeZone: TEHRAN_TZ,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(date);
+  return `${formatJalali(date, 'fa')} — ساعت ${time}`;
 }
 
-export function toFaDigits(input: string | number): string {
-  const fa = '۰۱۲۳۴۵۶۷۸۹';
-  return String(input).replace(/[0-9]/g, (c) => fa[parseInt(c, 10)]);
+/** کلید تاریخ به وقت تهران (yyyy-mm-dd میلادی) — مبنای DailyPriceReport و حسابرسی شبانه */
+export function tehranDateKey(date: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TEHRAN_TZ }).format(date);
 }
-
-export const WEEKDAY_FA = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
-export const WEEKDAY_EN = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];

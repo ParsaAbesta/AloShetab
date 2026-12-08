@@ -551,6 +551,29 @@ export function StoresTab({ lang }: { lang: 'fa' | 'en' }) {
           <div className="flex flex-wrap items-center gap-2">
             <TrendingUp className="h-4 w-4 text-primary" />
             <p className="text-sm font-bold">{isFa ? 'نرخ‌های لحظه‌ای مرجع — اتصال به سایت نوسان قیمت (tgju.org)' : 'Live reference quotes — tgju.org'}</p>
+            <Button
+              size="sm"
+              variant="outline"
+              className="ms-auto"
+              disabled={busy !== ''}
+              onClick={async () => {
+                setBusy('psync');
+                try {
+                  const d = await post<{ ok?: boolean; sync?: { ran: boolean; reason: string; servicesUpdated: number; productsUpdated: number; pctChange: number } }>('/api/admin/price-sync', {});
+                  const ps = d.sync;
+                  if (ps?.ran) toast.success(`${isFa ? 'تعدیل اعمال شد' : 'Applied'}: ${ps.reason} — ${isFa ? 'خدمات' : 'services'} ${ps.servicesUpdated} · ${isFa ? 'کالا' : 'goods'} ${ps.productsUpdated}`);
+                  else toast.info(ps?.reason ?? (isFa ? 'تعدیلی لازم نبود' : 'No adjustment needed'));
+                  load();
+                } catch (e) {
+                  toast.error(e instanceof Error ? e.message : 'خطا');
+                } finally {
+                  setBusy('');
+                }
+              }}
+            >
+              {busy === 'psync' ? <Loader2 className="h-4 w-4 animate-spin" /> : <TrendingUp className="h-4 w-4" />}
+              {isFa ? 'اعمال تعدیل بر قیمت‌ها' : 'Apply adjustment'}
+            </Button>
             <Button size="sm" className="ms-auto" disabled={busy !== ''} onClick={() => act({ action: 'sync-reference' }, '', 'ref')}>
               {busy === 'ref' ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
               {isFa ? 'همگام‌سازی لحظه‌ای' : 'Sync now'}
@@ -1454,7 +1477,7 @@ export function AssistantTab({ lang }: { lang: 'fa' | 'en' }) {
   const isFa = lang === 'fa';
   const [msgs, setMsgs] = useState<ChatMsg[]>([
     { role: 'bot', text: isFa
-      ? 'سلام 👋 من دستیار هوشمند پنل ألو شتاب هستم. دربارهٔ موجودی کالا، گزارش روزانهٔ قیمت، سفارش‌ها، مراحل فاکتور، هماهنگی‌ها، حسابدار هوشمند و صف تأییدها بپرسید.'
+      ? 'سلام 👋 من دستیار هوشمند پنل الوشتاب هستم. دربارهٔ موجودی کالا، گزارش روزانهٔ قیمت، سفارش‌ها، مراحل فاکتور، هماهنگی‌ها، حسابدار هوشمند و صف تأییدها بپرسید.'
       : 'Hi! I am the Alo Shetab panel assistant. Ask about inventory, daily price reports, orders, invoice stages, coordination, audit or approval queues.' },
   ]);
   const [input, setInput] = useState('');

@@ -26,7 +26,7 @@ export async function POST(req: Request) {
       const username = parsed.data.username.trim().toLowerCase();
       if (parsed.data.password === s.ADMIN_PASSWORD) {
         await db.adminUser.create({
-          data: { username, role: 'OWNER', passHash: hashPass(parsed.data.password), displayName: 'مالک ألو شتاب' },
+          data: { username, role: 'OWNER', passHash: hashPass(parsed.data.password), displayName: 'مالک الوشتاب' },
         });
       }
     }
