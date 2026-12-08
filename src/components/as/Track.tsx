@@ -1,229 +1,215 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+// ─── پیام ۲۷ (بازسازی): Track — پیگیری سفارش با کد رهگیری + موبایل؛ خط زمانی؛ رضایت مشتری (۵+۵)
+// سفارش خدمات (AS-…) و سفارش کالا (ASP-…) هر دو پشتیبانی می‌شوند.
+import { useCallback, useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { toast } from 'sonner';
+import { CheckCircle2, Clock, Loader2, Package, Search, Star, ShieldCheck, CreditCard } from 'lucide-react';
+import { useAs } from './store';
+import { t } from './i18n';
+import { money, moneyLabel, faDigits } from './util';
+import GatewayDialog from './Gateway';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { Loader2, PackageSearch, Check, CreditCard, Star, MapPin } from 'lucide-react';
-import { useAs } from './store';
-import { t } from './i18n';
-import { money, moneyLabel, svcName } from './util';
-import { formatJalaliTime } from '@/lib/jalali';
-import GatewayDialog from './Gateway';
 
-const FLOW = ['PENDING_PAYMENT', 'PAID', 'SCHEDULED', 'IN_PROGRESS', 'DONE'] as const;
+const STATUS_KEYS: Record<string, string> = {
+  PENDING_PAYMENT: 'stPENDING_PAYMENT',
+  EXPERT_REVIEW: 'stEXPERT_REVIEW',
+  PAID: 'stPAID',
+  SCHEDULED: 'stSCHEDULED',
+  IN_PROGRESS: 'stIN_PROGRESS',
+  DONE: 'stDONE',
+  CANCELLED: 'stCANCELLED',
+};
 
-interface TrackedOrder {
+interface TrackEvent {
   id: string;
-  code: string;
   status: string;
-  mode: string;
-  total: number;
-  discount: number;
-  grossTotal: number;
-  serviceMarkup?: number;
-  referralCode: string | null;
-  needsExpertise: boolean;
-  miscNotes: string | null;
+  noteFa: string;
+  noteEn: string;
   createdAt: string;
-  paidAt: string | null;
-  customer: { fullName: string; mobile: string; address: string; lat: number | null; lng: number | null };
-  items: { id: string; qty: number; baseRate: number; lineTotal: number; service: { key: string; nameFa: string; nameEn: string }; workerId: string | null }[];
-  events: { id: string; status: string; noteFa: string; noteEn: string; createdAt: string }[];
-  rating: { id: string; skill: number; ethics: number; comment: string | null } | null;
-  payments: { id: string; method: string; status: string; amount: number; rrn: string | null; cardMask: string | null }[];
 }
 
-function Stars({ value, onChange, lang }: { value: number; onChange: (v: number) => void; lang: 'fa' | 'en' }) {
-  return (
-    <div className="flex items-center gap-1" dir="ltr">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button
-          key={n}
-          type="button"
-          aria-label={`${n} star`}
-          onClick={() => onChange(n)}
-          className="p-0.5 transition-transform hover:scale-110"
-        >
-          <Star className={`h-6 w-6 ${n <= value ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/40'}`} />
-        </button>
-      ))}
-      <span className="ms-1 text-xs font-bold text-muted-foreground" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
-        {new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en-US').format(value)}/5
-      </span>
-    </div>
-  );
+interface TrackData {
+  kind: 'SERVICE' | 'PRODUCT';
+  code: string;
+  status: string;
+  total: number;
+  createdAt: string;
+  paidAt: string | null;
+  doneAt: string | null;
+  needsExpertise?: boolean;
+  items?: { name: string; qty: number }[];
+  productName?: string;
+  leadTimeDays?: string;
+  events: TrackEvent[];
+  rating: { skill: number; ethics: number; comment: string | null } | null;
 }
 
 export default function Track() {
-  const { lang, trackPrefill } = useAs();
+  const { lang, trackPrefill, setTrackPrefill } = useAs();
+  const fa = lang === 'fa';
   const [code, setCode] = useState(trackPrefill ?? '');
   const [mobile, setMobile] = useState('');
   const [busy, setBusy] = useState(false);
-  const [order, setOrder] = useState<TrackedOrder | null>(null);
+  const [data, setData] = useState<TrackData | null>(null);
   const [notFound, setNotFound] = useState(false);
-  const [skill, setSkill] = useState(0);
-  const [ethics, setEthics] = useState(0);
+  const [skill, setSkill] = useState(5);
+  const [ethics, setEthics] = useState(5);
   const [comment, setComment] = useState('');
-  const [ratingBusy, setRatingBusy] = useState(false);
-  const [gwOpen, setGwOpen] = useState(false);
-  const [ratingDone, setRatingDone] = useState(false);
+  const [rateBusy, setRateBusy] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
 
-  useEffect(() => {
-    if (trackPrefill) setCode(trackPrefill);
-  }, [trackPrefill]);
-
-  async function search() {
-    if (!code.trim() || !/^09\d{9}$/.test(mobile.trim())) {
-      toast.error(t('trackSub', lang));
-      return;
-    }
-    setBusy(true);
-    setNotFound(false);
-    try {
-      const res = await fetch('/api/orders/track', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: code.trim(), mobile: mobile.trim() }),
-      });
-      const d = await res.json();
-      if (!res.ok) {
-        setOrder(null);
-        setNotFound(true);
+  const lookup = useCallback(
+    async (c: string, m: string) => {
+      const codeVal = c.trim().toUpperCase().replace(/\s+/g, '');
+      const mobileVal = m.trim();
+      if (!/^AS[TP]?-?\d{6}$/.test(codeVal) || !/^09\d{9}$/.test(mobileVal)) {
+        toast.error(fa ? 'کد رهگیری و موبایل را درست وارد کنید' : 'Enter a valid tracking code and mobile');
         return;
       }
-      setOrder(d.order);
-      if (d.order?.rating) {
-        setSkill(d.order.rating.skill);
-        setEthics(d.order.rating.ethics);
+      setBusy(true);
+      setNotFound(false);
+      try {
+        const res = await fetch(`/api/orders/track?code=${encodeURIComponent(codeVal)}&mobile=${encodeURIComponent(mobileVal)}`);
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.message ?? t('errGeneric', lang));
+        if (!d.order) {
+          setData(null);
+          setNotFound(true);
+          return;
+        }
+        setData(d.order as TrackData);
+        setTrackPrefill(codeVal);
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : t('errGeneric', lang));
+      } finally {
+        setBusy(false);
       }
-    } catch {
-      toast.error(t('errGeneric', lang));
-    } finally {
-      setBusy(false);
+    },
+    [fa, lang, setTrackPrefill]
+  );
+
+  // پیش‌پرکردن از جادوگر سفارش (پیام ۲۷)
+  useEffect(() => {
+    if (trackPrefill && !data) {
+      // موبایل کاربر را نمی‌دانیم — فقط کد را پیش‌پر می‌کنیم
+      setCode(trackPrefill);
     }
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function submitRating() {
-    if (!order) return;
-    if (skill === 0 || ethics === 0) {
-      toast.error(lang === 'fa' ? 'برای هر دو بخش، حداقل یک ستاره ثبت کنید' : 'Give at least one star for both sections');
-      return;
-    }
-    setRatingBusy(true);
+    if (!data) return;
+    setRateBusy(true);
     try {
       const res = await fetch('/api/orders/rate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: order.code, mobile, skill, ethics, comment: comment.trim() || null }),
+        body: JSON.stringify({ code: data.code, mobile: mobile.trim(), skill, ethics, comment: comment.trim() || null }),
       });
       const d = await res.json();
-      if (!res.ok) throw new Error(d.message);
+      if (!res.ok) throw new Error(d.message ?? t('errGeneric', lang));
       toast.success(t('rateDone', lang));
-      setRatingDone(true);
-      setOrder({ ...order, rating: { id: 'new', skill, ethics, comment: comment.trim() || null } });
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('errGeneric', lang));
+      lookup(data.code, mobile);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('errGeneric', lang));
     } finally {
-      setRatingBusy(false);
+      setRateBusy(false);
     }
   }
 
-  const flowIdx = order ? FLOW.indexOf(order.status as (typeof FLOW)[number]) : -1;
-  const paidPayment = order?.payments.find((p) => p.status === 'SUCCESS');
-  const pendingPay = !!order && ['PENDING_PAYMENT'].includes(order.status) && order.total > 0;
+  function Stars({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+    return (
+      <div className="flex gap-0.5">
+        {[1, 2, 3, 4, 5].map((i) => (
+          <button key={i} type="button" onClick={() => onChange(i)} aria-label={`${i}`}>
+            <Star className={`h-5 w-5 transition-colors ${i <= value ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/40'}`} />
+          </button>
+        ))}
+      </div>
+    );
+  }
 
   return (
-    <div className="mx-auto max-w-2xl px-3 sm:px-4 pb-16">
-      <div className="mt-8">
-        <h1 className="text-xl sm:text-2xl font-extrabold flex items-center gap-2">
-          <PackageSearch className="h-6 w-6 text-primary" />
-          {t('trackTitle', lang)}
-        </h1>
-        <p className="mt-1.5 text-sm text-muted-foreground">{t('trackSub', lang)}</p>
-      </div>
-
-      <Card className="mt-5">
-        <CardContent className="p-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <div className="space-y-1.5">
-            <Label htmlFor="tcode">{t('yourCode', lang)}</Label>
-            <Input id="tcode" dir="ltr" className="ltr-num text-start font-bold tracking-wider" placeholder="AS-XXXXXX"
-              value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
+    <div className="mx-auto max-w-2xl px-3 pb-16 pt-4 sm:px-4">
+      <Card>
+        <CardContent className="p-4 space-y-3">
+          <p className="text-lg font-extrabold">{t('trackTitle', lang)}</p>
+          <p className="text-xs text-muted-foreground">{t('trackSub', lang)}</p>
+          <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+            <div className="space-y-1">
+              <Label>{t('yourCode', lang)}</Label>
+              <Input dir="ltr" className="ltr-num text-start uppercase" placeholder="AS-123456 / ASP-123456" value={code} onChange={(e) => setCode(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label>{t('mobile', lang)}</Label>
+              <Input dir="ltr" className="ltr-num text-start" inputMode="tel" maxLength={11} placeholder="09xxxxxxxxx" value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))} />
+            </div>
+            <div className="flex items-end">
+              <Button className="w-full font-bold gap-1.5 sm:w-auto" disabled={busy} onClick={() => lookup(code, mobile)}>
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                {t('trackBtn', lang)}
+              </Button>
+            </div>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="tmob">{t('mobile', lang)}</Label>
-            <Input id="tmob" dir="ltr" className="ltr-num text-start" inputMode="tel" maxLength={11} placeholder="09xxxxxxxxx"
-              value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))} />
-          </div>
-          <Button className="font-bold h-10" onClick={search} disabled={busy}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackageSearch className="h-4 w-4" />}
-            {t('trackBtn', lang)}
-          </Button>
         </CardContent>
       </Card>
 
       {notFound && (
-        <div className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm font-semibold text-destructive">
-          {t('trackNotFound', lang)}
-        </div>
+        <p className="mt-4 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-center text-sm font-bold text-destructive">{t('trackNotFound', lang)}</p>
       )}
 
-      {order && (
-        <div className="mt-5 space-y-4">
-          {/* مشخصات */}
+      {data && (
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mt-4 space-y-3">
           <Card>
             <CardContent className="p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-lg font-extrabold tracking-wider" dir="ltr">{order.code}</p>
-                <Badge className={order.status === 'DONE' ? 'bg-emerald-600' : order.status === 'CANCELLED' ? 'bg-destructive' : 'bg-primary'}>
-                  {t(`st${order.status}` as never, lang) ?? order.status}
-                </Badge>
-              </div>
-              <Separator />
-              <div className="grid gap-2 text-sm">
-                <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('fullName', lang)}</span><span className="font-semibold">{order.customer.fullName}</span></div>
-                <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('modeLabel', lang)}</span><span className="font-semibold">{order.mode === 'REMOTE' ? t('remote', lang) : t('onsite', lang)}</span></div>
-                <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('fServiceMarkup', lang)}{order.serviceMarkup ? ' (۳۳٪)' : ''}</span><span className="font-semibold ltr-num" dir="ltr">{order.serviceMarkup ? `+ ${money(order.serviceMarkup, lang)} ${moneyLabel(lang)}` : '—'}</span></div>
-                <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('fTotal', lang)}</span><span className="font-extrabold text-primary ltr-num" dir="ltr">{money(order.total, lang)} {moneyLabel(lang)}</span></div>
-                {paidPayment?.rrn && <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t('rrn', lang)}</span><span className="font-semibold ltr-num" dir="ltr">{paidPayment.rrn}</span></div>}
-                <div className="flex justify-between items-start gap-3">
-                  <span className="text-muted-foreground shrink-0">{t('address', lang)}</span>
-                  <span className="font-semibold text-end leading-5">{order.customer.address}</span>
+                <div className="flex items-center gap-2">
+                  {data.kind === 'PRODUCT' ? <Package className="h-5 w-5 text-primary" /> : <Clock className="h-5 w-5 text-primary" />}
+                  <span className="font-extrabold" dir="ltr">{data.code}</span>
                 </div>
-                {order.customer.lat != null && order.customer.lng != null && (
-                  <a className="flex items-center gap-1 text-xs font-semibold text-primary underline" target="_blank" rel="noreferrer"
-                    href={`https://www.openstreetmap.org/?mlat=${order.customer.lat}&mlon=${order.customer.lng}#map=17/${order.customer.lat}/${order.customer.lng}`}>
-                    <MapPin className="h-3.5 w-3.5" />{t('locationView', lang)}
-                  </a>
-                )}
+                <Badge variant="default">{t(STATUS_KEYS[data.status] ?? 'status', lang)}</Badge>
               </div>
               <Separator />
-              <div className="flex flex-wrap gap-1.5">
-                {order.items.map((it) => {
-                  const w = it.workerId;
-                  return (
-                    <Badge key={it.id} variant="secondary" className="gap-1">
-                      {svcName(it.service, lang)} × {new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en-US').format(it.qty)}
-                      {w && <span className="text-[10px] text-muted-foreground">· {w.slice(0, 6)}</span>}
-                    </Badge>
-                  );
-                })}
-              </div>
-              {order.miscNotes && <p className="rounded-lg bg-secondary/60 p-3 text-xs leading-5">{order.miscNotes}</p>}
-
-              {pendingPay && (
-                <Button className="w-full font-bold gap-2" onClick={() => setGwOpen(true)}>
-                  <CreditCard className="h-4 w-4" />
-                  {t('payPendingBtn', lang)}
-                </Button>
+              {data.kind === 'SERVICE' && data.items && (
+                <div className="space-y-1 text-sm">
+                  {data.items.map((it, i) => (
+                    <p key={i} className="flex justify-between">
+                      <span>{it.name} × {faDigits(it.qty)}</span>
+                    </p>
+                  ))}
+                </div>
               )}
-              {order.payments.some((p) => p.status === 'AWAITING_ADMIN') && (
-                <p className="rounded-lg bg-amber-500/10 p-3 text-xs font-semibold text-amber-600 dark:text-amber-400">{t('stAWAITING_ADMIN', lang)}</p>
+              {data.kind === 'PRODUCT' && (
+                <div className="text-sm space-y-1">
+                  <p className="font-bold">{data.productName}</p>
+                  <p className="text-xs text-muted-foreground">{fa ? 'بازهٔ رسیدگی' : 'Lead time'}: <span className="ltr-num" dir="ltr">{data.leadTimeDays}</span></p>
+                </div>
+              )}
+              <p className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">{fa ? 'مبلغ سفارش' : 'Order total'}:</span>
+                <b className="ltr-num text-primary" dir="ltr">{money(data.total, lang)} {moneyLabel(lang)}</b>
+              </p>
+
+              {/* پرداخت معلق — سفارش پرداخت‌نشده قابل پرداخت است (پیام ۲۷) */}
+              {data.kind === 'SERVICE' && data.status === 'PENDING_PAYMENT' && !data.needsExpertise && (
+                <>
+                  <Button className="w-full font-bold gap-2" onClick={() => setPayOpen(true)}>
+                    <CreditCard className="h-4 w-4" />
+                    {t('payPendingBtn', lang)}
+                  </Button>
+                  <GatewayDialog open={payOpen} onOpenChange={setPayOpen} code={data.code} mobile={mobile} amount={data.total} lang={lang} onSuccess={() => { setPayOpen(false); lookup(data.code, mobile); }} />
+                </>
+              )}
+              {data.status === 'EXPERT_REVIEW' && (
+                <p className="rounded-xl bg-amber-500/10 p-3 text-xs leading-6 text-amber-700 dark:text-amber-400">{t('miscAiWait', lang)}</p>
               )}
             </CardContent>
           </Card>
@@ -231,81 +217,49 @@ export default function Track() {
           {/* خط زمانی */}
           <Card>
             <CardContent className="p-4">
-              <p className="mb-4 font-bold">{t('timeline', lang)}</p>
-              <div className="relative space-y-4 before:absolute before:inset-y-1 before:start-[11px] before:w-0.5 before:bg-border">
-                {order.events.map((ev) => {
-                  const idx = FLOW.indexOf(ev.status as (typeof FLOW)[number]);
-                  const done = idx >= 0 && idx <= (flowIdx < 0 ? 99 : flowIdx);
-                  return (
-                    <div key={ev.id} className="relative flex items-start gap-3 ps-0">
-                      <span className={`z-10 mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${done ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
-                        <Check className="h-3.5 w-3.5" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold leading-5">{lang === 'fa' ? ev.noteFa : ev.noteEn}</p>
-                        <p className="text-[11px] text-muted-foreground">{formatJalaliTime(new Date(ev.createdAt), lang)}</p>
-                      </div>
+              <p className="mb-3 font-extrabold">{t('timeline', lang)}</p>
+              <ol className="space-y-3">
+                {data.events.map((ev) => (
+                  <li key={ev.id} className="flex gap-3">
+                    <span className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold leading-5">{fa ? ev.noteFa : ev.noteEn}</p>
+                      <p className="text-[10px] text-muted-foreground ltr-num" dir="ltr">
+                        {new Date(ev.createdAt).toLocaleString(fa ? 'fa-IR' : 'en-US', { dateStyle: 'short', timeStyle: 'short' })}
+                      </p>
                     </div>
-                  );
-                })}
-              </div>
+                  </li>
+                ))}
+                {data.events.length === 0 && <p className="text-xs text-muted-foreground">—</p>}
+              </ol>
             </CardContent>
           </Card>
 
-          {/* امتیازدهی */}
-          {order.status === 'DONE' && (
+          {/* رضایت مشتری — پس از DONE (محرمانگی: امتیاز عمومی است؛ سهم‌ها هرگز اینجا نمی‌آید) */}
+          {data.kind === 'SERVICE' && data.status === 'DONE' && !data.rating && (
             <Card>
-              <CardContent className="p-4 space-y-4">
-                <p className="font-bold">{t('rateTitle', lang)}</p>
-                {order.rating || ratingDone ? (
-                  <div className="flex items-center gap-3 rounded-xl bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
-                    <Check className="h-5 w-5" />
-                    {t('rateDone', lang)}
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <Label>{t('rateSkill', lang)}</Label>
-                      <Stars value={skill} onChange={setSkill} lang={lang} />
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <Label>{t('rateEthics', lang)}</Label>
-                      <Stars value={ethics} onChange={setEthics} lang={lang} />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="rc">{t('rateComment', lang)}</Label>
-                      <Textarea id="rc" rows={2} value={comment} onChange={(e) => setComment(e.target.value)} />
-                    </div>
-                    <Button className="w-full font-bold" onClick={submitRating} disabled={ratingBusy}>
-                      {ratingBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Star className="h-4 w-4" />}
-                      {t('rateSubmit', lang)}
-                    </Button>
-                  </div>
-                )}
+              <CardContent className="p-4 space-y-3">
+                <p className="flex items-center gap-2 font-extrabold"><ShieldCheck className="h-5 w-5 text-primary" /> {t('rateTitle', lang)}</p>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold">{t('rateSkill', lang)}</span>
+                  <Stars value={skill} onChange={setSkill} />
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold">{t('rateEthics', lang)}</span>
+                  <Stars value={ethics} onChange={setEthics} />
+                </div>
+                <Textarea rows={2} placeholder={t('rateComment', lang)} value={comment} onChange={(e) => setComment(e.target.value)} />
+                <Button className="w-full font-bold" disabled={rateBusy} onClick={submitRating}>{t('rateSubmit', lang)}</Button>
               </CardContent>
             </Card>
           )}
-        </div>
+          {data.kind === 'SERVICE' && data.rating && (
+            <p className="rounded-xl bg-emerald-500/10 p-3 text-center text-xs font-bold text-emerald-700 dark:text-emerald-400">{t('rateDone', lang)}</p>
+          )}
+        </motion.div>
       )}
-
-      {gwOpen && order && (
-        <GatewayDialog
-          open={gwOpen}
-          onOpenChange={setGwOpen}
-          code={order.code}
-          mobile={mobile}
-          amount={order.total}
-          lang={lang}
-          onSuccess={() => {
-            setGwOpen(false);
-            search();
-          }}
-        />
-      )}
-
-      <p className="mt-6 text-center text-xs text-muted-foreground">
-        {lang === 'fa' ? 'تلفن تماس پشتیبانی فقط در پایین صفحهٔ سایت (فوتر) درج می‌شود.' : 'The support phone number is listed only in the site footer.'}
-      </p>
     </div>
   );
 }

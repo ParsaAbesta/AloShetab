@@ -1,155 +1,175 @@
-// ─── موتور قیمت‌گذاری پویا — تمام محاسبات سمت سرور ──────────
+// ─── پیام ۲۷ (بازسازی): موتور قیمت‌گذاری میز خدمات — ضرایب تقویمی/ساعتی/حالت انجام + پلن ۳۳٪
+// قواعد (هم‌راستا با متن بات پشتیبانی در api/chat):
+//   قیمت = نرخ پایه × ضریب روز هفته (پنجشنبه ×۱٫۱، جمعه ×۱٫۲) × ضریب ساعت
+//          (۸–۱۷ ×۱ | ۱۷–۲۲ ×۱٫۱ | ۲۲–۸ ×۱٫۲۵) × نرخ روز خدمت + افزودنی پلن ۳۳٪ − تخفیف معرف
+//   حالت «از راه دور» با ضریب REMOTE_FACTOR (پیش‌فرض ۰٫۷) ارزان‌تر می‌شود.
+//   حداقل مبلغ هر فاکتور: MIN_INVOICE_AMOUNT (پیش‌فرض ۵٬۰۰۰٬۰۰۰ تومان) — تعدیل در همین موتور.
 import { db } from '@/lib/db';
-import { tehranParts, tehranDateKey } from '@/lib/jalali';
 import { getSettings } from '@/lib/settings';
+import { isFirstInvoiceAnyDesk } from '@/lib/referral';
+import { tehranDateKey } from '@/lib/jalali';
 
-export type OrderMode = 'ONSITE' | 'REMOTE';
+/** پلن ۳۳٪ میز خدمات — فقط خدمات (میز کالا پلن v3 دارد) — مسیر ادمین هم از همین ثابت می‌خواند */
+export const SERVICE_MARKUP_PCT = 0.33;
 
-export const REMOTE_FACTOR = 0.7; // از راه دور ×۰٫۷
-export const REFERRAL_PERCENT_DEFAULT = 8; // تخفیف معرف ۸٪
-
-// ─── پلن ۳۳٪ میز خدمات — پیام ۱۷ (v3.2) ─────────────────────
-// اصلاح مالک (پیام ۱۶): پلن ۳۳٪ فقط از میز کالا حذف شد و در میز خدمات باقی می‌ماند.
-// پیام ۱۷ (پلن جدید خرید و فروش): سود میز خدمات = ۳۳٪ اجرت کارشناس است و «درون» اجرت
-// تقسیم می‌شود — دیگر افزودنی روی فاکتور نیست:
-//   • مشتری اجرت کارشناس را می‌پردازد (grossTotal پس از ضرایب تقویمی)
-//   • کارشناس ۶۷٪ اجرت → بانک مهر | سود میز خدمات = ۳۳٪ اجرت
-//   • معرف ۱۵٪ اجرت (فاکتور اول معرفی‌شده ۱۰٪) | شرکت ۱۸٪ اجرت (فاکتور اول: باقیمانده ۱۳٪)
-//   • تخفیف ۱۰٪ فقط روی اولین فاکتور خرید مشتری معرفی‌شده (پیام ۱۷)
-export const SERVICE_MARKUP_PCT = 0.33; // سود میز خدمات = ۳۳٪ اجرت (گزارشی — درون اجرت)
-
-/** ضریب روز هفته: شنبه تا چهارشنبه ×۱ | پنجشنبه ×۱٫۱ | جمعه ×۱٫۲ */
-export function weekFactor(weekday: number): number {
-  if (weekday === 5) return 1.1; // پنجشنبه
-  if (weekday === 6) return 1.2; // جمعه
-  return 1; // شنبه تا چهارشنبه
-}
-
-/** ضریب ساعت: ۸–۱۷ ×۱ | ۱۷–۲۲ ×۱٫۱ | ۲۲–۸ ×۱٫۲۵ (شب/اورژانسی) */
-export function hourFactor(hour: number): number {
-  if (hour >= 8 && hour < 17) return 1;
-  if (hour >= 17 && hour < 22) return 1.1;
-  return 1.25;
-}
-
-/** نرخ روز خدمت (تعطیلات رسمی/پرمشغول) ثبت‌شدهٔ ادمین */
-export async function dayRateFactor(date: Date): Promise<{ factor: number; labelFa: string; labelEn: string }> {
-  const key = tehranDateKey(date);
-  const dr = await db.dayRate.findUnique({ where: { date: key } });
-  if (!dr) return { factor: 1, labelFa: '', labelEn: '' };
-  return { factor: dr.multiplier, labelFa: dr.labelFa, labelEn: dr.labelEn };
-}
-
-export interface QuoteLine {
-  serviceKey: string;
+export interface QuoteItemLine {
+  key: string;
+  nameFa: string;
+  nameEn: string;
   qty: number;
   baseRate: number;
-  lineTotal: number;
+  lineTotal: number; // baseRate × qty
+  detailsExtra: number; // جمع ریز جزئیات × qty
+  isMisc: boolean;
+  percentValue: number | null;
+  currency: string;
+  detailNames: { id: string; nameFa: string; nameEn: string; price: number; qty: number }[];
+}
+
+export interface OrderQuote {
+  items: QuoteItemLine[];
+  factors: { week: number; hour: number; day: number; mode: number };
+  subtotal: number; // مجموع (lineTotal + detailsExtra)
+  grossTotal: number; // subtotal × ضرایب
+  serviceMarkup: number; // پلن ۳۳٪
+  discount: number;
+  discountPct: number;
+  minInvoiceAdj: number;
+  minInvoice: number;
+  total: number; // مبلغ نهایی
+  needsExpertise: boolean;
+  mode: 'ONSITE' | 'REMOTE';
+  currency: 'IRT' | 'USD';
+}
+
+export function weekFactorFor(date: Date): number {
+  const wd = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Tehran', weekday: 'short' }).format(date);
+  if (wd === 'Thu') return 1.1; // پنجشنبه
+  if (wd === 'Fri') return 1.2; // جمعه
+  return 1;
+}
+
+export function hourFactorFor(date: Date): number {
+  const h = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Tehran', hour: '2-digit', hour12: false }).format(date)) % 24;
+  if (h >= 8 && h < 17) return 1;
+  if (h >= 17 && h < 22) return 1.1;
+  return 1.25; // ۲۲–۸
+}
+
+export interface QuoteParams {
+  items: { key: string; qty: number; detailIds?: string[] }[];
+  mode: 'ONSITE' | 'REMOTE';
+  referralCode?: string | null;
+  customerNationalId?: string | null; // برای گارد مشتری≠معرف
+  applyReferralDiscount?: boolean; // در /rate پیش‌نمایش تخفیف؛ در ثبت قطعی true
 }
 
 export interface QuoteResult {
-  lines: QuoteLine[];
-  subtotal: number;      // Σ نرخ پایه × تعداد
-  weekFactor: number;
-  hourFactor: number;
-  dayFactor: number;
-  dayLabelFa: string;
-  dayLabelEn: string;
-  modeFactor: number;
-  grossTotal: number;    // subtotal × همهٔ ضرایب
-  serviceMarkupPct: number; // پلن ۳۳٪ میز خدمات
-  serviceMarkup: number;    // مبلغ افزودنی پلن ۳۳٪
-  referralPercent: number;
-  discount: number;      // تخفیف معرف (روی مبلغ پس از افزودنی)
-  total: number;         // مبلغ نهایی (تومان)
+  quote: OrderQuote;
+  referral: { ok: boolean; state: 'OK' | 'NOT_FOUND' | 'SELF' | 'NONE'; message?: string };
 }
 
-export function computeQuoteSync(params: {
-  items: { baseRate: number; qty: number }[];
-  mode: OrderMode;
-  when?: Date;
-  weekF?: number;
-  hourF?: number;
-  dayF?: number;
-  serviceMarkupPct?: number; // سود ۳۳٪ میز خدمات — پیش‌فرض ثابت (گزارشی)
-  referralPercent: number;
-  hasReferral: boolean;
-  isFirstInvoice?: boolean; // پیام ۱۷: اولین فاکتور خرید مشتری معرفی‌شده
-  firstInvoiceDiscountPct?: number; // پیش‌فرض ۱۰٪
-}): Omit<QuoteResult, 'lines' | 'dayLabelFa' | 'dayLabelEn'> {
-  const when = params.when ?? new Date();
-  const tp = tehranParts(when);
-  const subtotal = params.items.reduce((s, it) => s + it.baseRate * it.qty, 0);
-  const wf = params.weekF ?? weekFactor(tp.weekday);
-  const hf = params.hourF ?? hourFactor(tp.hour);
-  const df = params.dayF ?? 1;
-  const mf = params.mode === 'REMOTE' ? REMOTE_FACTOR : 1;
-  const grossTotal = Math.round(subtotal * wf * hf * df * mf);
-  const serviceMarkupPct = params.serviceMarkupPct ?? SERVICE_MARKUP_PCT;
-  // پیام ۱۷: سود میز خدمات = ۳۳٪ اجرت — درون اجرت تقسیم می‌شود (نه افزودنی روی فاکتور)
-  const serviceMarkup = Math.round(grossTotal * serviceMarkupPct);
-  // تخفیف ۱۰٪ فقط برای اولین فاکتور خرید مشتریِ معرفی‌شده (پیام ۱۷)
-  const firstPct = (params.firstInvoiceDiscountPct ?? 10) / 100;
-  const isFirst = !!params.isFirstInvoice;
-  const discount = params.hasReferral && isFirst ? Math.round(grossTotal * firstPct) : 0;
-  const referralPercent = params.hasReferral ? params.referralPercent : 0;
-  const total = grossTotal - discount; // افزودنی ۳۳٪ حذف شد — مشتری اجرت را می‌پردازد
-  return {
-    subtotal,
-    weekFactor: wf,
-    hourFactor: hf,
-    dayFactor: df,
-    modeFactor: mf,
-    grossTotal,
-    serviceMarkupPct,
-    serviceMarkup,
-    referralPercent,
-    discount,
-    total,
-  };
-}
-
-/** کوت کامل سمت سرور (شامل نرخ روز خدمت از دیتابیس) */
-export async function computeQuote(params: {
-  items: { baseRate: number; qty: number }[];
-  mode: OrderMode;
-  when?: Date;
-  referralPercent: number;
-  hasReferral: boolean;
-  isFirstInvoice?: boolean;
-  firstInvoiceDiscountPct?: number;
-}): Promise<QuoteResult> {
-  const when = params.when ?? new Date();
-  const base = computeQuoteSync({ ...params, when });
-  const dr = await dayRateFactor(when);
-  // درصد سود ۳۳٪ میز خدمات از تنظیمات مالک (قابل تغییر در پنل)
+/** محاسبهٔ کامل یک پیش‌فاکتور — از /api/orders/rate و /api/orders استفاده می‌شود */
+export async function computeQuote(params: QuoteParams): Promise<QuoteResult> {
   const s = await getSettings();
-  const markupPct = Math.min(Math.max(parseFloat(s.SERVICE_MARKUP_PCT) || 33, 0), 99) / 100;
-  // بازمحاسبه با ضریب روز از دیتابیس
-  const tp = tehranParts(when);
-  const recalced = computeQuoteSync({ ...params, when, weekF: weekFactor(tp.weekday), hourF: hourFactor(tp.hour), dayF: dr.factor, serviceMarkupPct: markupPct });
-  return {
-    ...recalced,
-    dayLabelFa: dr.labelFa,
-    dayLabelEn: dr.labelEn,
-    lines: params.items.map((it) => ({
-      serviceKey: (it as { serviceKey?: string }).serviceKey ?? '',
-      qty: it.qty,
-      baseRate: it.baseRate,
-      lineTotal: it.baseRate * it.qty,
-    })),
-  };
-}
+  const now = new Date();
+  const remoteFactor = Math.min(Math.max(parseFloat(s.REMOTE_FACTOR || '0.7') || 0.7, 0.3), 1);
+  const minInvoice = parseInt(s.MIN_INVOICE_AMOUNT || '5000000', 10) || 5000000;
+  const discountPctMax = Math.min(Math.max(parseFloat(s.FIRST_INVOICE_DISCOUNT_PCT || '10') || 10, 0), 100) / 100;
+  const refPctFirst = Math.min(Math.max(parseFloat(s.SERVICES_REFERRER_PCT_FIRST || '10') || 10, 0), 100) / 100;
 
-/** تخصیص مبلغ پرداختی بین اقلام (برای تسویهٔ ۴/۷ و ۲/۷ و حق معرف ۱/۷) */
-export function allocateAmounts(total: number, lineTotals: number[]): number[] {
-  const sum = lineTotals.reduce((s, v) => s + v, 0) || 1;
-  let allocated = 0;
-  const out = lineTotals.map((lt, i) => {
-    if (i === lineTotals.length - 1) return total - allocated;
-    const v = Math.round((total * lt) / sum);
-    allocated += v;
-    return v;
-  });
-  return out;
+  const keys = params.items.map((i) => i.key);
+  const services = await db.service.findMany({ where: { key: { in: keys }, active: true } });
+  const svcBy = new Map(services.map((sv) => [sv.key, sv]));
+
+  const allDetailIds = params.items.flatMap((i) => i.detailIds ?? []);
+  const details = allDetailIds.length
+    ? await db.serviceDetail.findMany({ where: { id: { in: allDetailIds }, active: true } })
+    : [];
+  const detBy = new Map(details.map((d) => [d.id, d]));
+
+  const dayRateRow = await db.dayRate.findUnique({ where: { date: tehranDateKey(now) } });
+  const dayF = dayRateRow?.multiplier ?? 1;
+  const weekF = weekFactorFor(now);
+  const hourF = hourFactorFor(now);
+  const modeF = params.mode === 'REMOTE' ? remoteFactor : 1;
+  const factors = weekF * hourF * dayF * modeF;
+
+  const lines: QuoteItemLine[] = [];
+  let needsExpertise = false;
+  let currency: 'IRT' | 'USD' = 'IRT';
+
+  for (const it of params.items) {
+    const sv = svcBy.get(it.key);
+    if (!sv) continue;
+    const qty = Math.min(Math.max(1, Math.round(it.qty || 1)), 99);
+    const selDetails = (it.detailIds ?? []).map((id) => detBy.get(id)).filter((d): d is NonNullable<typeof d> => !!d);
+    const perUnitExtra = selDetails.reduce((sum, d) => sum + d.price, 0);
+    const lineTotal = sv.baseRate * qty;
+    const detailsExtra = perUnitExtra * qty;
+    lines.push({
+      key: sv.key,
+      nameFa: sv.nameFa,
+      nameEn: sv.nameEn,
+      qty,
+      baseRate: sv.baseRate,
+      lineTotal,
+      detailsExtra,
+      isMisc: sv.isMisc,
+      percentValue: sv.percentValue,
+      currency: sv.currency,
+      detailNames: selDetails.map((d) => ({ id: d.id, nameFa: d.nameFa, nameEn: d.nameEn, price: d.price, qty })),
+    });
+    if (sv.isMisc || sv.percentValue != null) needsExpertise = true;
+    if (sv.currency === 'USD') currency = 'USD';
+  }
+
+  const subtotal = lines.reduce((sum, l) => sum + l.lineTotal + l.detailsExtra, 0);
+  const grossTotal = Math.round(subtotal * factors);
+  const serviceMarkup = Math.round(grossTotal * SERVICE_MARKUP_PCT);
+
+  // اعتبارسنجی معرف — گاردها: معرف باید ثبت باشد؛ مشتری ≠ معرف
+  let referral: QuoteResult['referral'] = { ok: false, state: 'NONE' };
+  let discount = 0;
+  let discountPct = 0;
+  const code = (params.referralCode ?? '').trim();
+  if (code) {
+    const referrer = await db.customer.findUnique({ where: { nationalId: code }, select: { nationalId: true, fullName: true } });
+    if (!referrer) {
+      referral = { ok: false, state: 'NOT_FOUND' };
+    } else if (params.customerNationalId && params.customerNationalId.trim() === code) {
+      referral = { ok: false, state: 'SELF' };
+    } else {
+      const isFirst = await isFirstInvoiceAnyDesk({ nationalId: params.customerNationalId ?? undefined, mobile: undefined });
+      referral = { ok: isFirst, state: isFirst ? 'OK' : 'NOT_FOUND' };
+      // تخفیف فقط فاکتور اول (V4.1: تشخیص یکپارچه بین دو میز) — هم‌زمان همان فاکتورِ پورسانت معرف
+      if (isFirst && params.applyReferralDiscount) {
+        discountPct = discountPctMax;
+        discount = Math.round((grossTotal + serviceMarkup) * discountPct);
+      }
+    }
+  }
+
+  let total = grossTotal + serviceMarkup - discount;
+  const minInvoiceAdj = Math.max(0, minInvoice - total);
+  total += minInvoiceAdj;
+
+  return {
+    quote: {
+      items: lines,
+      factors: { week: weekF, hour: hourF, day: dayF, mode: modeF },
+      subtotal,
+      grossTotal,
+      serviceMarkup,
+      discount,
+      discountPct,
+      minInvoiceAdj,
+      minInvoice,
+      total,
+      needsExpertise,
+      mode: params.mode,
+      currency,
+    },
+    referral,
+  };
 }

@@ -152,7 +152,7 @@ export async function runAudit(actor = 'SYSTEM'): Promise<AuditResult> {
       'SYSTEM',
       `🛑 توقف عملیات — خطای حسابرسی ${dateShamsi}`,
       [
-        `حسابدار هوشمند الو شتاب — گزارش حسابرسی شبانه (${dateShamsi})`,
+        `حسابدار هوشمند الوشتاب — گزارش حسابرسی شبانه (${dateShamsi})`,
         `تعداد خطاهای مشاهده‌شده: ${anomalies.length}`,
         '',
         ...anomalies.map((a) => `• [${a.severity === 'HIGH' ? 'بحرانی' : 'هشدار'}] ${a.detail}`),
@@ -189,7 +189,7 @@ export async function runAudit(actor = 'SYSTEM'): Promise<AuditResult> {
     'SYSTEM',
     `گزارش حسابرسی شبانهٔ حسابدار هوشمند — ${dateShamsi}`,
     [
-      `حسابدار هوشمند الو شتاب — گزارش حسابرسی (${dateShamsi})`,
+      `حسابدار هوشمند الوشتاب — گزارش حسابرسی (${dateShamsi})`,
       `وضعیت: ${status === 'OK' ? 'سالم ✅' : 'خطا و توقف عملیات 🛑'}`,
       '',
       'جمع‌بندی:',

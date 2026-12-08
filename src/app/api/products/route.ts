@@ -115,18 +115,20 @@ export async function GET() {
       markupPct: policy.markupPct,
       courierFee,
       priceHint:
-        p.section === 'SOFTWARE'
-          ? { courierFee: 0, note: 'ارسال دیجیتال — بدون هزینهٔ پیک' }
+        p.section === 'SOFTWARE' || p.section === 'OWN'
+          ? { courierFee: 0, note: p.section === 'OWN' ? 'تولید خودمان — تحویل دیجیتال/رایگان' : 'ارسال دیجیتال — بدون هزینهٔ پیک' }
           : { courierFee, note: HEAVY_GOODS_CATEGORIES.some((c) => p.category.includes(c)) ? 'کالای سنگین' : 'کالای سبک' },
     };
   });
 
   const goods = products.filter((p) => p.section === 'GOODS');
   const software = products.filter((p) => p.section === 'SOFTWARE');
+  const own = products.filter((p) => p.section === 'OWN'); // پیام ۲۳: تولیدات خودمان
   return NextResponse.json({
     products,
     goods,
     software,
+    own,
     checkout: {
       minInvoice,
       freshFromIso: s.PRICE_FRESH_FROM,

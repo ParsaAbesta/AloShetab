@@ -1,110 +1,151 @@
-// ─── موتور تسویهٔ خودکار — پلن ۱۸ (V4.0): کارشناس ۶۷٪ اجرت؛ پورسانت معرف فقط فاکتور اول ──────────
+// ─── پیام ۲۷ (بازسازی): تسویهٔ خودکار تراکنشی — پلن ۱۸ (V4.0) + پاداش دوره‌ای معرف
+// تسویهٔ خدمات فقط پس از رضایت مشتری (Rating) و برای سفارش DONE؛ همه در یک تراکنش.
+// پلن ۱۸: دستمزد کارشناس = ۶۷٪ اجرت → بانک مهر؛ سهم شرکت → بانک ملی؛
+// پورسانت معرف فقط فاکتور اول (۱۰٪ اجرت) — همان فاکتورِ تخفیف ۱۰٪ مشتری.
+// محرمانگی: مبالغ سهم‌ها فقط در دیتابیس + بدنهٔ گزارش ایمیل بک‌اند می‌ماند؛
+// در پاسخ‌های API هرگز برنمی‌گردند (مسیر admin/reports خطوط مبالغ سهم را ماسک می‌کند).
 import { db } from '@/lib/db';
-import { ORDER_STATUS } from '@/lib/constants';
+import { getSettings } from '@/lib/settings';
+import { plan18SettingsFromRecord, settleServices18, settleGoods18 } from '@/lib/plan18';
+import { applyPeriodicBonusAtSettlement } from '@/lib/bonus';
 import { queueReport, logActivity } from '@/lib/reports';
 import { formatJalaliTime } from '@/lib/jalali';
-import { allocateAmounts } from '@/lib/pricing';
-import { settleServices18, bankRouting18, plan18SettingsFromRecord } from '@/lib/plan18';
-import { applyPeriodicBonusAtSettlement } from '@/lib/bonus';
-import { getSettings } from '@/lib/settings';
 
-/**
- * تسویهٔ خودکار سفارش خدمات پس از ثبت رضایت مشتری — پلن ۱۸ (V4.0):
- *  • مبنای همهٔ سهم‌ها «اجرت کارشناس» است (grossTotal پس از ضرایب تقویمی) — افزودنی ۳۳٪ حذف شد؛
- *  • دستمزد کارشناس = ۶۷٪ اجرت → بانک مهر | سود میز خدمات = ۳۳٪ اجرت؛
- *  • حق معرف فقط یک‌بار (فاکتور اول معرفی‌شده: ۱۰٪ اجرت — همان فاکتورِ تخفیف ۱۰٪ مشتری)
- *    که در لحظهٔ ثبت در Referral ثبت شده، از سهم شرکت پرداخت می‌شود؛
- *    سهم خالص شرکت خدمات = باقیمانده (فاکتور اول ≈ ۱۳٪ — فاکتورهای بعدی: ۳۳٪ کامل)؛
- *  • اقلام بدون همکار، سهمشان نزد شرکت (امانی) باقی می‌ماند تا ادمین همکار تعیین کند؛
- *  • جریان بانکی گزارش می‌شود: بانک ملی ← سود خالص شرکت | بانک مهر ← کارشناس + معرف؛
- *  • پیام ۲۰ (V5.0): در فاکتور پنجم/دهمِ... دورهٔ معرف، ۵۰۰ هزار تومان از واریزی ملی
- *    کسر و به مهر منتقل می‌شود (پاداش سقف‌دار دوره‌ای — موتور bonus.ts)؛
- *  • کل عملیات در یک تراکنش دیتابیس انجام می‌شود (اتوماسیون و دستکاری‌ناپذیر).
- */
-export async function settleOrder(orderId: string): Promise<{ ok: true; workerTotal: number; companyTotal: number; referralAmount: number; banks: ReturnType<typeof bankRouting18> } | { ok: false; reason: string }> {
+export type SettleFailReason = 'ORDER_NOT_FOUND' | 'NOT_DONE' | 'NO_RATING' | 'ALREADY_SETTLED';
+
+/** تسویهٔ سفارش خدمات — مالک/ادمین از پنل یا جریان خودکار پس از رضایت */
+export async function settleOrder(orderId: string): Promise<{ ok: boolean; reason?: SettleFailReason }> {
   const order = await db.order.findUnique({
     where: { id: orderId },
-    include: { items: { include: { worker: true, service: true } }, rating: true, referral: true, customer: true },
+    include: { items: { include: { service: true, worker: true } }, customer: true, referral: true, rating: true },
   });
   if (!order) return { ok: false, reason: 'ORDER_NOT_FOUND' };
-  if (order.status !== ORDER_STATUS.DONE) return { ok: false, reason: 'NOT_DONE' };
+  if (order.status !== 'DONE') return { ok: false, reason: 'NOT_DONE' };
   if (!order.rating) return { ok: false, reason: 'NO_RATING' };
   if (order.settledAt) return { ok: false, reason: 'ALREADY_SETTLED' };
 
-  const settings = await getSettings();
-  const plan = plan18SettingsFromRecord(settings as unknown as Record<string, string>);
+  const s = await getSettings();
+  const plan18 = plan18SettingsFromRecord(s);
+  const referred = !!order.referralCode;
+  const isFirstInvoice = referred; // کد معرف فقط در فاکتور اول روی سفارش ثبت می‌شود
+  const settle = settleServices18({
+    grossFee: order.grossTotal,
+    referred,
+    isFirstInvoice,
+    collectedServices: order.total,
+    settings: plan18,
+  });
 
-  // سهم هر قلم از «اجرت» (grossTotal) — مبنای دستمزد ۶۷٪ کارشناس (پیام ۱۷)
-  const grossAlloc = allocateAmounts(order.grossTotal, order.items.map((it) => it.lineTotal || 0));
-  const referralAmount = order.referral && !order.referral.paid ? order.referral.amount : 0;
-
-  let workerTotal = 0;
+  // تخصیص سهم‌ها بین اقلام متناسب با itemAmount — محرمانه؛ فقط ستون‌های سرور
+  const sumItems = order.items.reduce((t, i) => t + (i.itemAmount ?? 0), 0) || order.total || 1;
+  const now = new Date();
   await db.$transaction(async (tx) => {
-    for (let idx = 0; idx < order.items.length; idx++) {
-      const item = order.items[idx];
-      const itemAmount = item.itemAmount ?? 0;
-      const approved = !!(item.workerId && item.worker && item.worker.status === 'APPROVED');
-      const workerShare = approved ? Math.round((grossAlloc[idx] ?? 0) * plan.servicesExpertPct) : 0;
-      workerTotal += workerShare;
+    for (const it of order.items) {
+      const share = (it.itemAmount ?? 0) / sumItems;
       await tx.orderItem.update({
-        where: { id: item.id },
-        data: { itemAmount, workerShare, companyShare: Math.max(0, itemAmount - workerShare), settledAt: new Date() },
+        where: { id: it.id },
+        data: {
+          workerShare: Math.round(settle.expert * share), // دستمزد کارشناس ۶۷٪ اجرت
+          companyShare: Math.max(0, Math.round((settle.company * share))),
+          settledAt: now,
+        },
       });
     }
-    await tx.order.update({ where: { id: order.id }, data: { settledAt: new Date() } });
+    await tx.order.update({ where: { id: order.id }, data: { settledAt: now } });
+    // رکورد معرف — پرداخت طبق فرایند داخلی (تب معرفی‌ها)
+    if (referred && !order.referral && settle.referrer > 0) {
+      await tx.referral.create({
+        data: { orderId: order.id, referrerNat: order.referralCode as string, amount: settle.referrer, paid: false },
+      });
+    } else if (referred && order.referral && settle.referrer !== order.referral.amount) {
+      await tx.referral.update({ where: { id: order.referral.id }, data: { amount: settle.referrer } });
+    }
   });
 
-  // تجمیع سطح سفارش: وصولی بخش خدمات − کارشناس − معرف (فقط فاکتور اول) = سود خالص شرکت
-  const st = settleServices18({
-    grossFee: order.grossTotal,
-    referred: !!order.referralCode,
-    isFirstInvoice: false, // رکورد Referral فقط در فاکتور اول ساخته می‌شود (V4.0)؛ مبلغش از همان‌جا کسر می‌شود
-    collectedServices: order.total - order.partsTotal,
-    settings: plan,
-  });
-  // ─── پیام ۱۹ (V4.1): قفل «سود بلاصاحب → بانک ملی» ───
-  // باگ V4.0: کسر ۶۷٪ کل اجرت (حتی برای اقلامِ بدون همکار تأییدشده) → سهم پرداخت‌نشده
-  // هیچ‌جا نمی‌رفت (نشتی). اصلاح: کسر بر مبنای «دستمزد پرداختی واقعی» (workerTotal)؛
-  // هر تومانی که به کارشناس/معرف پرداخت نمی‌شود = سود بلاصاحب → بانک ملی.
-  const rawCompany = st.collected - workerTotal - referralAmount;
-  const companyTotal = Math.max(0, rawCompany);
-  const unclaimedWorker = order.items
-    .filter((it) => !(it.workerId && it.worker && it.worker.status === 'APPROVED'))
-    .reduce((t, it) => t + (it.itemAmount ?? 0), 0);
-  // ─── پیام ۲۰ (V5.0): پاداش سقف‌دار دوره‌ای — در فاکتور پنجم/دهمِ معرف، ۵۰۰ هزار تومان
-  // از واریزی ملی کسر و به مهر منتقل می‌شود؛ بدهی تأمین‌نشده از تسویه‌های بعدی جبران می‌شود ───
-  const bonus = await applyPeriodicBonusAtSettlement(order.referralCode ?? null, companyTotal);
-  const melliAmount = bonus.melliAmount;
-  const banks = bankRouting18({ company: melliAmount, expert: workerTotal, referrer: referralAmount });
-  banks.mehr.amount += bonus.funded; // پاداش معرف از جریان مهر پرداخت می‌شود
+  // پاداش سقف‌دار دوره‌ای معرف (هر ۵ فاکتور → ۵۰۰ هزار تومان؛ انتقال از ملی به مهر)
+  const bonus = await applyPeriodicBonusAtSettlement(order.referralCode, settle.company);
+
+  const routingNote = [
+    `بانک مهر (دستمزد کارشناس): ${settle.expert.toLocaleString('fa-IR')} تومان`,
+    referred ? `حق معرف (فقط فاکتور اول): ${settle.referrer.toLocaleString('fa-IR')} تومان` : 'بدون معرف',
+    `سهم خالص الوشتاب → بانک ملی: ${Math.max(0, bonus.melliAmount).toLocaleString('fa-IR')} تومان`,
+    bonus.triggered ? `⚡ پاداش دوره‌ای معرف در همین تسویه تریگر شد (${bonus.bonusDue.toLocaleString('fa-IR')} تومان)` : '',
+    bonus.debtLeft > 0 ? `بدهی پاداش تأمین‌نشدهٔ شرکت: ${bonus.debtLeft.toLocaleString('fa-IR')} تومان` : '',
+  ].filter(Boolean).join('\n');
 
   await queueReport(
-    'STATUS',
-    `تسویهٔ خودکار سفارش ${order.code} انجام شد (پلن ۱۸ — V5.0)`,
+    'REFERRAL',
+    `تسویهٔ سفارش ${order.code} انجام شد`,
     [
-      `کد سفارش: ${order.code} | مشتری: ${order.customer.fullName}`,
-      `مبلغ کل پرداختی: ${order.total.toLocaleString('fa-IR')} تومان (اجرت کارشناس: ${order.grossTotal.toLocaleString('fa-IR')} تومان)`,
-      `دستمزد کارشناس (۶۷٪ اجرت → بانک مهر): ${workerTotal.toLocaleString('fa-IR')} تومان`,
-      order.referral
-        ? `حق معرف — فقط فاکتور اول معرفی‌شده (V4.0) (برای واریز در تب «معرفی‌ها»): ${order.referral.amount.toLocaleString('fa-IR')} تومان — معرف: ${order.referral.referrerNat}`
-        : 'پورسانت معرفی برای این سفارش وجود ندارد (پورسانت معرف فقط در فاکتور اول پرداخت می‌شود)',
-      `سود خالص شرکت خدمات: ${companyTotal.toLocaleString('fa-IR')} تومان | واریزی به بانک ملی: ${melliAmount.toLocaleString('fa-IR')} تومان`,
-      bonus.triggered
-        ? `⚡ پاداش سقف‌دار دوره‌ای معرف (پیام ۲۰ — V5.0): این فاکتور، ${bonus.invoices.toLocaleString('fa-IR')}-ام دورهٔ معرف ${order.referralCode} است — ۵۰۰٬۰۰۰ تومان از واریزی ملی کسر و به بانک مهر منتقل شد${bonus.debtLeft > 0 ? ` | مابه‌التفاوت از تسویه‌های بعدی: ${bonus.debtLeft.toLocaleString('fa-IR')} تومان` : ''}`
-        : bonus.funded > 0
-          ? `پاداش دوره‌ای معرف (→ بانک مهر): ${bonus.funded.toLocaleString('fa-IR')} تومان | بدهی باقی‌ماندهٔ شرکت: ${bonus.debtLeft.toLocaleString('fa-IR')} تومان`
-          : '',
-      order.partsTotal ? `خرید قطعات (در گردش — بانک مهر): ${order.partsTotal.toLocaleString('fa-IR')} تومان` : '',
-      unclaimedWorker > 0
-        ? `سود بلاصاحب اقلام بدون همکار تأییدشده (→ بانک ملی): ${Math.min(unclaimedWorker, companyTotal).toLocaleString('fa-IR')} تومان — تا تعیین همکار نزد شرکت (امانی، V4.1)`
-        : '',
-      rawCompany < 0 ? '⚠ SERVICES_COMPANY_NEGATIVE — تخفیف فاکتور اول از سهم شرکت بیشتر شده؛ برای بازبینی مالک' : '',
-      `مقصد بانکی: ملی (${banks.melli.card}) ← سود شرکت | مهر (${banks.mehr.card}) ← کارشناس + معرف + پاداش دوره‌ای`,
-      `امتیاز مشتری: مهارت ${order.rating.skill}/۵ + اخلاق ${order.rating.ethics}/۵`,
-      `زمان تسویه: ${formatJalaliTime(new Date())}`,
+      `سفارش: ${order.code} | مشتری: ${order.customer.fullName}`,
+      `اجرت کارشناس (gross): ${order.grossTotal.toLocaleString('fa-IR')} تومان`,
+      routingNote,
+      `رضایت مشتری: مهارت ${order.rating.skill}/۵ | اخلاق ${order.rating.ethics}/۵`,
+      `زمان تسویه: ${formatJalaliTime(now)}`,
+    ].join('\n')
+  );
+  await logActivity('SYSTEM', `تسویهٔ خودکار ${order.code}`, `کارشناس: ${settle.expert} | معرف: ${settle.referrer} | شرکت: ${settle.company}`);
+
+  return { ok: true };
+}
+
+/** تسویهٔ پورسانت کالا هنگام تحویل — پلن ۱۸: پورسانت معرف فقط فاکتور اول (۲۰٪ سود کالا) */
+export async function settleProductDelivery(productOrderId: string): Promise<{ ok: boolean; reason?: string }> {
+  const po = await db.productOrder.findUnique({ where: { id: productOrderId } });
+  if (!po) return { ok: false, reason: 'NOT_FOUND' };
+  if (po.status !== 'DELIVERED') return { ok: false, reason: 'NOT_DELIVERED' };
+  if (po.referralPaid) return { ok: false, reason: 'ALREADY_PAID' };
+  if (!po.referrerCode) return { ok: true }; // بدون معرف — پورسانتی وجود ندارد
+
+  // خرید از ارزان‌ترین انبار در لحظهٔ ثبت سفارش ذخیره شده است؛ اگر ثبت نشده باشد،
+  // برای جلوگیری از پورسانت اشتباه، تسویه متوقف و در گزارش اعلام می‌شود.
+  if (po.purchaseAmount <= 0) {
+    await queueReport(
+      'REFERRAL',
+      `تسویهٔ پورسانت کالای ${po.code} متوقف شد`,
+      `قیمت خرید انبار برای سفارش ${po.code} ثبت نشده است — قبل از واریز پورسانت، purchaseAmount را کامل کنید.`
+    );
+    return { ok: false, reason: 'PURCHASE_UNKNOWN' };
+  }
+
+  const s = await getSettings();
+  const plan18 = plan18SettingsFromRecord(s);
+  const settle = settleGoods18({
+    saleTotal: po.listTotal || po.total,
+    purchaseTotal: po.purchaseAmount,
+    courierFee: po.courierFee,
+    referred: true,
+    isFirstInvoice: po.firstInvoice,
+    settings: plan18,
+  });
+
+  if (!settle.ok) {
+    await queueReport(
+      'REFERRAL',
+      `سود کالای ${po.code} نامعتبر است — تسویهٔ پورسانت متوقف شد`,
+      `فروش ${settle.saleTotal.toLocaleString('fa-IR')} − خرید ${settle.purchaseTotal.toLocaleString('fa-IR')} − پیک ${settle.courierFee.toLocaleString('fa-IR')} = سود ${settle.profit.toLocaleString('fa-IR')} تومان (باید مثبت باشد)`
+    );
+    return { ok: false, reason: 'GOODS_PROFIT_NOT_POSITIVE' };
+  }
+
+  const now = new Date();
+  await db.productOrder.update({
+    where: { id: po.id },
+    data: { referralAmount: settle.referrer, referralPaid: true, referralPaidAt: now },
+  });
+  const bonus = await applyPeriodicBonusAtSettlement(po.referrerCode, settle.company);
+  await queueReport(
+    'REFERRAL',
+    `پورسانت کالای ${po.code} تسویه شد`,
+    [
+      `سفارش کالا: ${po.code} | معرف: ${po.referrerCode}`,
+      `سود کالا: ${settle.profit.toLocaleString('fa-IR')} تومان`,
+      `پورسانت معرف (${po.firstInvoice ? 'فاکتور اول' : 'بدون فاکتور اول — صفر'}): ${settle.referrer.toLocaleString('fa-IR')} تومان`,
+      `سهم خالص الوشتاب → بانک ملی: ${Math.max(0, bonus.melliAmount).toLocaleString('fa-IR')} تومان`,
+      bonus.debtLeft > 0 ? `بدهی پاداش تأمین‌نشده: ${bonus.debtLeft.toLocaleString('fa-IR')} تومان` : '',
+      `زمان: ${formatJalaliTime(now)}`,
     ].filter(Boolean).join('\n')
   );
-  await logActivity('SYSTEM', `تسویهٔ خودکار ${order.code}`, `کارشناس(مهر): ${workerTotal} | شرکت(ملی): ${melliAmount} | معرف: ${referralAmount} | بلاصاحب→ملی: ${unclaimedWorker}${bonus.funded > 0 ? ` | پاداش دوره‌ای(مهر): ${bonus.funded}` : ''}${rawCompany < 0 ? ' | SERVICES_COMPANY_NEGATIVE' : ''}`);
-
-  return { ok: true, workerTotal, companyTotal, referralAmount, banks };
+  await logActivity('SYSTEM', `تسویهٔ پورسانت کالا ${po.code}`, `سود: ${settle.profit} | معرف: ${settle.referrer}`);
+  return { ok: true };
 }

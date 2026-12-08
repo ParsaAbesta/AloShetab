@@ -1,51 +1,58 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/lib/db';
-import { isAdmin, getSession, unauthorized } from '@/lib/adminAuth';
+import { isAdmin, unauthorized } from '@/lib/adminAuth';
 import { generateDailyReport, applyDailyReport } from '@/lib/inventory';
 import { logActivity } from '@/lib/reports';
 
 export const dynamic = 'force-dynamic';
 
-/** گزارش‌های روزانهٔ قیمت — فهرست */
+// ─── پیام ۲۷ (بازسازی): گزارش روزانهٔ قیمت — تولید / تأیید و لحاظ / رد
+
+/** GET /api/admin/daily-prices → { reports } */
 export async function GET() {
   if (!(await isAdmin())) return unauthorized();
-  const reports = await db.dailyPriceReport.findMany({ orderBy: { createdAt: 'desc' }, take: 30 });
+  const reports = await db.dailyPriceReport.findMany({ orderBy: { createdAt: 'desc' }, take: 60 });
   return NextResponse.json({ reports });
 }
 
-/** تولید گزارش روزانه (بدون تکرار در یک روز) یا تأیید و لحاظ کردن قیمت‌های جدید */
+const postSchema = z.object({
+  action: z.enum(['generate', 'approve', 'reject']),
+  reportId: z.string().trim().optional(),
+});
+
+/** POST — generate (تولید امروز) | approve (تأیید و لحاظ قیمت‌ها) | reject */
 export async function POST(req: Request) {
   if (!(await isAdmin())) return unauthorized();
-  const session = await getSession();
-  const body = await req.json().catch(() => null);
-  const schema = z.object({
-    action: z.enum(['generate', 'approve', 'reject']),
-    reportId: z.string().optional(),
-  });
-  const parsed = schema.safeParse(body);
+  const parsed = postSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'INVALID_INPUT' }, { status: 400 });
-  const by = `${session?.role === 'OWNER' ? 'OWNER' : 'ADMIN'}:${session?.username}`;
+  const { action, reportId } = parsed.data;
 
-  if (parsed.data.action === 'generate') {
-    const r = await generateDailyReport(by);
-    await logActivity('ADMIN', 'تولید گزارش روزانهٔ قیمت میز کالا', `${r.dateShamsi} — ${r.itemCount} قلم`);
-    return NextResponse.json({ ok: true, report: r });
+  if (action === 'generate') {
+    const result = await generateDailyReport('ADMIN');
+    if (result.skipped) {
+      return NextResponse.json({ ok: true, skipped: true, message: 'گزارش امروز قبلاً تولید شده است', reportId: result.reportId });
+    }
+    return NextResponse.json({ ok: true, reportId: result.reportId, itemCount: result.itemCount });
   }
 
-  if (!parsed.data.reportId) return NextResponse.json({ error: 'REPORT_ID_REQUIRED' }, { status: 400 });
-  const report = await db.dailyPriceReport.findUnique({ where: { id: parsed.data.reportId } });
-  if (!report) return NextResponse.json({ error: 'NOT_FOUND', message: 'گزارش یافت نشد' }, { status: 404 });
-  if (report.status !== 'PENDING') return NextResponse.json({ error: 'NOT_PENDING', message: 'این گزارش قبلاً تصمیم‌گیری شده' }, { status: 409 });
+  if (!reportId) return NextResponse.json({ error: 'INVALID_INPUT', message: 'شناسهٔ گزارش الزامی است' }, { status: 400 });
+  const report = await db.dailyPriceReport.findUnique({ where: { id: reportId } });
+  if (!report) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
 
-  if (parsed.data.action === 'approve') {
-    // تأیید ادمین → لحاظ شدن قیمت‌های جدید در میز کالا
-    const r = await applyDailyReport(parsed.data.reportId, by);
-    await logActivity('ADMIN', 'تأیید گزارش روزانهٔ قیمت — قیمت‌های جدید لحاظ شد', `${r.applied} قلم`);
-    return NextResponse.json({ ok: true, applied: r.applied });
+  if (action === 'approve') {
+    if (report.status !== 'PENDING') {
+      return NextResponse.json({ error: 'NOT_PENDING', message: 'این گزارش قبلاً بررسی شده است' }, { status: 409 });
+    }
+    const applied = await applyDailyReport(reportId);
+    return NextResponse.json({ ok: true, applied });
   }
 
-  await db.dailyPriceReport.update({ where: { id: parsed.data.reportId }, data: { status: 'REJECTED', approvedBy: by, approvedAt: new Date() } });
-  await logActivity('ADMIN', 'ردّ گزارش روزانهٔ قیمت');
+  // reject
+  if (report.status !== 'PENDING') {
+    return NextResponse.json({ error: 'NOT_PENDING', message: 'این گزارش قبلاً بررسی شده است' }, { status: 409 });
+  }
+  await db.dailyPriceReport.update({ where: { id: reportId }, data: { status: 'REJECTED', approvedBy: 'ADMIN', approvedAt: new Date() } });
+  await logActivity('ADMIN', 'رد گزارش روزانهٔ قیمت', report.dateShamsi);
   return NextResponse.json({ ok: true });
 }

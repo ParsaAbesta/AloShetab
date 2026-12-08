@@ -15,7 +15,7 @@ const schema = z.object({
   resume: z.string().trim().max(4000).optional().nullable(),
 });
 
-/** جذب همکار — ثبت مستقیم درخواست در پنل ادمین الو شتاب (PRD §8) */
+/** جذب همکار — ثبت مستقیم درخواست در پنل ادمین الوشتاب (PRD §8) */
 export async function POST(req: Request) {
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
@@ -42,7 +42,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       ok: true,
       status: existing.status,
-      message: existing.status === 'APPROVED' ? 'شما همکار تأییدشدهٔ ألو شتاب هستید' : 'درخواست همکاری شما قبلاً ثبت شده و در انتظار بررسی ادمین است',
+      message: existing.status === 'APPROVED' ? 'شما همکار تأییدشدهٔ الوشتاب هستید' : 'درخواست همکاری شما قبلاً ثبت شده و در انتظار بررسی ادمین است',
     });
   }
 

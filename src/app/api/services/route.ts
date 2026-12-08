@@ -24,6 +24,7 @@ export async function GET(req: Request) {
       remoteCapable: s.remoteCapable,
       isMisc: s.isMisc,
       category: s.category,
+      subcategory: s.subcategory, // پیام ۲۳
       percentValue: s.percentValue,
       edition: s.edition,
       currency: s.currency,

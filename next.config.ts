@@ -12,6 +12,15 @@ const nextConfig: NextConfig = {
   // تا دستور مستند DEPLOYMENT.md یعنی node .next/standalone/server.js همیشه معتبر بماند.
   ...(isCF ? {} : { outputFileTracingRoot: path.join(__dirname) }),
   ...(isCF ? { images: { unoptimized: true } } : {}),
+  // پیام ۲۲ (سرعت): کش طولانی دارایی‌های ثابت + کش‌نشدن sw.js و manifest
+  async headers() {
+    return [
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }] },
+      { source: "/manifest.webmanifest", headers: [{ key: "Cache-Control", value: "public, max-age=3600" }] },
+      { source: "/icons/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      { source: "/:icon.svg", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
+    ];
+  },
   /* config options here */
   typescript: {
     ignoreBuildErrors: true,

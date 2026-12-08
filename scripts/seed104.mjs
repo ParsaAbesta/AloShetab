@@ -8,7 +8,7 @@ import { fileURLToPath } from 'url';
 const db = new PrismaClient();
 // مسیرها مستقل از محل استقرار: ریشهٔ پروژه = پوشهٔ بالای scripts (یا PROJECT_ROOT)
 const ROOT = process.env.PROJECT_ROOT ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SRC = path.join(ROOT, 'download', 'alo_shetab_services_rates_1405-08-24.json');
+const SRC = path.join(ROOT, 'download', 'alo_shetab_services_rates_1405-09-14.json'); // پیام ۲۲: نرخ‌های ۱۴۰۵/۰۹/۱۴ + دسته‌های ۱۴گانه
 const I18N = path.join(ROOT, 'scripts', 'catalog104_enriched.json');
 
 function parseRate(x) {

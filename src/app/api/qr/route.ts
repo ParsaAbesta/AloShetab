@@ -1,30 +1,28 @@
 import { NextResponse } from 'next/server';
+import QRCode from 'qrcode';
 
-export const dynamic = 'force-dynamic';
-
-/** تولید QR code SVG — ?text=... (پیش‌فرض: آدرس فعلی سامانه) */
+// ─── پیام ۲۷ (بازسازی): تولید QR کد آدرس سامانه — مصرف‌کننده: بخش «دریافت برنامه» (GetApp)
+// کتابخانهٔ qrcode کامل سمت سرور اجرا می‌شود (بدون اتصال خارجی — سازگار با Workers).
 export async function GET(req: Request) {
-  const { searchParams } = new URL(req.url);
-  const text = (searchParams.get('text') || searchParams.get('t') || '').trim().slice(0, 800);
-  if (!text) {
-    return NextResponse.json({ error: 'MISSING_TEXT', message: 'پارامتر text الزامی است' }, { status: 400 });
+  const text = new URL(req.url).searchParams.get('text') ?? '';
+  if (!text || text.length > 512) {
+    return NextResponse.json({ error: 'INVALID_INPUT' }, { status: 400 });
   }
   try {
-    const QRCode = (await import('qrcode')).default;
-    const svg = await QRCode.toString(text, {
-      type: 'svg',
-      errorCorrectionLevel: 'M',
+    const png = await QRCode.toBuffer(text, {
+      type: 'png',
+      width: 220,
       margin: 1,
-      width: 320,
-      color: { dark: '#0f172a', light: '#ffffff' },
+      errorCorrectionLevel: 'M',
+      color: { dark: '#0B3D34', light: '#FFFFFF' },
     });
-    return new NextResponse(svg, {
+    return new NextResponse(new Uint8Array(png), {
       headers: {
-        'Content-Type': 'image/svg+xml; charset=utf-8',
+        'Content-Type': 'image/png',
         'Cache-Control': 'public, max-age=86400',
       },
     });
   } catch {
-    return NextResponse.json({ error: 'QR_FAILED', message: 'تولید QR ناموفق بود' }, { status: 500 });
+    return NextResponse.json({ error: 'QR_FAIL' }, { status: 500 });
   }
 }

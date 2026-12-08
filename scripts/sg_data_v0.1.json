@@ -1,0 +1,331 @@
+{
+  "meta": {
+    "version": "sg-v0.1",
+    "brand": "الوشتاب",
+    "date": "1405/09/16",
+    "dateISO": "2026-12-07",
+    "priceCurrency": "IRT",
+    "sources": [
+      "achareh.co",
+      "sanjagh.pro",
+      "torob.com",
+      "emalls.ir",
+      "trustmarketplace.ir",
+      "digikala.com",
+      "خدمت از ما (هم‌ترازسازی نام‌گذاری ریزخدمات)"
+    ],
+    "note": "سفارش‌گیر v0.1 — کاتالوگ ۲۵ خدمت و ۱۲۴ ریزخدمت برای ثبت سفارش + فاکتور مشتری. قیمت‌ها «قیمت پایهٔ تومان» در تاریخ ۱۴۰۵/۰۹/۱۶ است و قطعی پس از هماهنگی/کارشناسی اعلام می‌شود؛ price=null یعنی «پس از کارشناسی» (قیمت‌گذاری ادمین در پنل)، price=0 یعنی «رایگان» (مشاورهٔ اولیه). هیچ قیمت ساختگی نمایش داده نمی‌شود — قاعدهٔ طلایی الوشتاب.",
+    "idempotent": true,
+    "deleteMode": "none"
+  },
+  "groups": [
+    { "key": "tech", "nameFa": "فنی و مهندسی", "nameEn": "Technical & Engineering", "sortOrder": 1 },
+    { "key": "home", "nameFa": "خانه و ساختمان", "nameEn": "Home & Building", "sortOrder": 2 },
+    { "key": "biz", "nameFa": "کسب‌وکار و اداری", "nameEn": "Business & Office", "sortOrder": 3 },
+    { "key": "project", "nameFa": "پروژه‌ها و دانشجویی", "nameEn": "Projects & Academic", "sortOrder": 4 },
+    { "key": "auto", "nameFa": "خودرو و حمل‌ونقل", "nameEn": "Automotive & Transport", "sortOrder": 5 },
+    { "key": "global", "nameFa": "جهانی و هماهنگی‌ها", "nameEn": "Global & Coordination", "sortOrder": 6 },
+    { "key": "goods", "nameFa": "میز کالا", "nameEn": "Goods Desk", "sortOrder": 7 }
+  ],
+  "services": [
+    {
+      "key": "sg-001", "nameFa": "کامپیوتر و لپ‌تاپ", "nameEn": "Computer & Laptop",
+      "groupKey": "tech", "icon": "laptop", "scope": "BOTH",
+      "descFa": "نصب و راه‌اندازی، ارتقا، تعمیر و فروش قطعات کامپیوتر و لپ‌تاپ",
+      "subs": [
+        { "key": "sg-001-01", "nameFa": "نصب و راه‌اندازی ویندوز و درایور", "kind": "SERVICE", "unit": "دستگاه", "price": 700000, "priceNote": "شامل ویندوز، درایورها و نرم‌افزارهای پایه — در محل یا از راه دور" },
+        { "key": "sg-001-02", "nameFa": "ارتقای سخت‌افزار (RAM / SSD)", "kind": "SERVICE", "unit": "دستگاه", "price": null, "priceNote": "قیمت بسته به مدل قطعه", "needsModel": true, "askModel": "مدل دقیق لپ‌تاپ/کیس و قطعهٔ موردنیاز" },
+        { "key": "sg-001-03", "nameFa": "تعمیر سخت‌افزار و برد", "kind": "REPAIR", "unit": "دستگاه", "price": null, "priceNote": "پس از بررسی اولیه اعلام می‌شود", "needsModel": true, "askModel": "مدل دقیق دستگاه و شرح ایراد" },
+        { "key": "sg-001-04", "nameFa": "رفع ویروس و بهینه‌سازی", "kind": "SERVICE", "unit": "دستگاه", "price": 600000, "priceNote": "شامل پاک‌سازی و نصب آنتی‌ویروس پایه" },
+        { "key": "sg-001-05", "nameFa": "نصب نرم‌افزار تخصصی (اتوکد، آفیس و…)", "kind": "SERVICE", "unit": "دستگاه", "price": 500000, "priceNote": "هر نرم‌افزار جداگانه محاسبه می‌شود" },
+        { "key": "sg-001-06", "nameFa": "سرویس دوره‌ای و تمیزکاری سخت‌افزاری", "kind": "SERVICE", "unit": "دستگاه", "price": 800000, "priceNote": "شامل پاک‌سازی فن، خمیر سیلیکون و بازبینی قطعات" },
+        { "key": "sg-001-07", "nameFa": "فروش قطعات و لوازم جانبی", "kind": "GOODS", "unit": "عدد", "price": null, "priceNote": "هم‌تراز مراجع معتبر — پس از تأیید قیمت", "needsModel": true, "askModel": "مدل دقیق قطعهٔ موردنیاز" }
+      ]
+    },
+    {
+      "key": "sg-002", "nameFa": "دوربین مداربسته", "nameEn": "CCTV Systems",
+      "groupKey": "tech", "icon": "cctv", "scope": "BOTH",
+      "descFa": "طراحی، نصب، تعمیر و فروش سیستم‌های نظارت تصویری",
+      "subs": [
+        { "key": "sg-002-01", "nameFa": "مشاوره و طراحی نقشهٔ پوشش دوربین", "kind": "SERVICE", "unit": "پروژه", "price": 0, "priceNote": "مشاورهٔ اولیه رایگان در صورت ثبت سفارش نصب" },
+        { "key": "sg-002-02", "nameFa": "نصب و راه‌اندازی هر کانال دوربین", "kind": "INSTALL", "unit": "دستگاه", "price": 1200000, "priceNote": "شامل کابل‌کشی استاندارد تا ۳۰ متر و تنظیم ضبط" },
+        { "key": "sg-002-03", "nameFa": "فروش تجهیزات (DVR/NVR، دوربین، هارد)", "kind": "GOODS", "unit": "دستگاه", "price": null, "priceNote": "هم‌تراز مراجع معتبر — پس از تأیید قیمت", "needsModel": true, "askModel": "مدل دقیق و تعداد کانال موردنیاز" },
+        { "key": "sg-002-04", "nameFa": "تعمیر دستگاه ثبت و دوربین", "kind": "REPAIR", "unit": "دستگاه", "price": null, "priceNote": "پس از عیب‌یابی اعلام می‌شود", "needsModel": true, "askModel": "مدل دقیق دستگاه و شرح ایراد" },
+        { "key": "sg-002-05", "nameFa": "سرویس دوره‌ای و تنظیم ضبط", "kind": "SERVICE", "unit": "دستگاه", "price": 900000, "priceNote": "بازبینی زاویه، پاک‌سازی لنز و کنترل هارد" },
+        { "key": "sg-002-06", "nameFa": "آموزش کاربری و تنظیم نمایش موبایل", "kind": "SERVICE", "unit": "دستگاه", "price": 500000, "priceNote": "نصب اپ و تنظیم دسترسی از راه دور" }
+      ]
+    },
+    {
+      "key": "sg-003", "nameFa": "شبکه", "nameEn": "Network & Servers",
+      "groupKey": "tech", "icon": "network", "scope": "BOTH",
+      "descFa": "کابل‌کشی، سرور، وایرلس، امنیت و پشتیبان‌گیری محیطی",
+      "subs": [
+        { "key": "sg-003-01", "nameFa": "کابل‌کشی شبکه و پچ‌پنل", "kind": "INSTALL", "unit": "نقطه", "price": 850000, "priceNote": "به‌ازای هر نقطهٔ شبکه — شامل تست لینک" },
+        { "key": "sg-003-02", "nameFa": "راه‌اندازی سرور و اتاق سرور", "kind": "SERVICE", "unit": "پروژه", "price": null, "priceNote": "پس از نیازسنجی و طراحی زیرساخت" },
+        { "key": "sg-003-03", "nameFa": "تنظیم وایرلس و توزیع اینترنت", "kind": "SERVICE", "unit": "ساختمان", "price": 900000, "priceNote": "پوشش کامل طبقات با کنترل‌کننده و اکسس‌پوینت" },
+        { "key": "sg-003-04", "nameFa": "فایروال و امنیت شبکه", "kind": "SERVICE", "unit": "پروژه", "price": null, "priceNote": "طراحی سیاست امنیتی و اجرا — پس از ارزیابی" },
+        { "key": "sg-003-05", "nameFa": "عیب‌یابی و رفع اختلال", "kind": "REPAIR", "unit": "ساعت", "price": 1100000, "priceNote": "به‌ازای هر ساعت کارشناسی در محل" },
+        { "key": "sg-003-06", "nameFa": "پشتیبان‌گیری و بایگانی محیطی", "kind": "SERVICE", "unit": "پروژه", "price": null, "priceNote": "بر اساس حجم داده و دورهٔ پشتیبان" }
+      ]
+    },
+    {
+      "key": "sg-004", "nameFa": "حسابداری و نرم‌افزار سازمانی", "nameEn": "Accounting & Organization Software",
+      "groupKey": "biz", "icon": "clipboard", "scope": "BOTH",
+      "descFa": "طراحی برنامهٔ اختصاصی سازمان، نصب نرم‌افزارهای بازار، ورود اقلام، پشتیبان‌گیری، بستن و انتقال سال مالی",
+      "subs": [
+        { "key": "sg-004-01", "nameFa": "طراحی برنامهٔ اختصاصی به نام سازمان شما", "kind": "PROJECT", "unit": "پروژه", "price": null, "priceNote": "از تحلیل نیاز تا تحویل و آموزش — پس از جلسهٔ نیازسنجی" },
+        { "key": "sg-004-02", "nameFa": "نصب و راه‌اندازی نرم‌افزارهای بازار (سپیدار، هلو، پارسیان و…)", "kind": "INSTALL", "unit": "دستگاه", "price": 1800000, "priceNote": "شامل نصب، تنظیم دورهٔ مالی اولیه و آموزش مقدماتی" },
+        { "key": "sg-004-03", "nameFa": "ثبت و ورود اقلام و اسناد", "kind": "SERVICE", "unit": "ماه", "price": null, "priceNote": "بر اساس حجم اقلام و اسناد ماهانه" },
+        { "key": "sg-004-04", "nameFa": "پشتیبان‌گیری منظم (Backup)", "kind": "SERVICE", "unit": "مرحله", "price": 700000, "priceNote": "هر مرحلهٔ پشتیبان‌گیری و کنترل سلامت فایل" },
+        { "key": "sg-004-05", "nameFa": "بستن سال مالی", "kind": "SERVICE", "unit": "پروژه", "price": null, "priceNote": "شامل کنترل تراز، بستن دفاتر و گزارش نهایی" },
+        { "key": "sg-004-06", "nameFa": "انتقال سال مالی بین نرم‌افزارها", "kind": "SERVICE", "unit": "پروژه", "price": null, "priceNote": "مهاجرت کامل داده با کنترل تطابق" },
+        { "key": "sg-004-07", "nameFa": "آموزش و پشتیبانی ماهانهٔ نرم‌افزار", "kind": "SERVICE", "unit": "ماه", "price": null, "priceNote": "بر اساس تعداد کاربران و سطح پشتیبانی" }
+      ]
+    },
+    {
+      "key": "sg-005", "nameFa": "UPS، باتری و انرژی خورشیدی", "nameEn": "UPS, Battery & Solar Energy",
+      "groupKey": "tech", "icon": "solar", "scope": "BOTH",
+      "descFa": "فروش، نصب، تعمیر و طراحی سیستم‌های برق اضطراری و خورشیدی",
+      "subs": [
+        { "key": "sg-005-01", "nameFa": "فروش UPS بر اساس توان", "kind": "GOODS", "unit": "دستگاه", "price": null, "priceNote": "هم‌تراز مراجع معتبر — پس از تأیید قیمت", "needsModel": true, "askModel": "توان موردنیاز (VA) و مدت پشتیبانی" },
+        { "key": "sg-005-02", "nameFa": "نصب و راه‌اندازی UPS", "kind": "INSTALL", "unit": "دستگاه", "price": 1200000, "priceNote": "شامل تست زمان سوئیچ و تنظیم باتری‌ها" },
+        { "key": "sg-005-03", "nameFa": "تعمیر UPS و تعویض باتری", "kind": "REPAIR", "unit": "دستگاه", "price": null, "priceNote": "پس از عیب‌یابی اعلام می‌شود", "needsModel": true, "askModel": "مدل دقیق UPS" },
+        { "key": "sg-005-04", "nameFa": "باتری و پنل خورشیدی (فروش)", "kind": "GOODS", "unit": "دستگاه", "price": null, "priceNote": "هم‌تراز مراجع معتبر — پس از تأیید قیمت", "needsModel": true, "askModel": "نوع و ظرفیت باتری/پنل" },
+        { "key": "sg-005-05", "nameFa": "طراحی سیستم خورشیدی آفلاین/آنلاین", "kind": "PROJECT", "unit": "پروژه", "price": null, "priceNote": "از محاسبهٔ بار تا نقشهٔ اجرا و لیست تجهیزات" },
+        { "key": "sg-005-06", "nameFa": "سرویس دوره‌ای سیستم انرژی", "kind": "SERVICE", "unit": "دستگاه", "price": 1400000, "priceNote": "کنترل شارژ، سلامت باتری و پاک‌سازی پنل" }
+      ]
+    },
+    {
+      "key": "sg-006", "nameFa": "پرینتر و اسکنر", "nameEn": "Printer & Scanner",
+      "groupKey": "tech", "icon": "printer", "scope": "BOTH",
+      "descFa": "تعمیر، فروش، نصب، شارژ کارتریج و سرویس دستگاه‌های چاپ و اسکن",
+      "subs": [
+        { "key": "sg-006-01", "nameFa": "تعمیر پرینتر/اسکنر", "kind": "REPAIR", "unit": "دستگاه", "price": null, "priceNote": "پس از عیب‌یابی اعلام می‌شود", "needsModel": true, "askModel": "مدل دقیق دستگاه و شرح ایراد" },
+        { "key": "sg-006-02", "nameFa": "فروش پرینتر و اسکنر", "kind": "GOODS", "unit": "دستگاه", "price": null, "priceNote": "هم‌تراز مراجع معتبر — پس از تأیید قیمت", "needsModel": true, "askModel": "مدل دقیق دستگاه" },
+        { "key": "sg-006-03", "nameFa": "نصب درایور و اشتراک شبکه", "kind": "SERVICE", "unit": "دستگاه", "price": 600000, "priceNote": "شامل تنظیم چاپ شبکه‌ای و اسکن" },
+        { "key": "sg-006-04", "nameFa": "شارژ کارتریج و خرید تونر", "kind": "SERVICE", "unit": "عدد", "price": 750000, "priceNote": "به‌ازای هر کارتریج", "needsModel": true, "askModel": "مدل کارتریج/دستگاه" },
+        { "key": "sg-006-05", "nameFa": "سرویس دوره‌ای دستگاه چاپ", "kind": "SERVICE", "unit": "دستگاه", "price": 900000, "priceNote": "پاک‌سازی داخل دستگاه و تنظیم کیفیت" }
+      ]
+    },
+    {
+      "key": "sg-007", "nameFa": "لیبل‌زن (بارکدزن) و بارکدخوان", "nameEn": "Label Printer & Barcode Reader",
+      "groupKey": "tech", "icon": "barcode", "scope": "BOTH",
+      "descFa": "فروش و پشتیبانی لیبل‌زن و بارکدخوان — ثبت مدل دقیق دستگاه الزامی است",
+      "subs": [
+        { "key": "sg-007-01", "nameFa": "فروش دستگاه لیبل‌زن (بارکدزن)", "kind": "GOODS", "unit": "دستگاه", "price": null, "priceNote": "هم‌تراز مراجع معتبر — پس از تأیید قیمت", "needsModel": true, "askModel": "مدل دقیق دستگاه" },
+        { "key": "sg-007-02", "nameFa": "فروش بارکدخوان", "kind": "GOODS", "unit": "دستگاه", "price": null, "priceNote": "هم‌تراز مراجع معتبر — پس از تأیید قیمت", "needsModel": true, "askModel": "مدل دقیق دستگاه" },
+        { "key": "sg-007-03", "nameFa": "نصب و تنظیم با نرم‌افزار فروشگاهی", "kind": "SERVICE", "unit": "دستگاه", "price": 1100000, "priceNote": "اتصال دستگاه به نرم‌افزار و تست چاپ/خوانش" },
+        { "key": "sg-007-04", "nameFa": "تعمیر دستگاه", "kind": "REPAIR", "unit": "دستگاه", "price": null, "priceNote": "پس از عیب‌یابی اعلام می‌شود", "needsModel": true, "askModel": "مدل دقیق دستگاه" },
+        { "key": "sg-007-05", "nameFa": "طراحی و چاپ لیبل اختصاصی", "kind": "SERVICE", "unit": "پروژه", "price": null, "priceNote": "بر اساس ابعاد، جنس و تیراژ لیبل" },
+        { "key": "sg-007-06", "nameFa": "خرید روبان و رول لیبل", "kind": "GOODS", "unit": "عدد", "price": null, "priceNote": "هم‌تراز مراجع معتبر — پس از تأیید قیمت", "needsModel": true, "askModel": "مدل دستگاه و ابعاد لیبل" }
+      ]
+    },
+    {
+      "key": "sg-008", "nameFa": "دستگاه لیزر", "nameEn": "Laser Engraving & Cutting",
+      "groupKey": "tech", "icon": "laser", "scope": "BOTH",
+      "descFa": "فروش، نصب، آموزش و تعمیر دستگاه‌های لیزر حکاکی و برش",
+      "subs": [
+        { "key": "sg-008-01", "nameFa": "فروش دستگاه لیزر حکاکی/برش", "kind": "GOODS", "unit": "دستگاه", "price": null, "priceNote": "هم‌تراز مراجع معتبر — پس از تأیید قیمت", "needsModel": true, "askModel": "مدل و توان دستگاه موردنیاز" },
+        { "key": "sg-008-02", "nameFa": "نصب و راه‌اندازی", "kind": "INSTALL", "unit": "دستگاه", "price": null, "priceNote": "شامل تنظیم محورها، لرزش و تست اولیه" },
+        { "key": "sg-008-03", "nameFa": "آموزش کاربری و ایمنی", "kind": "SERVICE", "unit": "دستگاه", "price": 1600000, "priceNote": "دورهٔ آموزشی حضوری شامل نرم‌افزار و ایمنی" },
+        { "key": "sg-008-04", "nameFa": "تعمیر و سرویس", "kind": "REPAIR", "unit": "دستگاه", "price": null, "priceNote": "پس از عیب‌یابی اعلام می‌شود", "needsModel": true, "askModel": "مدل دقیق دستگاه" },
+        { "key": "sg-008-05", "nameFa": "لنز، آینه و قطعات مصرفی", "kind": "GOODS", "unit": "عدد", "price": null, "priceNote": "هم‌تراز مراجع معتبر — پس از تأیید قیمت", "needsModel": true, "askModel": "مدل دستگاه و قطعهٔ موردنیاز" }
+      ]
+    },
+    {
+      "key": "sg-009", "nameFa": "طراحی وب‌سایت و اپلیکیشن", "nameEn": "Website & App Design",
+      "groupKey": "biz", "icon": "web", "scope": "BOTH",
+      "descFa": "طراحی سایت شرکتی و فروشگاهی، اپلیکیشن، سئو، میزبانی و اتوماسیون",
+      "subs": [
+        { "key": "sg-009-01", "nameFa": "سایت شرکتی چندصفحه‌ای", "kind": "PROJECT", "unit": "پروژه", "price": null, "priceNote": "پس از جلسهٔ نیازسنجی و برآورد صفحات" },
+        { "key": "sg-009-02", "nameFa": "سایت فروشگاهی با پنل مدیریت", "kind": "PROJECT", "unit": "پروژه", "price": null, "priceNote": "شامل درگاه پرداخت و آموزش پنل" },
+        { "key": "sg-009-03", "nameFa": "اپلیکیشن اندروید/iOS", "kind": "PROJECT", "unit": "پروژه", "price": null, "priceNote": "بر اساس امکانات و انتشار در استورها" },
+        { "key": "sg-009-04", "nameFa": "سئو و بهینه‌سازی موتور جستجو", "kind": "SERVICE", "unit": "ماه", "price": null, "priceNote": "قرارداد ماهانه با گزارش رتبه و کلمات هدف" },
+        { "key": "sg-009-05", "nameFa": "میزبانی و پشتیبانی سالانه", "kind": "SERVICE", "unit": "سال", "price": null, "priceNote": "بر اساس حجم میزبانی و سطح SLA" },
+        { "key": "sg-009-06", "nameFa": "پنل سازمانی و اتوماسیون اداری", "kind": "PROJECT", "unit": "پروژه", "price": null, "priceNote": "طراحی اختصاصی فرایندهای سازمان" }
+      ]
+    },
+    {
+      "key": "sg-010", "nameFa": "پروژه‌های دانشجویی و اداری", "nameEn": "Academic & Office Projects",
+      "groupKey": "project", "icon": "doc", "scope": "BOTH",
+      "descFa": "پایان‌نامه، مقاله، رزومه، تایپ، ترجمه، نگارش کتاب و ارائه",
+      "subs": [
+        { "key": "sg-010-01", "nameFa": "پایان‌نامه و پروژهٔ دانشگاهی", "kind": "PROJECT", "unit": "پروژه", "price": null, "priceNote": "شامل مشاورهٔ موضوع، ساختار و تحلیل — محدوده پس از جلسه" },
+        { "key": "sg-010-02", "nameFa": "مقاله و چاپ در ژورنال‌های معتبر", "kind": "PROJECT", "unit": "مقاله", "price": null, "priceNote": "بر اساس ژورنال، ایندکس و سطح همکاری" },
+        { "key": "sg-010-03", "nameFa": "رزومهٔ حرفه‌ای و لینکدین", "kind": "SERVICE", "unit": "نسخه", "price": 900000, "priceNote": "شامل دو نسخهٔ فارسی و انگلیسی" },
+        { "key": "sg-010-04", "nameFa": "تایپ فارسی/انگلیسی", "kind": "SERVICE", "unit": "صفحه", "price": 60000, "priceNote": "به‌ازای هر صفحهٔ استاندارد" },
+        { "key": "sg-010-05", "nameFa": "ترجمهٔ متون تخصصی", "kind": "SERVICE", "unit": "صفحه", "price": null, "priceNote": "بر اساس زبان، رشته و زمان تحویل" },
+        { "key": "sg-010-06", "nameFa": "نگارش کتاب و بازنویسی", "kind": "PROJECT", "unit": "پروژه", "price": null, "priceNote": "بر اساس حجم فصل‌ها و سطح نگارش" },
+        { "key": "sg-010-07", "nameFa": "پاورپوینت و اسلاید ارائه", "kind": "SERVICE", "unit": "اسلاید", "price": 120000, "priceNote": "به‌ازای هر اسلاید طراحی‌شده" }
+      ]
+    },
+    {
+      "key": "sg-011", "nameFa": "موبایل و تبلت", "nameEn": "Mobile & Tablet",
+      "groupKey": "tech", "icon": "phone", "scope": "BOTH",
+      "descFa": "تعمیر، فروش، خرید کارکرده، نصب نرم‌افزار و ریکاوری اطلاعات",
+      "subs": [
+        { "key": "sg-011-01", "nameFa": "تعمیر برد و سخت‌افزار", "kind": "REPAIR", "unit": "دستگاه", "price": null, "priceNote": "پس از عیب‌یابی اعلام می‌شود", "needsModel": true, "askModel": "مدل دقیق گوشی/تبلت" },
+        { "key": "sg-011-02", "nameFa": "تعویض صفحه و باتری", "kind": "REPAIR", "unit": "دستگاه", "price": null, "priceNote": "قیمت قطعه به مدل بستگی دارد", "needsModel": true, "askModel": "مدل دقیق گوشی/تبلت" },
+        { "key": "sg-011-03", "nameFa": "فروش گوشی و تبلت", "kind": "GOODS", "unit": "دستگاه", "price": null, "priceNote": "هم‌تراز مراجع معتبر — پس از تأیید قیمت", "needsModel": true, "askModel": "مدل دقیق و ظرفیت" },
+        { "key": "sg-011-04", "nameFa": "خرید دستگاه کارکرده و کارشناسی", "kind": "SERVICE", "unit": "دستگاه", "price": 0, "priceNote": "کارشناسی اولیهٔ رایگان در محل فروش" },
+        { "key": "sg-011-05", "nameFa": "نصب نرم‌افزار و انتقال اطلاعات", "kind": "SERVICE", "unit": "دستگاه", "price": 450000, "priceNote": "انتقال کامل مخاطبین و فایل‌ها" },
+        { "key": "sg-011-06", "nameFa": "ریکاوری اطلاعات", "kind": "SERVICE", "unit": "دستگاه", "price": null, "priceNote": "پس از ارزیابی حافظه اعلام می‌شود", "needsModel": true, "askModel": "مدل دستگاه و نوع اطلاعات" }
+      ]
+    },
+    {
+      "key": "sg-012", "nameFa": "تلویزیون و صوتی‌تصویری", "nameEn": "TV & Audio-Video",
+      "groupKey": "home", "icon": "tv", "scope": "BOTH",
+      "descFa": "نصب دیواری، تعمیر، فروش و تنظیم تلویزیون و سیستم صوتی",
+      "subs": [
+        { "key": "sg-012-01", "nameFa": "نصب دیواری و براکت", "kind": "INSTALL", "unit": "دستگاه", "price": 1100000, "priceNote": "شامل براکت استاندارد و ترازبندی" },
+        { "key": "sg-012-02", "nameFa": "تعمیر برد و پنل", "kind": "REPAIR", "unit": "دستگاه", "price": null, "priceNote": "پس از عیب‌یابی اعلام می‌شود", "needsModel": true, "askModel": "مدل دقیق تلویزیون" },
+        { "key": "sg-012-03", "nameFa": "فروش تلویزیون و ساندبار", "kind": "GOODS", "unit": "دستگاه", "price": null, "priceNote": "هم‌تراز مراجع معتبر — پس از تأیید قیمت", "needsModel": true, "askModel": "مدل دقیق دستگاه" },
+        { "key": "sg-012-04", "nameFa": "تنظیم، کانال‌یابی و راه‌اندازی", "kind": "SERVICE", "unit": "دستگاه", "price": 500000, "priceNote": "شامل اتصال وای‌فای و اپ‌ها" }
+      ]
+    },
+    {
+      "key": "sg-013", "nameFa": "یخچال و فریزر", "nameEn": "Refrigerator & Freezer",
+      "groupKey": "home", "icon": "fridge", "scope": "BOTH",
+      "descFa": "تعمیر در محل، سرویس گاز، فروش و نصب یخچال و فریزر",
+      "subs": [
+        { "key": "sg-013-01", "nameFa": "تعمیر در محل", "kind": "REPAIR", "unit": "دستگاه", "price": null, "priceNote": "پس از عیب‌یابی اعلام می‌شود", "needsModel": true, "askModel": "مدل دقیق دستگاه" },
+        { "key": "sg-013-02", "nameFa": "سرویس و شارژ گاز", "kind": "SERVICE", "unit": "دستگاه", "price": 2200000, "priceNote": "شامل نشت‌یابی و شارژ استاندارد" },
+        { "key": "sg-013-03", "nameFa": "فروش یخچال و فریزر", "kind": "GOODS", "unit": "دستگاه", "price": null, "priceNote": "هم‌تراز مراجع معتبر — پس از تأیید قیمت", "needsModel": true, "askModel": "مدل دقیق دستگاه" },
+        { "key": "sg-013-04", "nameFa": "نصب و جابه‌جایی", "kind": "INSTALL", "unit": "دستگاه", "price": 1000000, "priceNote": "شامل تراز و راه‌اندازی اولیه" }
+      ]
+    },
+    {
+      "key": "sg-014", "nameFa": "کولر گازی و آبی", "nameEn": "Air Conditioner",
+      "groupKey": "home", "icon": "ac", "scope": "BOTH",
+      "descFa": "نصب، سرویس، تعمیر و فروش کولر گازی و آبی",
+      "subs": [
+        { "key": "sg-014-01", "nameFa": "نصب کولر گازی", "kind": "INSTALL", "unit": "دستگاه", "price": null, "priceNote": "شامل پایه و لوله تا استاندارد", "needsModel": true, "askModel": "مدل و پاور کولر" },
+        { "key": "sg-014-02", "nameFa": "شارژ گاز و سرویس سالانه", "kind": "SERVICE", "unit": "دستگاه", "price": 1800000, "priceNote": "کنترل فشار و شارژ استاندارد" },
+        { "key": "sg-014-03", "nameFa": "تعمیر برد و کمپرسور", "kind": "REPAIR", "unit": "دستگاه", "price": null, "priceNote": "پس از عیب‌یابی اعلام می‌شود", "needsModel": true, "askModel": "مدل دقیق دستگاه" },
+        { "key": "sg-014-04", "nameFa": "فروش کولر گازی/آبی", "kind": "GOODS", "unit": "دستگاه", "price": null, "priceNote": "هم‌تراز مراجع معتبر — پس از تأیید قیمت", "needsModel": true, "askModel": "مدل دقیق دستگاه" }
+      ]
+    },
+    {
+      "key": "sg-015", "nameFa": "بخاری، پکیج و شوفاژ", "nameEn": "Heater, Package Unit & Radiator",
+      "groupKey": "home", "icon": "boiler", "scope": "BOTH",
+      "descFa": "نصب، سرویس سالانه، تعمیر و فروش تجهیزات گرمایشی",
+      "subs": [
+        { "key": "sg-015-01", "nameFa": "نصب پکیج و بخاری", "kind": "INSTALL", "unit": "دستگاه", "price": null, "priceNote": "بر اساس مدل و مسیر لوله‌کشی", "needsModel": true, "askModel": "مدل دقیق دستگاه" },
+        { "key": "sg-015-02", "nameFa": "سرویس سالانهٔ پکیج/بخاری", "kind": "SERVICE", "unit": "دستگاه", "price": 2000000, "priceNote": "طبق توصیهٔ اتحادیه، پیش از فصل سرما" },
+        { "key": "sg-015-03", "nameFa": "تعمیر پکیج و شوفاژ", "kind": "REPAIR", "unit": "دستگاه", "price": null, "priceNote": "پس از عیب‌یابی اعلام می‌شود", "needsModel": true, "askModel": "مدل دقیق دستگاه" },
+        { "key": "sg-015-04", "nameFa": "فروش پکیج و رادیاتور", "kind": "GOODS", "unit": "دستگاه", "price": null, "priceNote": "هم‌تراز مراجع معتبر — پس از تأیید قیمت", "needsModel": true, "askModel": "مدل دقیق دستگاه" }
+      ]
+    },
+    {
+      "key": "sg-016", "nameFa": "آیفون تصویری (دربین)", "nameEn": "Video Door Phone",
+      "groupKey": "home", "icon": "intercom", "scope": "BOTH",
+      "descFa": "فروش، نصب، تعمیر و ارتقای سیستم‌های آیفون تصویری",
+      "subs": [
+        { "key": "sg-016-01", "nameFa": "فروش آیفون تصویری", "kind": "GOODS", "unit": "دستگاه", "price": null, "priceNote": "هم‌تراز مراجع معتبر — پس از تأیید قیمت", "needsModel": true, "askModel": "مدل دقیق دستگاه" },
+        { "key": "sg-016-02", "nameFa": "نصب و راه‌اندازی", "kind": "INSTALL", "unit": "دستگاه", "price": 1400000, "priceNote": "شامل سیم‌کشی استاندارد و تست" },
+        { "key": "sg-016-03", "nameFa": "تعمیر و ارتقا به سیستم IP", "kind": "REPAIR", "unit": "دستگاه", "price": null, "priceNote": "پس از بررسی ساختمان و تجهیزات موجود" }
+      ]
+    },
+    {
+      "key": "sg-017", "nameFa": "آنتن و ماهواره", "nameEn": "Antenna & Satellite",
+      "groupKey": "home", "icon": "antenna", "scope": "BOTH",
+      "descFa": "نصب آنتن مرکزی، ماهواره، تعمیر و فروش تجهیزات",
+      "subs": [
+        { "key": "sg-017-01", "nameFa": "نصب و تنظیم آنتن مرکزی", "kind": "INSTALL", "unit": "ساختمان", "price": null, "priceNote": "بر اساس تعداد واحدها و ارتفاع" },
+        { "key": "sg-017-02", "nameFa": "نصب و تنظیم ماهواره", "kind": "INSTALL", "unit": "دستگاه", "price": 1300000, "priceNote": "شامل تنظیم دقیق و پوشش همهٔ رسیورها" },
+        { "key": "sg-017-03", "nameFa": "تعمیر و عیب‌یابی گیرنده", "kind": "REPAIR", "unit": "دستگاه", "price": 700000, "priceNote": "شامل تست سیگنال و مسیر کابل" },
+        { "key": "sg-017-04", "nameFa": "فروش تجهیزات آنتن/ماهواره", "kind": "GOODS", "unit": "دستگاه", "price": null, "priceNote": "هم‌تراز مراجع معتبر — پس از تأیید قیمت", "needsModel": true, "askModel": "مدل دقیق تجهیزات" }
+      ]
+    },
+    {
+      "key": "sg-018", "nameFa": "طراحی، تبلیغات و چاپ", "nameEn": "Design, Advertising & Print",
+      "groupKey": "biz", "icon": "marketing", "scope": "BOTH",
+      "descFa": "لوگو، ست اداری، تراکت، بنر، تابلو، عکاسی صنعتی و سفارش چاپ",
+      "subs": [
+        { "key": "sg-018-01", "nameFa": "طراحی لوگو و هویت بصری", "kind": "PROJECT", "unit": "پروژه", "price": null, "priceNote": "شامل بریف، سه پیشنهاد و فایل‌های نهایی" },
+        { "key": "sg-018-02", "nameFa": "ست اداری و کارت ویزیت", "kind": "SERVICE", "unit": "طرح", "price": 900000, "priceNote": "شامل سربرگ، کارت و فاکتور طراحی‌شده" },
+        { "key": "sg-018-03", "nameFa": "تراکت، پوستر و بنر", "kind": "SERVICE", "unit": "طرح", "price": 700000, "priceNote": "هر طرح — چاپ جداگانه محاسبه می‌شود" },
+        { "key": "sg-018-04", "nameFa": "تابلو و چاپ دیجیتال", "kind": "SERVICE", "unit": "متر", "price": null, "priceNote": "بر اساس متراژ و جنس اجرا" },
+        { "key": "sg-018-05", "nameFa": "عکاسی صنعتی و رپورتاژ", "kind": "SERVICE", "unit": "ساعت", "price": null, "priceNote": "بر اساس مکان، تعداد تصاویر و تدوین" },
+        { "key": "sg-018-06", "nameFa": "سفارش چاپ انبوه", "kind": "GOODS", "unit": "عدد", "price": null, "priceNote": "قیمت به تعداد و جنس چاپ" }
+      ]
+    },
+    {
+      "key": "sg-019", "nameFa": "آهنگسازی و استودیو", "nameEn": "Music Production & Studio",
+      "groupKey": "project", "icon": "music", "scope": "BOTH",
+      "descFa": "آهنگسازی سفارشی، میکس و مستر، هماهنگی استودیو ضبط، جینگل و پادکست",
+      "subs": [
+        { "key": "sg-019-01", "nameFa": "آهنگسازی سفارشی", "kind": "PROJECT", "unit": "قطعه", "price": null, "priceNote": "بر اساس سبک، طول و ترکیب‌بندی" },
+        { "key": "sg-019-02", "nameFa": "میکس و مستر", "kind": "SERVICE", "unit": "قطعه", "price": null, "priceNote": "بر اساس تعداد ترک‌ها و بازبینی‌ها" },
+        { "key": "sg-019-03", "nameFa": "هماهنگی استودیو جهت ضبط", "kind": "COORDINATION", "unit": "ساعت", "price": null, "priceNote": "هماهنگی با استودیوهای معتبر — پس از تأیید زمان و تجهیزات" },
+        { "key": "sg-019-04", "nameFa": "جینگل تبلیغاتی و موسیقی برند", "kind": "PROJECT", "unit": "قطعه", "price": null, "priceNote": "شامل دو بازبینی و نسخه‌های کوتاه" },
+        { "key": "sg-019-05", "nameFa": "ضبط پادکست و دوبله", "kind": "SERVICE", "unit": "ساعت", "price": null, "priceNote": "شامل تدوین پایه و انتشار" }
+      ]
+    },
+    {
+      "key": "sg-020", "nameFa": "هماهنگی تتو آرتیست", "nameEn": "Tattoo Artist Coordination",
+      "groupKey": "global", "icon": "tattoo", "scope": "BOTH",
+      "descFa": "هماهنگی نوبت، طراحی طرح اختصاصی و مشاورهٔ سبک و مراقبت",
+      "subs": [
+        { "key": "sg-020-01", "nameFa": "هماهنگی نوبت با تتو آرتیست", "kind": "COORDINATION", "unit": "نوبت", "price": null, "priceNote": "بر اساس سبک، ابعاد و تقویم آرتیست" },
+        { "key": "sg-020-02", "nameFa": "طراحی طرح اختصاصی", "kind": "PROJECT", "unit": "طرح", "price": null, "priceNote": "شامل دو بازبینی و فایل نهایی" },
+        { "key": "sg-020-03", "nameFa": "مشاورهٔ سبک، ابعاد و مراقبت", "kind": "SERVICE", "unit": "جلسه", "price": 0, "priceNote": "مشاورهٔ اولیه رایگان" }
+      ]
+    },
+    {
+      "key": "sg-021", "nameFa": "جذب نیرو و منابع انسانی", "nameEn": "Recruitment & HR",
+      "groupKey": "biz", "icon": "users", "scope": "BOTH",
+      "descFa": "سفارش جذب نیرو در هر حوزه، غربالگری، مصاحبه و قرارداد",
+      "subs": [
+        { "key": "sg-021-01", "nameFa": "سفارش جذب نیرو در حوزهٔ دلخواه", "kind": "COORDINATION", "unit": "نفر", "price": null, "priceNote": "از آگهی تا غربالگری و معرفی نامزد نهایی" },
+        { "key": "sg-021-02", "nameFa": "غربالگری و مصاحبهٔ اولیه", "kind": "SERVICE", "unit": "نفر", "price": null, "priceNote": "بر اساس تعداد نامزدها و سطوح مصاحبه" },
+        { "key": "sg-021-03", "nameFa": "تنظیم قرارداد و توافق‌نامهٔ استخدام", "kind": "SERVICE", "unit": "نفر", "price": null, "priceNote": "با وکیل حقوقی — شامل بازبینی" },
+        { "key": "sg-021-04", "nameFa": "آگهی استخدام و انتشار", "kind": "SERVICE", "unit": "آگهی", "price": null, "priceNote": "بر اساس بستر انتشار و مدت نمایش" }
+      ]
+    },
+    {
+      "key": "sg-022", "nameFa": "خودرو — خدمات و سرویس", "nameEn": "Car Services",
+      "groupKey": "auto", "icon": "car", "scope": "BOTH",
+      "descFa": "سرویس دوره‌ای، مکانیکی، برق و دیاگ، صافکاری، کارشناسی خودرو",
+      "subs": [
+        { "key": "sg-022-01", "nameFa": "سرویس دوره‌ای خودرو", "kind": "SERVICE", "unit": "دستگاه", "price": null, "priceNote": "بر اساس مدل خودرو و لیست کارها", "needsModel": true, "askModel": "مدل دقیق خودرو و سال ساخت" },
+        { "key": "sg-022-02", "nameFa": "تعمیر مکانیکی", "kind": "REPAIR", "unit": "دستگاه", "price": null, "priceNote": "پس از بازدید و اعلام لیست قطعات", "needsModel": true, "askModel": "مدل دقیق خودرو و شرح ایراد" },
+        { "key": "sg-022-03", "nameFa": "برق خودرو و دیاگ تخصصی", "kind": "REPAIR", "unit": "دستگاه", "price": null, "priceNote": "شامل گزارش کامل دیاگ", "needsModel": true, "askModel": "مدل دقیق خودرو" },
+        { "key": "sg-022-04", "nameFa": "صافکاری و نقاشی", "kind": "REPAIR", "unit": "قطعه", "price": null, "priceNote": "بر اساس قطعه و رنگ خودرو" },
+        { "key": "sg-022-05", "nameFa": "عیب‌یابی تلفنی و مشاوره", "kind": "SERVICE", "unit": "مورد", "price": 0, "priceNote": "مشاورهٔ اولیهٔ رایگان" },
+        { "key": "sg-022-06", "nameFa": "کارشناسی خرید خودرو (بازرسی کامل)", "kind": "SERVICE", "unit": "دستگاه", "price": null, "priceNote": "بازرسی بدنه، موتور، برق و گزارش مکتوب" }
+      ]
+    },
+    {
+      "key": "sg-023", "nameFa": "قطعات خودرو", "nameEn": "Auto Parts",
+      "groupKey": "auto", "icon": "carparts", "scope": "BOTH",
+      "descFa": "فروش و سفارش قطعات اصلی و متفرقه — ثبت مدل دقیق خودرو الزامی است",
+      "subs": [
+        { "key": "sg-023-01", "nameFa": "فروش قطعهٔ اصلی و متفرقه", "kind": "GOODS", "unit": "عدد", "price": null, "priceNote": "هم‌تراز مراجع معتبر — پس از تأیید قیمت", "needsModel": true, "askModel": "مدل دقیق خودرو، سال ساخت و کد قطعه" },
+        { "key": "sg-023-02", "nameFa": "سفارش قطعهٔ خاص از بازار/واردات", "kind": "GOODS", "unit": "عدد", "price": null, "priceNote": "زمان تأمین پس از استعلام اعلام می‌شود", "needsModel": true, "askModel": "مدل دقیق خودرو، سال ساخت و کد قطعه" },
+        { "key": "sg-023-03", "nameFa": "تعویض و نصب قطعه", "kind": "INSTALL", "unit": "عدد", "price": null, "priceNote": "بر اساس نوع قطعه و مدل خودرو", "needsModel": true, "askModel": "مدل دقیق خودرو" }
+      ]
+    },
+    {
+      "key": "sg-024", "nameFa": "میز کالا — خرید کالا", "nameEn": "Goods Desk",
+      "groupKey": "goods", "icon": "goods", "scope": "BOTH",
+      "descFa": "ثبت سفارش خرید هر کالا با مدل دقیق — هم‌تراز مراجع معتبر قیمت‌گذاری می‌شود",
+      "subs": [
+        { "key": "sg-024-01", "nameFa": "ثبت سفارش خرید هر کالا با مشخصات", "kind": "GOODS", "unit": "عدد", "price": null, "priceNote": "هم‌تراز مراجع معتبر؛ ارجاع به میز کالای اصلی سایت", "needsModel": true, "askModel": "مدل دقیق کالا" },
+        { "key": "sg-024-02", "nameFa": "استعلام قیمت کالا", "kind": "SERVICE", "unit": "مورد", "price": 0, "priceNote": "استعلام رایگان از مراجع معتبر" },
+        { "key": "sg-024-03", "nameFa": "ارسال و بسته‌بندی", "kind": "SERVICE", "unit": "مورد", "price": null, "priceNote": "طبق تعرفهٔ پیک کالای سبک/سنگین" }
+      ]
+    },
+    {
+      "key": "sg-025", "nameFa": "خدمات جهانی و هماهنگی‌ها", "nameEn": "Global Services & Coordination",
+      "groupKey": "global", "icon": "world", "scope": "BOTH",
+      "descFa": "پشتیبانی هلدینگ جهانی: ترجمهٔ رسمی، واردات/صادرات، مشاورهٔ بین‌المللی و هماهنگی خدمات در کشورهای هدف",
+      "subs": [
+        { "key": "sg-025-01", "nameFa": "ترجمهٔ رسمی و تطبیق اسناد", "kind": "SERVICE", "unit": "صفحه", "price": null, "priceNote": "بر اساس زبان و نوع سند" },
+        { "key": "sg-025-02", "nameFa": "هماهنگی واردات و صادرات", "kind": "COORDINATION", "unit": "پروژه", "price": null, "priceNote": "از استعلام تا ترخیص — پس از بررسی محموله" },
+        { "key": "sg-025-03", "nameFa": "مشاورهٔ بین‌المللی کسب‌وکار", "kind": "SERVICE", "unit": "ساعت", "price": null, "priceNote": "بر اساس حوزه و سطح جلسه" },
+        { "key": "sg-025-04", "nameFa": "هماهنگی خدمات در کشورهای دیگر", "kind": "COORDINATION", "unit": "مورد", "price": null, "priceNote": "از طریق شبکهٔ شرکای الو شتاب در کشورهای هدف" }
+      ]
+    }
+  ]
+}

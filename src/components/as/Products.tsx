@@ -5,6 +5,7 @@ import { Package, Loader2, BadgeCheck, ShoppingCart, Wrench, CalendarDays, Landm
 import { useAs } from './store';
 import { t } from './i18n';
 import { money, moneyLabel, ProductIconView, faDigits } from './util';
+import { ArtTile, ArtWatermark, subjectForProduct } from './artwork'; // پیام ۲۷ (v11): آیکون طراحی‌شده + واترمارک هر کالا
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -33,11 +34,12 @@ interface ProductLite {
   price: number; // پایهٔ فروش = گران‌ترین فروشگاه (پلن v3)
   icon: string;
   warranty: string | null;
-  section: 'GOODS' | 'SOFTWARE';
+  section: 'GOODS' | 'SOFTWARE' | 'OWN';
   category: string;
   brand: string | null;
   model: string | null;
   baseSource: string | null;
+  basePrice?: number; // پیام ۲۲: قیمت خرید انبار (ارزان‌ترین منبع) — برای نمایش حاشیهٔ خرید→فروش
   sourceUrl?: string | null;
   refPrice?: number | null;
   priceDate: string | null;
@@ -169,10 +171,11 @@ function OrderDialog({ p, lang, minInvoice, onClose }: { p: ProductLite; lang: '
   const toFa = (s: string) => s.replace(/[0-9]/g, (c) => '۰۱۲۳۴۵۶۷۸۹'[Number(c)]);
 
   return (
-    <DialogContent className="max-w-lg max-h-[88vh] overflow-y-auto as-scroll">
-      <DialogHeader>
+    <DialogContent className="relative max-w-lg max-h-[88vh] overflow-y-auto as-scroll">
+      <ArtWatermark subject={subjectForProduct(p.category, p.key)} className="rounded-lg" />
+      <DialogHeader className="relative">
         <DialogTitle className="flex items-center gap-2">
-          <ShoppingCart className="h-5 w-5 text-primary" />
+          <ArtTile subject={subjectForProduct(p.category, p.key)} className="h-9 w-9" />
           {t('productOrder', lang)} — {fa ? p.nameFa : p.nameEn}
         </DialogTitle>
         <DialogDescription className="text-start leading-6 pt-1">{fa ? p.descFa : p.descEn}</DialogDescription>
@@ -221,7 +224,7 @@ function OrderDialog({ p, lang, minInvoice, onClose }: { p: ProductLite; lang: '
                   <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => copyText(done.pol!)} aria-label="copy card"><Copy className="h-3.5 w-3.5" /></Button>
                 </div>
               )}
-              <p className="mt-1.5 text-[11px] text-muted-foreground">{fa ? 'شبای حساب دریافت — بانک مهر ایران، به نام ألو شتاب — پس از واریز، کد سفارش را در پیگیری ثبت کنید؛ رسید به پنل ادمین ارسال و به پروندهٔ مشتری الصاق می‌شود.' : 'Receiving Sheba — Bank Mehr Iran — after transfer, enter the order code in tracking; receipt goes to the admin panel and customer file.'}</p>
+              <p className="mt-1.5 text-[11px] text-muted-foreground">{fa ? 'شبای حساب دریافت — بانک مهر ایران، به نام الوشتاب — پس از واریز، کد سفارش را در پیگیری ثبت کنید؛ رسید به پنل ادمین ارسال و به پروندهٔ مشتری الصاق می‌شود.' : 'Receiving Sheba — Bank Mehr Iran — after transfer, enter the order code in tracking; receipt goes to the admin panel and customer file.'}</p>
             </div>
           )}
         </div>
@@ -353,9 +356,7 @@ function ProductCard({ p, lang, onOrder }: { p: ProductLite; lang: 'fa' | 'en'; 
     <Card className="group transition-all hover:shadow-md hover:-translate-y-0.5">
       <CardContent className="flex h-full flex-col gap-3 p-4">
         <div className="flex items-start gap-3">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <ProductIconView k={p.icon} className="h-6 w-6" />
-          </span>
+          <ArtTile subject={subjectForProduct(p.category, p.key)} className="h-12 w-12" />
           <div className="min-w-0 flex-1">
             <h3 className="font-bold leading-6">{fa ? p.nameFa : p.nameEn}</h3>
             <div className="mt-1 flex flex-wrap gap-1">
@@ -414,13 +415,26 @@ function ProductCard({ p, lang, onOrder }: { p: ProductLite; lang: 'fa' | 'en'; 
         <Separator />
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-base font-extrabold text-primary ltr-num" dir="ltr">{money(p.price, lang)}</p>
+            <p className="text-base font-extrabold text-primary ltr-num" dir="ltr">{p.price === 0 ? (fa ? 'رایگان' : 'Free') : money(p.price, lang)}</p>
             <p className="text-[10px] text-muted-foreground">
               {isGoods
                 ? (fa ? `پایهٔ فروش · کارشناس +${faDigits(String(Math.round(p.expertSharePct * 100)))}٪ و پلتفرم +${faDigits(String(Math.round(p.platformMarginPct * 100)))}٪ و پیک در پرداخت` : `Sell base · expert +${Math.round(p.expertSharePct * 100)}% & platform +${Math.round(p.platformMarginPct * 100)}% & courier at checkout`)
                 : moneyLabel(lang)}
             </p>
+            {/* پیام ۲۲: اختلاف قیمت خرید انبار و فروش مرجع — شفاف در کارت کالا */}
+            {isGoods && !!p.basePrice && p.price > p.basePrice && (
+              <p className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                {fa
+                  ? `حاشیهٔ خرید→فروش: ${money(p.price - p.basePrice, lang)} (+${faDigits(String(Math.round(((p.price - p.basePrice) / p.basePrice) * 100)))}٪)`
+                  : `Buy→sell margin: ${money(p.price - p.basePrice, lang)} (+${Math.round(((p.price - p.basePrice) / p.basePrice) * 100)}%)`}
+              </p>
+            )}
           </div>
+          {p.section === 'OWN' && p.sourceUrl && (
+            <a href={p.sourceUrl} target="_blank" rel="noreferrer" download>
+              <Button size="sm" variant="outline" className="gap-1.5">{t('ownDownload', lang)}</Button>
+            </a>
+          )}
           <Button size="sm" className="gap-1.5" onClick={() => onOrder(p)}>
             <ShoppingCart className="h-4 w-4" />
             {t('productOrder', lang)}
@@ -431,7 +445,7 @@ function ProductCard({ p, lang, onOrder }: { p: ProductLite; lang: 'fa' | 'en'; 
   );
 }
 
-export default function Products() {
+export default function Products({ own: ownView = false }: { own?: boolean } = {}) { // پیام ۲۳: own → فقط میز محصولات
   const { lang } = useAs();
   const [products, setProducts] = useState<ProductLite[] | null>(null);
   const [selected, setSelected] = useState<ProductLite | null>(null);
@@ -452,7 +466,7 @@ export default function Products() {
   }, []);
 
   const goods = useMemo(() => (products ?? []).filter((p) => p.section === 'GOODS'), [products]);
-  const software = useMemo(() => (products ?? []).filter((p) => p.section === 'SOFTWARE'), [products]);
+  const own = useMemo(() => (products ?? []).filter((p) => p.section === 'OWN'), [products]); // پیام ۲۳: تولیدات خودمان
 
   return (
     <div className="mx-auto max-w-6xl px-3 sm:px-4 pb-10">
@@ -477,15 +491,17 @@ export default function Products() {
           {t('loading', lang)}
         </div>
       ) : (
-        <Tabs defaultValue="goods" className="mt-6">
+        <Tabs defaultValue={ownView ? 'own' : 'goods'} className="mt-6">
           <TabsList className="w-full sm:w-auto">
-            <TabsTrigger value="goods" className="gap-1.5">
-              <Package className="h-4 w-4" />
-              {t('tabGoods', lang)} <Badge variant="secondary" className="text-[10px]">{faDigits(goods.length)}</Badge>
-            </TabsTrigger>
-            <TabsTrigger value="software" className="gap-1.5">
+            {!ownView && (
+              <TabsTrigger value="goods" className="gap-1.5">
+                <Package className="h-4 w-4" />
+                {t('tabGoods', lang)} <Badge variant="secondary" className="text-[10px]">{faDigits(goods.length)}</Badge>
+              </TabsTrigger>
+            )}
+            <TabsTrigger value="own" className="gap-1.5">
               <Cpu className="h-4 w-4" />
-              {t('tabSoftware', lang)} <Badge variant="secondary" className="text-[10px]">{faDigits(software.length)}</Badge>
+              {t('tabOwn', lang)} <Badge variant="secondary" className="text-[10px]">{faDigits(own.length)}</Badge>
             </TabsTrigger>
           </TabsList>
 
@@ -506,8 +522,8 @@ export default function Products() {
             )}
           </TabsContent>
 
-          <TabsContent value="software" className="mt-4">
-            {software.length === 0 ? (
+          <TabsContent value="own" className="mt-4">
+            {own.length === 0 ? (
               <div className="rounded-3xl border border-dashed border-primary/40 bg-primary/[0.04] p-10 text-center">
                 <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                   <Cpu className="h-7 w-7" />
@@ -516,7 +532,7 @@ export default function Products() {
               </div>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {software.map((p) => (
+                {own.map((p) => (
                   <ProductCard key={p.key} p={p} lang={lang} onOrder={setSelected} />
                 ))}
               </div>

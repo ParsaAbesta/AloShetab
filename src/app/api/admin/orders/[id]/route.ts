@@ -220,6 +220,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     return NextResponse.json({ error: result.reason, message: fa[result.reason] ?? result.reason }, { status: 400 });
   }
   // محرمانگی: فقط نتیجهٔ موفقیت برگردانده می‌شود؛
-  // مبالغ سهم‌ها (۴/۷ مجری، ۱/۷ معرف، ۲/۷ ألو شتاب) هرگز به رابط کاربری ارسال نمی‌شود
+  // مبالغ سهم‌ها (۴/۷ مجری، ۱/۷ معرف، ۲/۷ الوشتاب) هرگز به رابط کاربری ارسال نمی‌شود
   return NextResponse.json({ ok: true });
 }

@@ -38,7 +38,10 @@ async function httpGet(url: string, timeoutMs = 12000, extraHeaders: Record<stri
 export const TGJU_SLUGS: Record<string, string> = {
   price_dollar_rl: 'دلار آمریکا',
   price_eur: 'یورو',
+  price_aed: 'درهم امارات',
   sekee: 'سکه امامی',
+  nim: 'نیم‌سکه',
+  rob: 'ربع‌سکه',
   gerami: 'سکه گرمی',
   geram18: 'طلای ۱۸ عیار',
 };

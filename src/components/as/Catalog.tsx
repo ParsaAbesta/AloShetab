@@ -7,6 +7,7 @@ import { BadgeCheck, CircleDollarSign, HandHeart, Share2, Minus, Plus, BookOpen,
 import { useAs } from './store';
 import { t, type Lang } from './i18n';
 import { money, faDigits, curLabel, ServiceIconView, svcDesc, svcName, type ServiceLite, type ServiceDetailLite } from './util';
+import { ArtTile, ArtWatermark, subjectForService } from './artwork'; // پیام ۲۷ (v11): آیکون طراحی‌شدهٔ هر خدمت
 import { GetAppSection } from './GetApp';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -153,10 +154,11 @@ function ServiceCard({ s, lang }: { s: ServiceLite; lang: Lang }) {
                     <BookOpen className="h-3.5 w-3.5" />
                   </button>
                 </DialogTrigger>
-                <DialogContent className="max-w-md">
-                  <DialogHeader>
+                <DialogContent className="relative max-w-md overflow-hidden">
+                  <ArtWatermark subject={subjectForService(s.category ?? '', s.subcategory)} className="rounded-lg" />
+                  <DialogHeader className="relative">
                     <DialogTitle className="flex items-center gap-2">
-                      <ServiceIconView k={s.key} className="h-5 w-5 text-primary" />
+                      <ArtTile subject={subjectForService(s.category ?? '', s.subcategory)} className="h-8 w-8" />
                       {svcName(s, lang)} — {t('helpTitle', lang)}
                     </DialogTitle>
                     <DialogDescription className="text-start leading-7 pt-2">{svcDesc(s, lang)}</DialogDescription>
@@ -306,6 +308,7 @@ export default function Catalog() {
   const { lang, edition, setEdition, cart, setView } = useAs();
   const [services, setServices] = useState<ServiceLite[] | null>(null);
   const [cat, setCat] = useState<string | null>(null);
+  const [sub, setSub] = useState<string | null>(null); // پیام ۲۳: زیرشاخه فعال
   const [q, setQ] = useState('');
   const [aiState, setAiState] = useState<'idle' | 'loading' | 'created' | 'exists' | 'forbidden' | 'fail'>('idle');
 
@@ -327,11 +330,20 @@ export default function Catalog() {
     return seen;
   }, [services]);
 
+  // پیام ۲۳: زیرشاخه‌های دستهٔ فعال (الگوی آچاره/خدمت‌ازما)
+  const subCats = useMemo(() => {
+    if (!services || !cat) return [];
+    const seen: string[] = [];
+    for (const s of services) if (s.category === cat && s.subcategory && !seen.includes(s.subcategory)) seen.push(s.subcategory);
+    return seen;
+  }, [services, cat]);
+
   const filtered = useMemo(() => {
     if (!services) return [];
     const needle = q.trim().toLowerCase();
     return services.filter((s) =>
       (!cat || s.category === cat) &&
+      (!sub || s.subcategory === sub) &&
       (!needle || s.nameFa.includes(needle) || s.nameEn.toLowerCase().includes(needle) || (s.category ?? '').includes(needle))
     );
   }, [services, cat, q]);
@@ -394,7 +406,7 @@ export default function Catalog() {
         </div>
       </section>
 
-      {/* چرا ألو شتاب */}
+      {/* چرا الوشتاب */}
       <section className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {TRUST.map((tr, i) => (
           <motion.div key={tr.titleKey} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}>
@@ -423,26 +435,6 @@ export default function Catalog() {
           )}
         </div>
 
-        {/* سوییچ نسخهٔ کاتالوگ: ایران v1 / جهانی v2.0 */}
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <div className="flex overflow-hidden rounded-xl border">
-            <button
-              onClick={() => setEdition('IRAN')}
-              className={`px-4 py-2 text-xs font-bold transition-colors ${edition === 'IRAN' ? 'bg-primary text-primary-foreground' : 'bg-background hover:bg-secondary'}`}
-            >
-              {t('editionIRAN', lang)}
-            </button>
-            <button
-              onClick={() => setEdition('WORLD')}
-              className={`px-4 py-2 text-xs font-bold transition-colors ${edition === 'WORLD' ? 'bg-primary text-primary-foreground' : 'bg-background hover:bg-secondary'}`}
-            >
-              {t('editionWORLD', lang)}
-            </button>
-          </div>
-          {edition === 'WORLD' && (
-            <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">{t('editionHint', lang)}</span>
-          )}
-        </div>
 
         {!services ? (
           <div className="mt-8 flex items-center justify-center gap-2 text-muted-foreground">
@@ -473,7 +465,7 @@ export default function Catalog() {
                 {categories.map((c) => (
                   <button
                     key={c}
-                    onClick={() => setCat(cat === c ? null : c)}
+                    onClick={() => { setCat(cat === c ? null : c); setSub(null); }}
                     className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${cat === c ? 'bg-primary text-primary-foreground border-primary' : 'bg-background hover:bg-secondary'}`}
                   >
                     {c} ({faDigits(services.filter((s) => s.category === c).length)})
@@ -481,6 +473,18 @@ export default function Catalog() {
                 ))}
               </div>
             </div>
+            {cat && subCats.length > 0 && (
+              <div className="mt-1.5 -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+                <button onClick={() => setSub(null)} className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-bold transition-colors ${sub === null ? 'bg-primary text-primary-foreground border-primary' : 'bg-background hover:bg-secondary'}`}>
+                  {t('subcatAll', lang)}
+                </button>
+                {subCats.map((sc) => (
+                  <button key={sc} onClick={() => setSub(sub === sc ? null : sc)} className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-bold transition-colors ${sub === sc ? 'bg-primary text-primary-foreground border-primary' : 'bg-background hover:bg-secondary'}`}>
+                    {sc} ({faDigits(services.filter((s) => s.category === cat && s.subcategory === sc).length)})
+                  </button>
+                ))}
+              </div>
+            )}
             {filtered.length === 0 ? (
               <div className="mt-6 rounded-2xl border border-dashed border-primary/40 bg-primary/[0.04] p-6 text-center">
                 <Sparkles className="mx-auto h-7 w-7 text-primary" />

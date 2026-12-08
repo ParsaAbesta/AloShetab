@@ -7,74 +7,55 @@ import { formatJalaliTime } from '@/lib/jalali';
 
 export const dynamic = 'force-dynamic';
 
-/** همکاران: درخواست‌های جذب + امتیازها و سطح‌ها */
-export async function GET() {
+// ─── پیام ۲۷ (بازسازی): مدیریت همکاران — تأیید/رد درخواست جذب + سطح و امتیاز
+
+/** GET /api/admin/workers?status=… */
+export async function GET(req: Request) {
   if (!(await isAdmin())) return unauthorized();
+  const status = new URL(req.url).searchParams.get('status') ?? '';
   const workers = await db.worker.findMany({
-    orderBy: [{ status: 'asc' }, { points: 'desc' }, { createdAt: 'desc' }],
-    include: { orderItems: { select: { id: true, settledAt: true } } },
+    where: status && status !== 'ALL' ? { status } : {},
+    orderBy: { createdAt: 'desc' },
+    take: 150,
   });
-  return NextResponse.json({
-    workers: workers.map((w) => ({
-      id: w.id,
-      fullName: w.fullName,
-      nationalId: w.nationalId,
-      mobile: w.mobile,
-      city: w.city,
-      field: w.field,
-      resume: w.resume,
-      status: w.status,
-      level: w.level,
-      points: w.points,
-      createdAt: w.createdAt,
-      jobsCount: w.orderItems.length,
-      // محرمانگی: هیچ سهم یا مبلغ تسویه‌ای به رابط کاربری ارسال نمی‌شود؛
-      // مبالغ فقط در پایگاه داده و گزارش‌های ایمیل بک‌اند ثبت می‌شوند.
-      settledJobsCount: w.orderItems.filter((i) => i.settledAt).length,
-    })),
-  });
+  return NextResponse.json({ workers });
 }
 
 const patchSchema = z.object({
-  id: z.string().min(1),
-  action: z.enum(['approve', 'reject', 'set-level']),
+  id: z.string().trim().min(5),
+  status: z.enum(['PENDING', 'APPROVED', 'REJECTED']).optional(),
   level: z.enum(['BRONZE', 'SILVER', 'GOLD']).optional(),
+  points: z.number().int().min(0).max(100000).optional(),
 });
 
-/** تأیید/رد درخواست همکاری + تنظیم سطح دستی */
+/** PATCH — تغییر وضعیت/سطح/امتیاز همکار */
 export async function PATCH(req: Request) {
   if (!(await isAdmin())) return unauthorized();
   const parsed = patchSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) {
-    return NextResponse.json({ error: 'INVALID_INPUT', message: 'درخواست نامعتبر است' }, { status: 400 });
-  }
-  const w = await db.worker.findUnique({ where: { id: parsed.data.id } });
-  if (!w) return NextResponse.json({ error: 'NOT_FOUND', message: 'همکار یافت نشد' }, { status: 404 });
+  if (!parsed.success) return NextResponse.json({ error: 'INVALID_INPUT' }, { status: 400 });
+  const { id, status, level, points } = parsed.data;
 
-  if (parsed.data.action === 'approve') {
-    await db.worker.update({ where: { id: w.id }, data: { status: 'APPROVED' } });
-    await queueReport('WORKER', `تأیید همکار جدید — ${w.fullName}`, [
-      `نام: ${w.fullName} | کد ملی: ${w.nationalId} | رشته: ${w.field} | شهر: ${w.city}`,
-      `موبایل: ${w.mobile}`,
-      `این همکار اکنون در تسویهٔ سفارش‌ها قابل انتخاب است.`,
-      `زمان: ${formatJalaliTime(new Date())}`,
-    ].join('\n'));
-    await logActivity('ADMIN', `تأیید همکار ${w.fullName}`);
-    return NextResponse.json({ ok: true, status: 'APPROVED' });
+  const w = await db.worker.findUnique({ where: { id } });
+  if (!w) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
+
+  const data: { status?: string; level?: string; points?: number } = {};
+  if (status) data.status = status;
+  if (level) data.level = level;
+  if (points !== undefined) data.points = points;
+  const updated = await db.worker.update({ where: { id }, data });
+
+  if (status) {
+    await queueReport(
+      'WORKER',
+      status === 'APPROVED' ? `همکاری ${w.fullName} تأیید شد` : status === 'REJECTED' ? `درخواست همکاری ${w.fullName} رد شد` : `وضعیت ${w.fullName} به در انتظار برگشت`,
+      [
+        `نام: ${w.fullName} | کد ملی: ${w.nationalId} | موبایل: ${w.mobile}`,
+        `شهر: ${w.city} | رشته: ${w.field}`,
+        status === 'APPROVED' ? 'پس از تأیید، در تسویهٔ سفارش‌ها به‌عنوان مجری قابل انتخاب است.' : '',
+        `زمان: ${formatJalaliTime(new Date())}`,
+      ].filter(Boolean).join('\n')
+    );
+    await logActivity('ADMIN', `${status === 'APPROVED' ? 'تأیید' : status === 'REJECTED' ? 'رد' : 'بروزرسانی'} همکار ${w.fullName}`);
   }
-  if (parsed.data.action === 'reject') {
-    await db.worker.update({ where: { id: w.id }, data: { status: 'REJECTED' } });
-    await queueReport('WORKER', `رد درخواست همکاری — ${w.fullName}`, [
-      `نام: ${w.fullName} | کد ملی: ${w.nationalId} | موبایل: ${w.mobile}`,
-      `زمان: ${formatJalaliTime(new Date())}`,
-    ].join('\n'));
-    await logActivity('ADMIN', `رد همکار ${w.fullName}`);
-    return NextResponse.json({ ok: true, status: 'REJECTED' });
-  }
-  if (parsed.data.action === 'set-level' && parsed.data.level) {
-    await db.worker.update({ where: { id: w.id }, data: { level: parsed.data.level } });
-    await logActivity('ADMIN', `تنظیم سطح ${w.fullName}`, parsed.data.level);
-    return NextResponse.json({ ok: true, level: parsed.data.level });
-  }
-  return NextResponse.json({ error: 'UNKNOWN_ACTION' }, { status: 400 });
+  return NextResponse.json({ ok: true, worker: { id: updated.id, status: updated.status, level: updated.level, points: updated.points } });
 }

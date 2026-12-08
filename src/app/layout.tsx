@@ -2,11 +2,56 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 
+const BASE = "https://aloshetab.ir";
+const TITLE = "میز خدمات الوشتاب | Alo Shetab Service Desk";
+const DESCRIPTION =
+  "سفارش آنلاین خدمات فنی، خدماتی و تخصصی — از راه دور یا در محل مشتری. دسته‌بندی حرفه‌ای خدمات، قیمت‌گذاری شفاف، پرداخت امن شاپرک/شتاب، پیگیری با کد رهگیری و میز کالا با قیمت روز بازار.";
+
+// پیام ۲۲ (سئو): دادهٔ ساختاریافته برای گوگل — Organization + WebSite + LocalBusiness
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${BASE}/#org`,
+      name: "الوشتاب",
+      alternateName: "Alo Shetab",
+      url: BASE,
+      logo: `${BASE}/icons/icon-512.png`,
+      telephone: "+98-901-470-0109",
+      email: "AloShetabOwner@Gmail.com",
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${BASE}/#site`,
+      url: BASE,
+      name: TITLE,
+      inLanguage: ["fa-IR", "en-US"],
+      publisher: { "@id": `${BASE}/#org` },
+    },
+    {
+      "@type": "LocalBusiness",
+      "@id": `${BASE}/#business`,
+      name: "میز خدمات الوشتاب",
+      image: `${BASE}/icons/icon-512.png`,
+      url: BASE,
+      telephone: "+98-901-470-0109",
+      priceRange: "$$",
+      areaServed: "IR",
+      currenciesAccepted: "IRR",
+      paymentAccepted: "Cash, Shetab/Shaparak",
+    },
+  ],
+};
+
 export const metadata: Metadata = {
-  title: "میز خدمات ألو شتاب | Alo Shetab Service Desk",
-  description:
-    "سفارش آنلاین خدمات فنی، خدماتی و تخصصی — از راه دور یا در محل مشتری. قیمت‌گذاری پویا، پرداخت امن شاپرک/شتاب، پیگیری با کد رهگیری و تسویهٔ خودکار.",
-  keywords: ["ألو شتاب", "میز خدمات", "سفارش آنلاین خدمات", "تعمیرات", "Alo Shetab"],
+  metadataBase: new URL(BASE),
+  title: { default: TITLE, template: "%s | الوشتاب" },
+  description: DESCRIPTION,
+  keywords: [
+    "الوشتاب", "میز خدمات", "میز کالا", "سفارش آنلاین خدمات", "خدمات در محل",
+    "تعمیرات", "نظافت", "اسباب‌کشی", "دوربین مداربسته", "Alo Shetab",
+  ],
   applicationName: "Alo Shetab",
   manifest: "/manifest.webmanifest",
   icons: {
@@ -20,8 +65,34 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "ألو شتاب",
+    title: "الوشتاب",
   },
+  alternates: {
+    canonical: "/",
+    languages: { "fa-IR": "/", "en-US": "/?lang=en&edition=WORLD" },
+  },
+  openGraph: {
+    type: "website",
+    url: BASE,
+    siteName: "الوشتاب",
+    title: TITLE,
+    description: DESCRIPTION,
+    locale: "fa_IR",
+    alternateLocale: ["en_US"],
+    images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: "الوشتاب" }],
+  },
+  twitter: {
+    card: "summary",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: ["/icons/icon-512.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+  },
+  category: "services",
 };
 
 export const viewport: Viewport = {
@@ -41,6 +112,10 @@ export default function RootLayout({
       <body className="antialiased bg-background text-foreground min-h-screen flex flex-col">
         {children}
         <Toaster />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
       </body>
     </html>
   );

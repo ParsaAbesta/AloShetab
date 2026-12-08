@@ -1,5 +1,6 @@
 import AsApp from '@/components/as/App';
 
-export default function Home() {
+// ─── پیام ۲۷ (بازسازی): صفحهٔ روت «/» جاافتاده بود — اپ مشتری الوشتاب (SPA) همین‌جا رندر می‌شود
+export default function HomePage() {
   return <AsApp />;
 }

@@ -86,7 +86,7 @@ export default function Contact() {
             <CardContent className="p-4 space-y-3 text-sm">
               <p className="flex items-center gap-2.5 text-muted-foreground" dir="ltr">
                 <Mail className="h-4 w-4 shrink-0" />
-                <span className="break-all">AloShetabOwner@Gmail.com</span>
+                <span className="break-all">info@aloshetab.ir</span> {/* پیام ۲۷: ایمیل دامنه‌دار رسمی */}
               </p>
               <p className="flex items-center gap-2.5 text-muted-foreground leading-5">
                 <MapPin className="h-4 w-4 shrink-0" />
@@ -97,7 +97,7 @@ export default function Contact() {
           <Card className="bg-secondary/60">
             <CardContent className="p-4 text-xs leading-6 text-muted-foreground">
               {lang === 'fa'
-                ? 'پیام شما در پنل ادمین الو شتاب ثبت و برای دو ایمیل شرکت صف‌بندی می‌شود؛ کارشناسان ما در سریع‌ترین زمان تماس می‌گیرند.'
+                ? 'پیام شما در پنل ادمین الوشتاب ثبت و برای دو ایمیل شرکت صف‌بندی می‌شود؛ کارشناسان ما در سریع‌ترین زمان تماس می‌گیرند.'
                 : 'Your message is registered in the Alo Shetab admin panel and queued to both company emails; our experts will call you shortly.'}
             </CardContent>
           </Card>
