@@ -1,0 +1,44 @@
+
+┌─────────────────────────────┐
+│ OpenNext — Cloudflare build │
+└─────────────────────────────┘
+
+App directory: /home/runner/work/AloShetab/AloShetab
+Next.js version : 16.4.5
+@opennextjs/cloudflare version: 1.20.18
+@opennextjs/aws version: 4.2.0
+WARN workerd compatibility_date: 2025-04-01, consider updating your wrangler config to a more recent date to benefit from the latest features and fixes.
+
+┌─────────────────────────────────┐
+│ OpenNext — Building Next.js app │
+└─────────────────────────────────┘
+
+/bin/sh: 1: bun: not found
+node:internal/errors:983
+  const err = new Error(message);
+              ^
+
+Error: Command failed: bun run build
+    at genericNodeError (node:internal/errors:983:15)
+    at wrappedFn (node:internal/errors:537:14)
+    at checkExecSyncError (node:child_process:916:11)
+    at Object.execSync (node:child_process:988:15)
+    at buildNextjsApp (file:///home/runner/work/AloShetab/AloShetab/node_modules/@opennextjs/aws/dist/build/buildNextApp.js:15:8)
+    at build (file:///home/runner/work/AloShetab/AloShetab/node_modules/@opennextjs/cloudflare/dist/cli/build/build.js:68:9)
+    at async buildCommand (file:///home/runner/work/AloShetab/AloShetab/node_modules/@opennextjs/cloudflare/dist/cli/commands/build.js:40:5) {
+  status: 127,
+  signal: null,
+  output: [ null, null, null ],
+  pid: 2763,
+  stdout: null,
+  stderr: null
+}
+
+Node.js v22.23.5
+=== run_id=48014484567
+v22.23.5
+10.9.9
+4
+               total        used        free      shared  buff/cache   available
+Mem:           15700        1231       11146          47        3705       14468
+/dev/mapper/cow-root  145G   57G   88G  40% /
