@@ -1,6 +1,5 @@
 generator client {
-  provider        = "prisma-client-js"
-  previewFeatures = ["driverAdapters"]
+  provider = "prisma-client-js"
 }
 
 datasource db {
@@ -600,15 +599,16 @@ model PriceChangeRequest {
 }
 
 // ─── سفارش‌گیر (SG) v0.1 — ثبت سفارش خدمات/ریزخدمات + فاکتور مشتری ───
+// پیکربندی کامل در PROMPT-SOFARESHGIR-v0.1.md — کد، حقیقت است.
 model SgService {
   id         String         @id @default(cuid())
-  key        String         @unique
+  key        String         @unique // sg-001 …
   nameFa     String
   nameEn     String         @default("")
-  groupKey   String         @default("tech")
-  icon       String         @default("brand")
+  groupKey   String         @default("tech") // tech | home | biz | project | auto | global | goods
+  icon       String         @default("brand") // کلید تابلوی SVG برند
   descFa     String         @default("")
-  scope      String         @default("BOTH")
+  scope      String         @default("BOTH") // IRAN | WORLD | BOTH — هلدینگ جهانی
   unit       String         @default("خدمت")
   active     Boolean        @default(true)
   sortOrder  Int            @default(0)
@@ -617,15 +617,15 @@ model SgService {
 
 model SgSubService {
   id         String      @id @default(cuid())
-  key        String      @unique
+  key        String      @unique // sg-001-01 …
   serviceId  String
   service    SgService   @relation(fields: [serviceId], references: [id], onDelete: Cascade)
   nameFa     String
-  kind       String      @default("SERVICE")
-  unit       String      @default("عدد")
-  price      Int?
+  kind       String      @default("SERVICE") // SERVICE | GOODS | PROJECT | COORDINATION | INSTALL | REPAIR | SALE
+  unit       String      @default("عدد") // عدد | ساعت | متر | پروژه | دستگاه | ماه
+  price      Int? // قیمت پایهٔ تومان — null یعنی «کارشناسی/توافقی»
   priceNote  String      @default("")
-  needsModel Boolean     @default(false)
+  needsModel Boolean     @default(false) // ثبت مدل دقیق الزامی (بارکدخوان، لیبل‌زن، قطعهٔ خودرو، …)
   askModel   String      @default("")
   active     Boolean     @default(true)
   sortOrder  Int         @default(0)
@@ -633,20 +633,20 @@ model SgSubService {
 
 model SgOrder {
   id           String       @id @default(cuid())
-  code         String       @unique
+  code         String       @unique // SG-XXXXXX
   fullName     String
-  phone        String
+  phone        String // ۰۹… یا خط ثابت
   email        String       @default("")
   city         String       @default("")
   address      String       @default("")
-  source       String       @default("WEB")
+  source       String       @default("WEB") // WEB | APP | PHONE — اپراتور تلفنی هم می‌تواند ثبت کند
   notes        String       @default("")
-  status       String       @default("NEW")
-  quotePending Boolean      @default(false)
+  status       String       @default("NEW") // NEW | CONFIRMED | SCHEDULED | IN_PROGRESS | DONE | CANCELLED
+  quotePending Boolean      @default(false) // قلم کارشناسی دارد — تا قیمت‌گذاری ادمین
   subtotal     Int          @default(0)
   discount     Int          @default(0)
   total        Int          @default(0)
-  invoiceNo    String       @default("")
+  invoiceNo    String       @default("") // شمارهٔ فاکتور صادرهٔ ادمین (SGF-…)
   emailedAt    DateTime?
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
@@ -658,13 +658,13 @@ model SgOrderItem {
   id          String   @id @default(cuid())
   orderId     String
   order       SgOrder  @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  subKey      String
-  titleFa     String
-  serviceName String
-  model       String   @default("")
+  subKey      String // کلید ریزخدمت
+  titleFa     String // عنوان لحظهٔ ثبت (تاریخ‌زدگی قیمت)
+  serviceName String // نام خدمت والد
+  model       String   @default("") // مدل دقیق ثبت‌شده
   unit        String   @default("عدد")
   qty         Int      @default(1)
-  unitPrice   Int      @default(0)
+  unitPrice   Int      @default(0) // ۰ در اقلام کارشناسی تا قیمت‌گذاری ادمین
   lineTotal   Int      @default(0)
   details     String   @default("")
 }
@@ -674,8 +674,8 @@ model SgPayment {
   orderId     String
   order       SgOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   amount      Int
-  method      String    @default("CARD_TRANSFER")
-  status      String    @default("PENDING")
+  method      String    @default("CARD_TRANSFER") // GATEWAY | CARD_TRANSFER | CASH | ONLINE
+  status      String    @default("PENDING") // PENDING | CONFIRMED | FAILED
   ref         String    @default("")
   note        String    @default("")
   createdAt   DateTime  @default(now())
