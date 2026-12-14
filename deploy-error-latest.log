@@ -1,0 +1,89 @@
+=== deploy-debug run_id=49238413592
+Mon Dec 14 07:54:27 UTC 2026
+CLOUDFLARE_API_TOKEN: set
+CLOUDFLARE_ACCOUNT_ID: set
+--- wrangler version ---
+4.171.0
+--- wrangler whoami ---
+
+ ⛅️ wrangler 4.171.0 (update available 4.173.1)
+───────────────────────────────────────────────
+Getting User settings...
+👋 You are logged in with an User API Token. Unable to retrieve email for this user. Are you missing the `User->User Details->Read` permission?
+ℹ️  The API Token is read from the CLOUDFLARE_API_TOKEN environment variable.
+┌──────────────────────────────────┬──────────────────────────────────┐
+│ Account Name                     │ Account ID                       │
+├──────────────────────────────────┼──────────────────────────────────┤
+│ Chiziniowner@gmail.com's Account │ b5a3d317f26a1ee425edfa59584f8d0f │
+└──────────────────────────────────┴──────────────────────────────────┘
+🔓 To see token permissions visit https://dash.cloudflare.com/profile/api-tokens
+--- artifact check ---
+total 44
+drwxr-xr-x 10 runner runner 4096 Dec 14 07:54 .
+drwxr-xr-x 16 runner runner 4096 Dec 14 07:54 ..
+drwxr-xr-x  3 runner runner 4096 Dec 14 07:54 .build
+drwxr-xr-x  4 runner runner 4096 Dec 14 07:53 assets
+drwxr-xr-x  3 runner runner 4096 Dec 14 07:53 cache
+drwxr-xr-x  2 runner runner 4096 Dec 14 07:53 cloudflare
+drwxr-xr-x  3 runner runner 4096 Dec 14 07:54 cloudflare-templates
+drwxr-xr-x  2 runner runner 4096 Dec 14 07:53 dynamodb-provider
+drwxr-xr-x  4 runner runner 4096 Dec 14 07:53 middleware
+drwxr-xr-x  3 runner runner 4096 Dec 14 07:53 server-functions
+-rw-r--r--  1 runner runner 2216 Dec 14 07:54 worker.js
+worker.js: EXISTS
+--- retry deploy ---
+
+ ⛅️ wrangler 4.171.0 (update available 4.173.1)
+───────────────────────────────────────────────
+OpenNext project detected, calling `opennextjs-cloudflare deploy`
+
+┌──────────────────────────────┐
+│ OpenNext — Cloudflare deploy │
+└──────────────────────────────┘
+
+Incremental cache does not need populating
+Tag cache does not need populating
+
+ ⛅️ wrangler 4.171.0 (update available 4.173.1)
+───────────────────────────────────────────────
+🌀 Building list of assets...
+✨ Read 30 files from the assets directory /home/runner/work/AloShetab/AloShetab/.open-next/assets
+🌀 Starting asset upload...
+No updated asset files to upload. Proceeding with deployment...
+Total Upload: 10134.05 KiB / gzip: 2516.64 KiB
+Worker Startup Time: 26 ms
+Your Worker has access to the following bindings:
+Binding            Resource      
+env.ASSETS         Assets        
+
+Uploaded aloshetab-ir (5.90 sec)
+? Would you like to register a workers.dev subdomain now?
+🤖 Using fallback value in non-interactive context: no
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mYou need to register a workers.dev subdomain before publishing to workers.dev[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mYou can either deploy your worker to one or more routes by specifying them in your wrangler.jsonc file, or register a workers.dev subdomain here:[0m
+
+  [4mhttps://dash.cloudflare.com/b5a3d317f26a1ee425edfa59584f8d0f/workers/onboarding[0m
+
+
+🪵  Logs were written to "/home/runner/.config/.wrangler/logs/wrangler-2026-12-14_07-54-36_727.log"
+ERROR Wrangler deploy command failed:
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mYou need to register a workers.dev subdomain before publishing to workers.dev[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mYou can either deploy your worker to one or more routes by specifying them in your wrangler.jsonc file, or register a workers.dev subdomain here:[0m
+
+  [4mhttps://dash.cloudflare.com/b5a3d317f26a1ee425edfa59584f8d0f/workers/onboarding[0m
+
+
+🪵  Logs were written to "/home/runner/.config/.wrangler/logs/wrangler-2026-12-14_07-54-36_727.log"
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1m[0m
+
+
+[32mIf you think this is a bug then please create an issue at https://github.com/cloudflare/workers-sdk/issues/new/choose[0m
+Note that there is a newer version of Wrangler available (4.173.1). Consider checking whether upgrading resolves this error.
+🪵  Logs were written to "/home/runner/.config/.wrangler/logs/wrangler-2026-12-14_07-54-32_825.log"
