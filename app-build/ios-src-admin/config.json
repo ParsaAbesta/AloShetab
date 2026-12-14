@@ -1,0 +1,7 @@
+{
+  "url": "https://www.aloshetab.ir/admin",
+  "name": "چیزی‌نی — پنل مدیریت",
+  "roles": "مالک (OWNER) / ادمین (ADMIN)",
+  "version": "1.0.0",
+  "note": "ChiziNi v1.0 — پس از انتقال DNS دامنه، مقدار url را به https://www.chizini.ir/admin تغییر دهید. فقط https مجاز است."
+}

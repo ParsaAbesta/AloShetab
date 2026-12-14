@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChiziNi Order — آفلاین</title>
+<style>
+  :root { --green:#177A67; --green-dark:#0B3D34; --purple:#7C3AED; --orange:#F97316; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: sans-serif; background:#f6f8f7; color:#15302b; }
+  .bar { height:6px; background: linear-gradient(to left, var(--green), var(--purple) 50%, var(--orange)); }
+  .wrap { max-width: 520px; margin: 40px auto; padding: 0 18px; }
+  .card { background:#fff; border:1px solid #e3e8e6; border-radius:16px; padding:28px 22px; text-align:center; box-shadow:0 4px 18px rgba(11,61,52,.06); }
+  .logo { width:72px; height:72px; border-radius:18px; margin:0 auto 14px; background: linear-gradient(135deg, var(--green), var(--purple) 55%, var(--orange)); color:#fff; font-weight:bold; font-size:1.6rem; line-height:72px; border-top:6px solid var(--orange); }
+  h1 { font-size:1.25rem; margin:6px 0; color:var(--green-dark); }
+  .muted { color:#6b7f7a; font-size:.9rem; line-height:1.9; }
+  button { margin-top:18px; background:var(--green); color:#fff; border:0; border-radius:12px; padding:12px 34px; font-size:1rem; cursor:pointer; }
+  button:active { background:var(--green-dark); }
+  .slogan { margin-top:22px; color:var(--orange); font-weight:700; }
+  .num { direction:ltr; unicode-bidi:embed; }
+</style>
+</head>
+<body>
+  <div class="bar"></div>
+  <div class="wrap">
+    <div class="card">
+      <div class="logo">CO</div>
+      <h1>ChiziNi Order — سفارش‌گیر چیزینی</h1>
+      <p class="muted">
+        اتصال اینترنت برقرار نیست و فاکتورِ سرور چیزینی در دسترس نیست.<br>
+        دیتای دستگاه ذخیره می‌ماند؛ بعد از وصل‌شدن اینترنت، سفارش‌های جدید
+        روی سرور ثبت و فاکتور رسمی صادر می‌شود.
+      </p>
+      <p class="muted">
+        اعلام واریز آفلاین: کد پیگیری رسید + مبلغ + شمارهٔ همراه را به شمارهٔ
+        <b class="num">۰۹۰۱۴۷۰۰۱۰۹</b> پیامک کنید.
+      </p>
+      <button onclick="location.reload()">تلاش دوباره</button>
+      <p class="slogan">هرچی واسه شما مسأله‌ است، واسه ما چیزی‌نی .. .</p>
+    </div>
+  </div>
+</body>
+</html>

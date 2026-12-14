@@ -1,6 +1,11 @@
-/* ─── پیام ۲۷ (بازسازی): globals.css جاافتاده بود — Tailwind v4 + توکن‌های برند الوشتاب
-   برند: سبز #177A67 → #0B3D34 + طلایی #F5B841 | RTL | فونت Vazirmatn با فالبک سیستم
-   نکته CSP: font-src 'self' — فونت از CDN نمی‌آید؛ فالبک Tahoma/Segoe UI است. */
+/* ─── چیزی‌نی v1.0 — سیستم سه‌رنگ رسمی در پوست و استخوان قالب (مهندسی‌شده) ─────────
+   سه‌رنگ رسمی برند:
+   ● سبز   #177A67 → #0B3D34 — هویت اصلی (دکمه‌ها، ناوبری، پیوندها، رینگ فوکوس)
+   ● بنفش  #7C3AED — لایهٔ ویژه (نشان‌ها، هاور، سطح وفاداری «مشتری همکار»)
+   ● نارنجی #F97316 — لایهٔ انرژی (CTA، قیمت، تخفیف، سطح «مشتری»)
+   قاعدهٔ مهندسی: سبز فقط برای تعامل اصلی؛ بنفش فقط برای ویژه‌ها؛ نارنجی فقط برای
+   جذب توجه (قیمت/تخفیف/CTA) — هر رنگ نقش معنایی ثابت دارد تا چشم‌نوازی بدون آشفتگی.
+   RTL | فونت Vazirmatn با فالبک سیستم | CSP: فونت از CDN نمی‌آید. */
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -19,16 +24,20 @@
   --secondary-foreground: 165 30% 20%;
   --muted: 168 20% 92%;
   --muted-foreground: 165 12% 42%;
-  --accent: 40 90% 61%; /* طلایی #F5B841 */
-  --accent-foreground: 165 40% 14%;
+  /* بنفش نرم به‌جای طلایی — هاور و سطح‌های ثانویه حالا بوی برند سه‌رنگ می‌دهند */
+  --accent: 262 83% 95%; /* بنفش خیلی روشن #EFE7FE */
+  --accent-foreground: 262 60% 28%;
   --destructive: 0 72% 46%;
   --destructive-foreground: 0 0% 100%;
   --border: 165 20% 87%;
   --input: 165 20% 84%;
   --ring: 168 68% 28%;
   --radius: 0.75rem;
-  --brand-dark: #0b3d34;
-  --brand-gold: #f5b841;
+  /* ─── توکن‌های سه‌رنگ رسمی چیزی‌نی (پوست و استخوان) ─── */
+  --brand-green: #177a67;
+  --brand-green-deep: #0b3d34;
+  --brand-purple: #7c3aed;
+  --brand-orange: #f97316;
 }
 
 .dark {
@@ -44,16 +53,25 @@
   --secondary-foreground: 165 20% 88%;
   --muted: 168 18% 14%;
   --muted-foreground: 165 12% 62%;
-  --accent: 40 85% 55%;
-  --accent-foreground: 168 40% 8%;
+  --accent: 262 45% 22%; /* بنفش تیره در حالت شب */
+  --accent-foreground: 262 80% 90%;
   --destructive: 0 62% 50%;
   --destructive-foreground: 0 0% 100%;
   --border: 168 15% 20%;
   --input: 168 15% 24%;
   --ring: 168 55% 45%;
+  --brand-green: #2aa68c;
+  --brand-green-deep: #06251f;
+  --brand-purple: #a278ff;
+  --brand-orange: #fb9147;
 }
 
 @theme inline {
+  /* نگاشت سه‌رنگ برند به کلاس‌های Tailwind: bg-brand-purple و از این قبیل */
+  --color-brand-green: var(--brand-green);
+  --color-brand-green-deep: var(--brand-green-deep);
+  --color-brand-purple: var(--brand-purple);
+  --color-brand-orange: var(--brand-orange);
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
   --color-card: hsl(var(--card));
@@ -108,6 +126,45 @@
   direction: ltr;
   unicode-bidi: embed;
   font-variant-numeric: tabular-nums;
+}
+
+/* ─── ابزارهای سه‌رنگ برند چیزی‌نی (v1.0) ──────────────────────────── */
+/* نوار سه‌رنگ برند — خط شناسایی بالای هیرو، هدر و کارت‌های ویژه */
+.brand-tricolor-bar {
+  background-image: linear-gradient(90deg, var(--brand-green) 0%, var(--brand-green) 38%, var(--brand-purple) 38%, var(--brand-purple) 70%, var(--brand-orange) 70%, var(--brand-orange) 100%);
+}
+/* گرادیان مهندسی‌شدهٔ سه‌رنگ — پس‌زمینهٔ هیرو و بنرهای ویژه (چشم‌نواز ولی خوانا) */
+.brand-tricolor-bg {
+  background-image: linear-gradient(125deg, var(--brand-green-deep) 0%, var(--brand-green) 34%, var(--brand-purple) 72%, var(--brand-orange) 108%);
+}
+/* نسخهٔ نرم برای کارت‌ها و کادرهای ویژه */
+.brand-tricolor-soft {
+  background-image: linear-gradient(125deg, hsl(var(--primary) / 0.08) 0%, rgba(124, 58, 237, 0.08) 55%, rgba(249, 115, 22, 0.08) 100%);
+}
+/* متن گرادیانی سه‌رنگ — شعار و عنوان‌های ویژه */
+.brand-tricolor-text {
+  background-image: linear-gradient(90deg, var(--brand-green) 0%, var(--brand-purple) 55%, var(--brand-orange) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* انتخاب متن هم بوی برند می‌دهد */
+::selection {
+  background: rgba(124, 58, 237, 0.25);
+}
+.dark ::selection {
+  background: rgba(162, 120, 255, 0.35);
+}
+/* نشان سطح وفاداری — مهندسی رنگی سطح‌ها: مشتری = نارنجی، مشتری همکار = بنفش */
+.loyalty-badge-customer {
+  background: rgba(249, 115, 22, 0.12);
+  color: var(--brand-orange);
+  border: 1px solid rgba(249, 115, 22, 0.35);
+}
+.loyalty-badge-partner {
+  background: rgba(124, 58, 237, 0.12);
+  color: var(--brand-purple);
+  border: 1px solid rgba(124, 58, 237, 0.35);
 }
 
 /* اسکرول باریک و نرم برای لیست‌ها */

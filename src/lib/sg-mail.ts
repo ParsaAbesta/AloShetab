@@ -58,8 +58,8 @@ export function sgInvoiceHtml(o: SgMailOrder, adminPanelUrl = 'https://www.alosh
   return `<!doctype html><html lang="fa" dir="rtl"><body style="font-family:Tahoma,Arial,sans-serif;background:#f6f6f4;margin:0;padding:24px;color:#1c1c1c">
 <div style="max-width:640px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e5e5e0">
   <div style="background:linear-gradient(135deg,#177A67,#0E5A4B);padding:20px 24px;color:#fff">
-    <div style="font-size:20px;font-weight:bold">الوشتاب — فاکتور سفارش‌گیر</div>
-    <div style="font-size:12px;opacity:.85;margin-top:4px">AloShetab Holding — Order Desk</div>
+    <div style="font-size:20px;font-weight:bold">ChiziNi Order — فاکتور سفارش‌گیر چیزینی</div>
+    <div style="font-size:12px;opacity:.85;margin-top:4px">ChiziNi Holding — ChiziNi Order Desk</div>
   </div>
   <div style="padding:20px 24px">
     <table style="width:100%;font-size:13px;margin-bottom:14px"><tr>

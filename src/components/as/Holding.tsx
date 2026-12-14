@@ -10,12 +10,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { money } from './util';
 import { MIZKALA_PUBLIC_ENABLE } from '@/lib/constants';
+import GetAppButton from './GetApp';
 
 const PILLARS = [
-  { view: 'services' as const, icon: Briefcase, tKey: 'pillar1t' as const, dKey: 'pillar1d' as const, accent: 'from-emerald-600 to-emerald-800' },
-  { view: 'products' as const, icon: ShoppingBag, tKey: 'pillar2t' as const, dKey: 'pillar2d' as const, accent: 'from-teal-600 to-teal-800' },
-  { view: 'invest' as const, icon: TrendingUp, tKey: 'pillar3t' as const, dKey: 'pillar3d' as const, accent: 'from-amber-600 to-amber-800' },
-  { view: 'fund' as const, icon: HeartHandshake, tKey: 'pillar4t' as const, dKey: 'pillar4d' as const, accent: 'from-rose-600 to-rose-800' },
+  // سه‌رنگ مهندسی‌شدهٔ برند: خدمات = سبز (هویت اصلی) | کالا = بنفش (لایهٔ ویژه) | سرمایه‌گذاری = نارنجی (انرژی/رشد) | صندوق حمایت = پیوند بنفش→نارنجی
+  { view: 'services' as const, icon: Briefcase, tKey: 'pillar1t' as const, dKey: 'pillar1d' as const, accent: 'from-brand-green to-brand-green-deep' },
+  { view: 'products' as const, icon: ShoppingBag, tKey: 'pillar2t' as const, dKey: 'pillar2d' as const, accent: 'from-brand-purple to-violet-800' },
+  { view: 'invest' as const, icon: TrendingUp, tKey: 'pillar3t' as const, dKey: 'pillar3d' as const, accent: 'from-brand-orange to-orange-700' },
+  { view: 'fund' as const, icon: HeartHandshake, tKey: 'pillar4t' as const, dKey: 'pillar4d' as const, accent: 'from-brand-purple to-brand-orange' },
 ];
 
 interface SearchHit {
@@ -146,18 +148,33 @@ export default function Holding() {
 
   return (
     <div className="mx-auto max-w-6xl px-3 sm:px-4 pb-10">
-      {/* Hero */}
-      <section className="relative mt-4 overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 px-5 py-10 sm:px-10 sm:py-14 text-primary-foreground shadow-lg">
+      {/* Hero — پوستهٔ سه‌رنگ رسمی چیزی‌نی (سبز → بنفش → نارنجی) + شعار برند */}
+      <section className="relative mt-4 overflow-hidden rounded-3xl brand-tricolor-bg px-5 py-10 sm:px-10 sm:py-14 text-primary-foreground shadow-lg">
+        <div className="absolute inset-x-0 top-0 h-1.5 brand-tricolor-bar" />
         <div className="absolute -top-16 -start-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
-        <div className="absolute -bottom-20 -end-10 h-64 w-64 rounded-full bg-amber-400/20 blur-2xl" />
+        <div className="absolute -bottom-20 -end-10 h-64 w-64 rounded-full bg-[#7C3AED]/30 blur-2xl" />
+        <div className="absolute top-10 -end-16 h-40 w-40 rounded-full bg-[#F97316]/25 blur-2xl" />
         <div className="relative max-w-2xl">
-          <Badge className="bg-white/15 text-primary-foreground backdrop-blur border-0">{fa ? 'هلدینگ الوشتاب' : 'Alo Shetab Holding'}</Badge>
+          <Badge className="bg-white/15 text-primary-foreground backdrop-blur border-0">{fa ? 'هلدینگ چیزی‌نی' : 'ChiziNi Holding'}</Badge>
           <h1 className="mt-3 text-2xl sm:text-4xl font-extrabold leading-snug">{t('holdingHeroTitle', lang)}</h1>
+          <div className="mt-3 flex items-start gap-2.5">
+            <span className="mt-2.5 hidden h-1.5 w-14 shrink-0 rounded-full brand-tricolor-bar sm:inline-block" />
+            <p className="text-sm sm:text-lg font-extrabold text-white">{t('slogan', lang)}</p>
+          </div>
           <p className="mt-3 text-sm sm:text-base leading-7 opacity-90">{t('holdingHeroSub', lang)}</p>
           <div className="mt-5 flex flex-wrap items-center gap-2 text-xs font-semibold">
             <span className="rounded-full bg-white/15 px-3 py-1.5 backdrop-blur flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5" /> {fa ? 'پرداخت امن شاپرک/شتاب' : 'Secure Shaparak/Shetab payment'}
             </span>
+            <span className="rounded-full bg-[#F97316]/25 px-3 py-1.5 backdrop-blur border border-[#F97316]/40 flex items-center gap-1.5">
+              {fa ? 'تخفیف وفاداری تا ۱۰٪ برای مشتریان همکار' : 'Loyalty discount up to 10% for partner customers'}
+            </span>
+          </div>
+          <div className="mt-6">
+            <GetAppButton
+              label={t('installEarn', lang)}
+              className="gap-1.5 rounded-full border-0 bg-[#F97316] px-4 py-2.5 text-sm font-extrabold text-white shadow-md hover:bg-[#EA580C]"
+            />
           </div>
         </div>
       </section>

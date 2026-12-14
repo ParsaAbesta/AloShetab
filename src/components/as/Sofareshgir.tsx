@@ -1,8 +1,11 @@
 'use client';
 
-// ─── سفارش‌گیر (SG) v0.2 — جادوگر ثبت سفارش خدمات و ریزخدمات ─────────────────
+// ─── ChiziNi Order (سفارش‌گیر SG) v0.3 — جادوگر ثبت سفارش خدمات و ریزخدمات ────
+// نام رسمی برنامهٔ سفارش‌گیر: «ChiziNi Order» — همین برنامه بخش ثبت سفارش سایت
+// چیزینی را ارتقاء می‌دهد و اپ مستقل APK/Windows/iOS به مسیر /order اشاره می‌کند.
 // چهار مرحله: انتخاب خدمت → انتخاب ریزخدمات (مدل دقیق/توضیح) → اطلاعات تماس →
-// بازبینی و ثبت. پس از ثبت: کد پیگیری SG-XXXXXX + فاکتور چاپ‌شونده + پیگیری سفارش.
+// بازبینی و ثبت. پس از ثبت: کد پیگیری SG-XXXXXX + فاکتور چاپ‌شونده + پیگیری سفارش
+// + کارت «پرداخت آفلاین» (پیامک کد پیگیری رسید به شمارهٔ اعلام واریز + دو حساب ثبتی).
 // قیمت‌گذاری فقط سمت سرور انجام می‌شود؛ اقلام کارشناسی با برچسب «پس از کارشناسی».
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -10,7 +13,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, Loader2, PackageSea
 import { useAs } from './store';
 import { SgArtTile } from './artwork-sg';
 import { SgInvoiceView, type SgOrderView } from './SgInvoice';
-import { SG_KIND_FA, SG_GROUPS_FA, SG_GROUPS_EN } from '@/lib/sg';
+import { SG_KIND_FA, SG_GROUPS_FA, SG_GROUPS_EN, SG_SMS_ANNOUNCE_NUMBER, SG_BANK_ACCOUNTS } from '@/lib/sg';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -63,9 +66,11 @@ interface SgResult {
 }
 
 const money = (n: number) => n.toLocaleString('fa-IR');
+const faNum = (v: number | string) => String(v).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 
-export default function Sofareshgir({ embedded = false }: { embedded?: boolean }) {
+export default function Sofareshgir({ embedded = false, standalone = false }: { embedded?: boolean; standalone?: boolean }) {
   // embedded: ادغام سفارش‌گیر داخل بخش «ثبت سفارش» (OrderWizard) — بدون حاشیه و عرضِ صفحهٔ مستقل
+  // standalone: حالت اپ مستقل ChiziNi Order (مسیر /order) — بدون منوی سایت، با میز محصولات و اعلام واریز آفلاین
   const { lang, setView } = useAs();
   const en = lang === 'en';
   const L = (faTxt: string, enTxt: string) => (en ? enTxt : faTxt);
@@ -234,7 +239,7 @@ export default function Sofareshgir({ embedded = false }: { embedded?: boolean }
           <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
             <CheckCircle2 className="h-14 w-14 text-emerald-600" />
             <p className="text-lg font-extrabold">{L('سفارش شما ثبت شد', 'Your order has been registered')}</p>
-            <p className="text-sm text-muted-foreground">{L('فاکتور روی سرور الو شتاب ثبت و به ایمیل شرکت و پنل ادمین ارسال شد.', 'The invoice is registered on the AloShetab server and sent to the company email and admin panel.')}</p>
+            <p className="text-sm text-muted-foreground">{L('فاکتور روی سرور چیزینی ثبت و به ایمیل شرکت و پنل‌های مدیر/ادمین ارسال شد.', 'The invoice is registered on the ChiziNi server and sent to the company email and manager/admin panels.')}</p>
             <p className="text-sm">{L('کد پیگیری', 'Tracking code')}: <b className="ltr-num text-lg text-emerald-700" dir="ltr">{result.code}</b></p>
             <p className="text-sm">
               {L('مبلغ نهایی', 'Final amount')}:{' '}
@@ -242,9 +247,25 @@ export default function Sofareshgir({ embedded = false }: { embedded?: boolean }
             </p>
             {result.quotePending ? (
               <p className="max-w-md rounded-xl bg-secondary/50 p-3 text-xs leading-6 text-muted-foreground">
-                {L('سفارش شما شامل اقلام کارشناسی است؛ کارشناس الو شتاب برای قیمت قطعی و هماهنگی با شما تماس می‌گیرد.', 'Your order includes expert-priced items; an AloShetab expert will call you for exact pricing and coordination.')}
+                {L('سفارش شما شامل اقلام کارشناسی است؛ کارشناس چیزینی برای قیمت قطعی و هماهنگی با شما تماس می‌گیرد.', 'Your order includes expert-priced items; a ChiziNi expert will call you for exact pricing and coordination.')}
               </p>
             ) : null}
+            {/* کارت پرداخت آفلاین (ChiziNi Order v0.3): اعلام واریز با پیامک + دو حساب ثبتی */}
+            <div className="w-full rounded-2xl border border-emerald-600/30 bg-emerald-50/50 p-4 text-start dark:bg-emerald-950/20">
+              <p className="text-sm font-extrabold">{L('پرداخت غیرآنلاین (کارت‌به‌کارت)', 'Offline payment (card transfer)')}</p>
+              <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                {L(`کد پیگیری رسید واریزی را به‌همراه مبلغ فاکتور و شمارهٔ همراه سفارش به شمارهٔ ${faNum(SG_SMS_ANNOUNCE_NUMBER)} پیامک کنید — تطبیق خودکار انجام و وضعیت پرداخت فاکتور اعلام می‌شود.`, `Send the deposit tracking code along with the invoice amount and the order phone via SMS to +98 ${SG_SMS_ANNOUNCE_NUMBER} — automatic matching announces the invoice payment status.`)}
+              </p>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {SG_BANK_ACCOUNTS.map((b) => (
+                  <div key={b.card} className="rounded-xl border bg-background/60 p-2.5">
+                    <p className="text-xs font-bold">{b.bank} — {b.purpose}</p>
+                    <p className="ltr-num mt-1 text-sm font-extrabold" dir="ltr">{b.cardGrouped}</p>
+                    <p className="ltr-num text-[10px] text-muted-foreground" dir="ltr">{b.shebaGrouped}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
             <div className="mt-2 flex flex-wrap justify-center gap-2">
               <Button onClick={() => setInvoiceOrder(resultOrder)}>{L('مشاهدهٔ فاکتور', 'View invoice')}</Button>
               <Button variant="outline" onClick={reset}>{L('ثبت سفارش جدید', 'New order')}</Button>
@@ -266,9 +287,12 @@ export default function Sofareshgir({ embedded = false }: { embedded?: boolean }
         <div className="flex items-center gap-3">
           <SgArtTile subject="clipboard" className="h-12 w-12" />
           <div>
-            <h1 className="text-xl font-extrabold">{L('سفارش‌گیر الو شتاب', 'AloShetab Order Desk')}</h1>
+            <h1 className="text-xl font-extrabold">
+              <span dir="ltr" className="bg-gradient-to-l from-emerald-600 via-violet-600 to-orange-500 bg-clip-text text-transparent">ChiziNi Order</span>
+              <span className="ms-2 text-base font-bold">{L('سفارش‌گیر چیزینی', 'سفارش‌گیر چیزینی')}</span>
+            </h1>
             <p className="text-xs text-muted-foreground">
-              {L('ثبت سفارش خدمات، ریزخدمات، کالا و هماهنگی‌ها — فاکتور مشتری روی سرور + ایمیل + پنل ادمین', 'Register services, sub-services, goods and coordination orders — invoice on server + email + admin panel')}
+              {L('ثبت سفارش خدمات، ریزخدمات، کالا و هماهنگی‌ها — فاکتور مشتری روی سرور چیزینی + ایمیل + پنل‌های مدیر/ادمین', 'Register services, sub-services, goods and coordination orders — invoice on the ChiziNi server + email + manager/admin panels')}
             </p>
           </div>
         </div>
@@ -586,13 +610,36 @@ export default function Sofareshgir({ embedded = false }: { embedded?: boolean }
       {trackFound && !invoiceOrder ? <SgInvoiceView order={trackFound} onClose={() => setTrackFound(null)} /> : null}
       {invoiceOrder && !trackFound ? <SgInvoiceView order={invoiceOrder} onClose={() => setInvoiceOrder(null)} /> : null}
 
-      {/* میان‌بر میز کالا */}
-      <p className="mt-6 text-center text-xs text-muted-foreground">
-        {L('برای خرید کالای مشخص از میز کالای اصلی سایت استفاده کنید.', 'For specific goods purchases, use the main goods desk.')}{' '}
-        <button type="button" className="font-bold text-emerald-700 underline underline-offset-4" onClick={() => setView('products')}>
-          {L('رفتن به میز کالا', 'Go to goods desk')}
-        </button>
-      </p>
+      {/* میان‌بر میز کالا — در حالت اپ مستقل، پیوند به سایت چیزینی */}
+      {standalone ? (
+        <p className="mt-6 text-center text-xs text-muted-foreground">
+          {L('میز کالا و میز محصولات در سایت اصلی چیزینی فعال است — برای خرید کالا و دانلود برنامه‌ها به سایت مراجعه کنید.', 'The goods and products desks are available on the main ChiziNi website — visit the site for goods purchases and app downloads.')}
+        </p>
+      ) : (
+        <p className="mt-6 text-center text-xs text-muted-foreground">
+          {L('برای خرید کالای مشخص از میز کالای اصلی سایت استفاده کنید.', 'For specific goods purchases, use the main goods desk.')}{' '}
+          <button type="button" className="font-bold text-emerald-700 underline underline-offset-4" onClick={() => setView('products')}>
+            {L('رفتن به میز کالا', 'Go to goods desk')}
+          </button>
+        </p>
+      )}
+
+      {/* حالت اپ مستقل (ChiziNi Order): میز محصولات + اعلام واریز */}
+      {standalone ? (
+        <div className="mx-auto mt-4 max-w-2xl rounded-2xl border border-dashed p-4">
+          <p className="text-sm font-extrabold">{L('میز محصولات چیزینی — نمونه‌کارها و دانلود برنامه‌ها', 'ChiziNi products desk — portfolio & app downloads')}</p>
+          <div className="mt-2 grid gap-2 text-xs leading-6 text-muted-foreground">
+            <p>• {L('حسابدارت (موتور حسابداری شخصی‌ساز) و برنامهٔ حسابداری سفارشی چیزینی — اشتراک و خدمت نصب از میز محصولات سایت.', 'HesabDarat engine and the custom ChiziNi accounting app — subscription and installation via the site products desk.')}</p>
+            <p>• {L('ألوشتاب (AlūShetab.ir) — پلتفرم سفارش‌گیری خدمات و بسته‌های پستی با متخصصین تأییدشده.', 'AlūShetab (AlūShetab.ir) — services & postal-parcel ordering platform with verified experts.')}</p>
+            <p>• {L('ChiziNi Order — همین برنامهٔ ثبت سفارش؛ نسخهٔ اندروید، ویندوز و iOS دارد.', 'ChiziNi Order — this very order app; Android, Windows and iOS builds are available.')}</p>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {L('اعلام واریز آفلاین: کد پیگیری رسید + مبلغ + شمارهٔ همراه را به شمارهٔ ', 'Offline deposit announce: send the deposit tracking code + amount + phone to ')}
+            <b className="ltr-num" dir="ltr">{faNum(SG_SMS_ANNOUNCE_NUMBER)}</b>
+            {L(' پیامک کنید.', ' via SMS.')}
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 }

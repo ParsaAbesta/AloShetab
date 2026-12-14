@@ -1,0 +1,8 @@
+{
+  "url": "https://www.chizini.ir/order",
+  "name": "چیزینی اوردر",
+  "version": "1.0.0",
+  "edition": "IRAN",
+  "engine": "WebView2 (Edge App Mode)",
+  "note": "ChiziNi Order v1.0 — اپ مستقل ثبت سفارش چیزینی (خارج از سایت). فقط https مجاز است."
+}

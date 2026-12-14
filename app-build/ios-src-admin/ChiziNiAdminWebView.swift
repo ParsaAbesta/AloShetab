@@ -1,0 +1,55 @@
+import SwiftUI
+import WebKit
+
+// ─── نمایشگر WKWebView پنل مدیریت چیزی‌نی ───
+struct ChiziNiAdminWebView: UIViewRepresentable {
+    func makeUIView(context: Context) -> WKWebView {
+        let cfg = WKWebViewConfiguration()
+        cfg.allowsInlineMediaPlayback = true
+
+        let wv = WKWebView(frame: .zero, configuration: cfg)
+        wv.navigationDelegate = context.coordinator
+        wv.uiDelegate = context.coordinator
+        wv.allowsBackForwardNavigationGestures = true
+        wv.isOpaque = false
+        wv.backgroundColor = UIColor(red: 0x2E/255.0, green: 0x10/255.0, blue: 0x65/255.0, alpha: 1) // بنفش عمیق برند
+
+        // آدرس از config.json داخل Bundle — فقط https
+        var url = URL(string: "https://www.aloshetab.ir/admin")!
+        if let cfgUrl = Bundle.main.url(forResource: "config", withExtension: "json"),
+           let data = try? Data(contentsOf: cfgUrl),
+           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let raw = obj["url"] as? String,
+           let parsed = URL(string: raw), parsed.scheme == "https" {
+            url = parsed
+        }
+        wv.load(URLRequest(url: url))
+        return wv
+    }
+
+    func updateUIView(_ uiView: WKWebView, context: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+        // فقط دامنه‌های رسمی + https — بقیه در Safari باز می‌شود
+        func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+            guard let url = navigationAction.request.url else { decisionHandler(.cancel); return }
+            if let host = url.host, host.hasSuffix("aloshetab.ir") || host.hasSuffix("chizini.ir") {
+                decisionHandler(.allow)
+            } else if navigationAction.navigationType == .linkActivated {
+                decisionHandler(.cancel)
+                UIApplication.shared.open(url)
+            } else {
+                decisionHandler(.allow)
+            }
+        }
+
+        // انتخاب فایل (آپلود رسید/مدارک) — پنل استاندارد iOS
+        func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
+                     initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+            completionHandler(nil)
+        }
+    }
+}

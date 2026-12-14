@@ -1,6 +1,6 @@
 name: deploy-cloudflare-ir
 
-# ─── AloShetab v1.1 + SG v0.2 — استقرار روی Cloudflare Workers (مسیر OpenNext + Neon) ───
+# ─── AloShetab v1.2 + SG v0.2 — استقرار روی Cloudflare Workers (مسیر OpenNext + Neon) ───
 # تغییرات v5 نسبت به v4:
 #   • چک زودهنگام وجود Secretهای Cloudflare (خطای واضح در همان ابتدا، نه در انتهای Deploy)
 #   • مرحلهٔ «Capture deploy error log» — اگر Deploy قرمز شد، خروجی wrangler روی شاخهٔ ci-debug-logs پوش می‌شود
@@ -194,7 +194,21 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: node scripts/seed_sg_v0.2.mjs
 
-      - name: Apply v1.1 version
+      # میز خدمات (v1.2): تکمیل کاتالوگ با الگوی آچاره/خدمت‌ازما — ۴۷ خدمت + ۱۴۶ زیرشاخه ۱۴۰۵/۰۹/۱۸
+      # idempotent و غیرمخرب؛ در هر دیپلوی اجرا می‌شود
+      - name: Apply v1.2 services desk (achareh/khedmatazma model)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: node scripts/seed_p25_achaareh_14050918.mjs
+
+      # میز کالا (v1.2): الگوی انبار کامپیوتر افق + قیمت مرجع دیجی‌کالا/ترب/تکنولایف — ۲۰ کالای جدید
+      # idempotent و غیرمخرب؛ VERSION → v1.2
+      - name: Apply v1.2 goods desk (Ofogh warehouse + Digikala prices)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: node scripts/seed_p26_goods_ofogh_14050918.mjs
+
+      - name: Apply v1.2 version
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
@@ -203,10 +217,10 @@ jobs:
           const p = new PrismaClient();
           await p.setting.upsert({
             where: { key: 'VERSION' },
-            update: { value: 'v1.1' },
-            create: { key: 'VERSION', value: 'v1.1' },
+            update: { value: 'v1.2' },
+            create: { key: 'VERSION', value: 'v1.2' },
           });
-          console.log('VERSION = v1.1');
+          console.log('VERSION = v1.2');
           await p.$disconnect();
           EOF_FIX
           node fix_version.mjs

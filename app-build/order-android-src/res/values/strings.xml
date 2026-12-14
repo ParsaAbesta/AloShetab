@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ChiziNi Order — ChiziNi team -->
+<resources>
+    <string name="app_name">ChiziNi Order</string>
+    <string name="menu_set_url">تنظیم آدرس سرور ChiziNi Order</string>
+    <string name="menu_reload">بارگذاری دوباره</string>
+</resources>

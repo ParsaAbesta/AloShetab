@@ -1,9 +1,39 @@
-// ─── سفارش‌گیر (SG) v0.2 — ثابت‌ها، کد پیگیری و کمک‌تابع‌ها ─────────────────
-// پیکربندی کامل در PROMPT-SOFARESHGIR-v0.2.md — کد، حقیقت است.
+// ─── سفارش‌گیر (SG) — ثابت‌ها، کد پیگیری و کمک‌تابع‌ها ─────────────────
+// v0.3 (۱۴۰۵/۹/۲۱): نام رسمی برنامهٔ سفارش‌گیر «ChiziNi Order» شد؛ همین برنامه
+// بخش ثبت سفارش سایت چیزینی را ارتقاء می‌دهد و اپ‌های مستقل APK/Windows/iOS
+// به مسیر /order اشاره می‌کنند. پیکربندی کامل در PROMPT-SOFARESHGIR-v0.2.md — کد، حقیقت است.
 import { formatJalali, formatJalaliTime } from '@/lib/jalali';
 
-export const SG_VERSION = 'v0.2';
+export const SG_VERSION = 'v0.3';
 export const SG_PRICE_DATE = '1405/09/16';
+
+// ─── هویت رسمی برنامهٔ سفارش‌گیر (ChiziNi Order) ───
+export const SG_BRAND_FA = 'ChiziNi Order — سفارش‌گیر چیزینی';
+export const SG_BRAND_EN = 'ChiziNi Order';
+
+// ─── پرداخت آفلاین (قواعد چیزینی): اعلام واریز با پیامک کد پیگیری رسید ───
+// تطبیق خودکار «کد پیگیری + مبلغ فاکتور + شمارهٔ همراه» و اعلام تسویه سفارش.
+export const SG_SMS_ANNOUNCE_NUMBER = '09014700109';
+
+// ─── دو حساب ثبتی چیزینی (شباء با IBAN mod-97 محاسبه و تأیید شده) ───
+export const SG_BANK_ACCOUNTS = [
+  {
+    bank: 'بانک ملی ایران',
+    card: '6037998140974550',
+    cardGrouped: '6037-9981-4097-4550',
+    sheba: 'IR400170000000998140974550',
+    shebaGrouped: 'IR40 0170 0000 0099 8140 9745 50',
+    purpose: 'سود چیزی‌نی',
+  },
+  {
+    bank: 'بانک مهر ایران',
+    card: '6063731121468624',
+    cardGrouped: '6063-7311-2146-8624',
+    sheba: 'IR350600000000731121468624',
+    shebaGrouped: 'IR35 0600 0000 0073 1121 4686 24',
+    purpose: 'مبالغ نیازمند تصمیم و تقسیم',
+  },
+] as const;
 
 /** وضعیت‌های سفارش سفارش‌گیر */
 export const SG_STATUS = {

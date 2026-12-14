@@ -5,6 +5,7 @@ import { getSettings } from '@/lib/settings';
 import { computeOfferPolicy } from '@/lib/policy';
 import { isPriceFresh, freshCutoffJalaliKey, courierFeeFor, roundPrice, PRICE_RULE_V3 } from '@/lib/inventory';
 import { isFirstInvoiceAnyDesk } from '@/lib/referral';
+import { loyaltyFor, pickDiscount, LOYALTY_LABELS } from '@/lib/loyalty';
 import { queueReport, logActivity } from '@/lib/reports';
 import { formatJalaliTime } from '@/lib/jalali';
 import { HEAVY_GOODS_CATEGORIES } from '@/lib/constants';
@@ -82,14 +83,12 @@ export async function POST(req: Request) {
   const markupAmount = expertShareAmount + platformMarginAmount;
   const courierFee = courierFeeFor(product.category, product.section, courierSmall, courierHeavy);
   const servicesTotal = (d.serviceItems ?? []).reduce((sum, i) => sum + i.price * i.qty, 0);
-  const beforeMin = goodsTotal + markupAmount + courierFee + servicesTotal;
-  const minInvoiceAdj = Math.max(0, minInvoice - beforeMin);
-  const total = beforeMin + minInvoiceAdj;
 
-  // خرید از ارزان‌ترین انبار (توافقی) — محرمانه؛ فقط در دیتابیس/گزارش بک‌اند
-  const purchaseAmount = policy.buyTarget ? policy.buyTarget * d.qty : 0;
-
-  // گاردها: معرف باید ثبت باشد و مشتری ≠ معرف؛ تخفیف/پورسانت فقط فاکتور اول (تشخیص یکپارچه)
+  // ─── وفاداری v1.0: کد معرف فقط یک‌بار؛ باقی تخفیف‌ها نسبت به خریدهای مشتری ──
+  // تخفیف وفاداری فقط روی (کالا + افزودنی) اعمال می‌شود؛ پیک و خدمات کنار خرید مشمول تخفیف نیستند.
+  // جمع تخفیف معرف و وفاداری ممنوع است — فقط بزرگ‌ترِ دو مقدار فاکتور می‌بیند.
+  const loyalty = await loyaltyFor({ mobile: d.mobile });
+  let referrerPct = 0;
   let referrerCode: string | null = null;
   let firstInvoice = false;
   if (d.referrerCode) {
@@ -99,8 +98,20 @@ export async function POST(req: Request) {
     }
     referrerCode = d.referrerCode;
     firstInvoice = await isFirstInvoiceAnyDesk({ mobile: d.mobile });
+    if (firstInvoice) referrerPct = Math.min(Math.max(parseFloat(s.FIRST_INVOICE_DISCOUNT_PCT || '10') || 10, 0), 100);
   }
+  const pick = pickDiscount({ referralPct: referrerPct, loyaltyPct: loyalty.pct, loyaltyTier: loyalty.tier });
+  const discountBase = goodsTotal + markupAmount;
+  const loyaltyAmount = Math.round((discountBase * pick.pct) / 100);
 
+  const beforeMin = goodsTotal + markupAmount + courierFee + servicesTotal - loyaltyAmount;
+  const minInvoiceAdj = Math.max(0, minInvoice - beforeMin);
+  const total = beforeMin + minInvoiceAdj;
+
+  // خرید از ارزان‌ترین انبار (توافقی) — محرمانه؛ فقط در دیتابیس/گزارش بک‌اند
+  const purchaseAmount = policy.buyTarget ? policy.buyTarget * d.qty : 0;
+
+  // گارد معرف در بلوک وفاداری بالا انجام شد؛ متغیرها همان‌جا پر می‌شوند
   // کد یکتا ASP-XXXXXX
   let code = `ASP-${Math.floor(100000 + Math.random() * 900000)}`;
   for (let i = 0; i < 5; i++) {
@@ -136,6 +147,9 @@ export async function POST(req: Request) {
       paySheba,
       referrerCode,
       firstInvoice,
+      loyaltyTier: loyalty.tier,
+      loyaltyPct: pick.pct,
+      loyaltyAmount,
       notes: d.notes ?? null,
       status: 'PENDING',
       services: { create: (d.serviceItems ?? []).map((i) => ({ title: i.title, price: i.price, qty: i.qty })) },
@@ -150,9 +164,9 @@ export async function POST(req: Request) {
       `کد سفارش: ${code} | کالا: ${product.nameFa} × ${d.qty.toLocaleString('fa-IR')}`,
       `مشتری: ${d.fullName} (${d.mobile})`,
       `آدرس دقیق: ${d.address} — پلاک ${d.plaque}، طبقه ${d.floor}، واحد ${d.unit}${d.postalCode ? `، کدپستی ${d.postalCode}` : ''}`,
-      `مبلغ نهایی: ${total.toLocaleString('fa-IR')} تومان${minInvoiceAdj > 0 ? ` (تعدیل حداقل فاکتور +${minInvoiceAdj.toLocaleString('fa-IR')})` : ''}`,
+      `مبلغ نهایی: ${total.toLocaleString('fa-IR')} تومان${minInvoiceAdj > 0 ? ` (تعدیل حداقل فاکتور +${minInvoiceAdj.toLocaleString('fa-IR')})` : ''}${loyaltyAmount > 0 ? ` — تخفیف وفاداری ${pick.pct.toLocaleString('fa-IR')}٪ (سطح ${LOYALTY_LABELS[loyalty.tier].fa}) −${loyaltyAmount.toLocaleString('fa-IR')}` : ''}`,
       `دریافت: ${paySheba ? 'شبای حساب دریافت (بانک مهر ایران)' : 'درگاه/کارت'}`,
-      referrerCode ? `معرف: ${referrerCode} — ${firstInvoice ? 'فاکتور اول (تخفیف و پورسانت فعال)' : 'قبلاً فاکتور داشته (بدون پورسانت)'}` : 'بدون معرف',
+      referrerCode ? `معرف: ${referrerCode} — ${firstInvoice ? 'فاکتور اول (تخفیف معرف فقط همین یک‌بار و به‌شرط بزرگ‌تر بودن از وفاداری)' : 'قبلاً فاکتور داشته (بدون تخفیف/پورسانت معرف)'}` : 'بدون معرف',
       po.services.length ? `خدمات کنار خرید: ${po.services.map((x) => x.title).join('، ')}` : '',
       d.notes ? `یادداشت مشتری: ${d.notes}` : '',
       `زمان: ${formatJalaliTime(new Date())}`,
@@ -176,6 +190,11 @@ export async function POST(req: Request) {
     servicesTotal,
     minInvoice,
     minInvoiceAdj,
+    loyaltyTier: loyalty.tier,
+    loyaltyTierFa: LOYALTY_LABELS[loyalty.tier].fa,
+    loyaltyPct: pick.pct,
+    loyaltyAmount,
+    discountSrc: pick.src,
     leadTimeDays: po.leadTimeDays,
     paySheba,
     sheba: paySheba ? (s.SHEBA_RECEIVING || null) : null,

@@ -122,7 +122,7 @@ export async function POST(req: Request) {
   // گزارش در صف گزارش (همیشه) + تلاش ایمیل (اگر کلید تنظیم شده باشد)
   await queueReport(
     'SG',
-    `سفارش‌گیر — سفارش جدید ${code}`,
+    `ChiziNi Order — سفارش جدید ${code}`,
     [
       `کد سفارش: ${code} | مشتری: ${d.fullName} (${d.phone})${d.email ? ` | ایمیل: ${d.email}` : ''}`,
       `منبع ثبت: ${d.source === 'PHONE' ? 'تلفنی (اپراتور)' : d.source === 'APP' ? 'برنامه' : 'وب‌سایت'}`,

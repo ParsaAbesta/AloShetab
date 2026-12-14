@@ -1,0 +1,306 @@
+{
+  "meta": {
+    "priceDate": "۱۴۰۵/۰۹/۱۸",
+    "model": "الگوبرداری از دسته‌بندی آچاره (achareh.co) و خدمت‌ازما (khedmatazma.com) — پیام میز خدمات",
+    "note": "idempotent و غیرمخرب — upsert بر اساس key خدمت و nameFa زیرشاخه"
+  },
+  "services": [
+    { "key": "ach-mob-diag", "nameFa": "تعمیر گوشی موبایل در محل", "nameEn": "On-site Mobile Phone Repair", "descFa": "تشخیص و رفع عیب گوشی موبایل در محل شما؛ تعمیر شارژ، برد و مشکلات نرم‌افزاری با ضمانت خدمت", "descEn": "On-site mobile diagnosis and repair; charging port, board and software fixes with service warranty", "icon": "smartphone", "baseRate": 650000, "remoteCapable": false, "category": "موبایل و تبلت", "subcategory": "تعمیرات سخت‌افزاری" },
+    { "key": "ach-mob-screen", "nameFa": "تعویض صفحه‌نمایش گوشی", "nameEn": "Phone Screen Replacement", "descFa": "تعویض LCD و OLED گوشی با قطعه اصل یا اقتصادی و تست کامل لمس و رنگ پس از نصب", "descEn": "LCD/OLED replacement with original or budget panel plus full touch and color test", "icon": "monitor-smartphone", "baseRate": 820000, "remoteCapable": false, "category": "موبایل و تبلت", "subcategory": "تعمیرات سخت‌افزاری" },
+    { "key": "ach-mob-battery", "nameFa": "تعویض باتری گوشی و تبلت", "nameEn": "Phone Battery Replacement", "descFa": "تعویض باتری فرسوده با باتری اورجینال یا باکیفیت همراه با تست سلامت", "descEn": "Battery replacement with original or quality cell plus health test", "icon": "battery-charging", "baseRate": 450000, "remoteCapable": false, "category": "موبایل و تبلت", "subcategory": "تعمیرات سخت‌افزاری" },
+    { "key": "ach-mob-tablet", "nameFa": "تعمیر تبلت و آیپد", "nameEn": "Tablet and iPad Repair", "descFa": "تعمیر تبلت اندروید و آیپد؛ صفحه، شارژ و برد در کارگاه تخصصی با ارسال رایگان درون‌شهری", "descEn": "Android tablet and iPad repair; screen, charging and board with free in-city transfer", "icon": "tablet-smartphone", "baseRate": 750000, "remoteCapable": false, "category": "موبایل و تبلت", "subcategory": "تعمیرات سخت‌افزاری" },
+    { "key": "ach-mob-glass", "nameFa": "تعویض شیشه پشتی و دوربین گوشی", "nameEn": "Back Glass and Camera Replacement", "descFa": "تعویض شیشه پشتی، لنز و ماژول دوربین گوشی با لیزر و ابزار تخصصی بدون آسیب به برد", "descEn": "Back glass, lens and camera module replacement using laser tools without board damage", "icon": "camera", "baseRate": 520000, "remoteCapable": false, "category": "موبایل و تبلت", "subcategory": "تعمیرات سخت‌افزاری" },
+    { "key": "ach-mob-data", "nameFa": "ریکاوری و انتقال اطلاعات گوشی", "nameEn": "Phone Data Recovery and Transfer", "descFa": "انتقال کامل اطلاعات بین گوشی‌ها، ریکاوری مخاطبین و چت‌ها و پشتیبان‌گیری امن", "descEn": "Full device-to-device transfer, contacts and chat recovery plus safe backup", "icon": "share-2", "baseRate": 850000, "remoteCapable": true, "category": "موبایل و تبلت", "subcategory": "نرم‌افزار و ریکاوری" },
+
+    { "key": "ach-sec-cctv", "nameFa": "نصب دوربین مداربسته — هر نقطه", "nameEn": "CCTV Installation per Point", "descFa": "نصب و کابل‌کشی دوربین مداربسته با تنظیم موبایل، دید در شب و ضبط؛ مناسب منزل و مغازه", "descEn": "CCTV point installation with cabling, mobile app setup, night vision and recording", "icon": "video", "baseRate": 980000, "remoteCapable": false, "category": "امنیت و نظارت", "subcategory": "دوربین مداربسته" },
+    { "key": "ach-sec-alarm", "nameFa": "نصب و فعال‌سازی دزدگیر اماکن", "nameEn": "Burglar Alarm Installation", "descFa": "نصب دزدگیر اماکن با سنسور حرکتی، تماس‌گیر و ریموت همراه تست کامل و آموزش", "descEn": "Alarm system installation with motion sensors, dialer and remote plus full test", "icon": "siren", "baseRate": 1350000, "remoteCapable": false, "category": "امنیت و نظارت", "subcategory": "دزدگیر و هوشمندسازی" },
+    { "key": "ach-sec-smart", "nameFa": "هوشمندسازی منزل — روشنایی و پرده", "nameEn": "Home Automation — Lighting and Curtains", "descFa": "کنترل روشنایی، پرده و لوازم با موبایل و صدا؛ طراحی صحنه و زمان‌بندی", "descEn": "Smart control of lights and curtains via mobile and voice with scenes and schedules", "icon": "lightbulb", "baseRate": 1600000, "remoteCapable": false, "category": "امنیت و نظارت", "subcategory": "دزدگیر و هوشمندسازی" },
+    { "key": "ach-sec-access", "nameFa": "کنترل تردد و درب ریموتی پارکینگ", "nameEn": "Access Control and Garage Door", "descFa": "نصب اکسس‌کنترل کارتی، اثر انگشت و قفل برقی و رله درب پارکینگ", "descEn": "Card, fingerprint and electric lock access control plus garage door relay", "icon": "scan-face", "baseRate": 1450000, "remoteCapable": false, "category": "امنیت و نظارت", "subcategory": "دزدگیر و هوشمندسازی" },
+
+    { "key": "ach-inst-washer", "nameFa": "نصب ماشین لباسشویی و ظرفشویی", "nameEn": "Washer and Dishwasher Installation", "descFa": "نصب و لول‌کردن ماشین لباسشویی و ظرفشویی، اتصال آب و تست برنامه شستشو", "descEn": "Leveling, water hookup and wash-cycle test for washers and dishwashers", "icon": "washing-machine", "baseRate": 680000, "remoteCapable": false, "category": "نصب و راه‌اندازی", "subcategory": "لوازم خانگی" },
+    { "key": "ach-inst-fridge", "nameFa": "نصب یخچال‌فریزر و اتصال واتر", "nameEn": "Refrigerator Setup and Water Line", "descFa": "جابه‌جایی و نصب یخچال، تنظیم پایه، اتصال آب سرد و فیلتر آیسی‌میکر", "descEn": "Fridge placement, leveling and cold water/ice maker line connection", "icon": "refrigerator", "baseRate": 540000, "remoteCapable": false, "category": "نصب و راه‌اندازی", "subcategory": "لوازم خانگی" },
+    { "key": "ach-inst-hood", "nameFa": "نصب هود و اجاق گاز", "nameEn": "Hood and Gas Stove Installation", "descFa": "نصب هود دکوری و رومیزی و اجاق گاز با تست نشتی و رگلاژ شعله", "descEn": "Decorative and under-cabinet hood plus gas stove install with leak and flame test", "icon": "flame", "baseRate": 620000, "remoteCapable": false, "category": "نصب و راه‌اندازی", "subcategory": "لوازم خانگی" },
+    { "key": "ach-inst-cooler", "nameFa": "نصب و رگلاژ کولر آبی", "nameEn": "Evaporative Cooler Installation", "descFa": "نصب کولر آبی روی پشت‌بام با پایه، آویز، پمپ و تنظیم ترموستات", "descEn": "Rooftop cooler installation with stand, pump and thermostat tuning", "icon": "wind", "baseRate": 850000, "remoteCapable": false, "category": "نصب و راه‌اندازی", "subcategory": "لوازم خانگی" },
+    { "key": "ach-inst-antenna", "nameFa": "نصب آنتن مرکزی و سانترال ساختمان", "nameEn": "Central Antenna and Intercom Wiring", "descFa": "نصب آنتل مرکزی، دیش و آمپلی‌فایر با کابل‌کشی تمیز و تنظیم کانال‌ها", "descEn": "Central antenna, dish and amplifier installation with tidy cabling", "icon": "satellite-dish", "baseRate": 1200000, "remoteCapable": false, "category": "نصب و راه‌اندازی", "subcategory": "آنتن و تصویر" },
+    { "key": "ach-inst-videoair", "nameFa": "نصب آیفون تصویری", "nameEn": "Video Doorphone Installation", "descFa": "نصب آیفون تصویری رنگی ساده یا حافظه‌دار با سیم‌کشی و تنظیم درگاه", "descEn": "Color video doorphone installation with cabling and gate setup", "icon": "door-open", "baseRate": 750000, "remoteCapable": false, "category": "نصب و راه‌اندازی", "subcategory": "آنتن و تصویر" },
+
+    { "key": "ach-deco-gach", "nameFa": "گچ‌کاری و سفیدکاری (هر متر مربع)", "nameEn": "Plaster and Whitewash per m2", "descFa": "گچ‌کاری سطوح و سفیدکاری با ماده درجه‌یک؛ مناسب بازسازی کامل واحد", "descEn": "Plastering and whitewashing with grade-A material for full unit renovation", "icon": "paint-roller", "baseRate": 260000, "remoteCapable": false, "category": "دکوراسیون و بازسازی", "subcategory": "دیوار و سقف" },
+    { "key": "ach-deco-paper", "nameFa": "نصب کاغذدیواری و دیوارکوب (هر متر مربع)", "nameEn": "Wallpaper per m2", "descFa": "نصب کاغذدیواری ایرانی و وینیل خارجی و دیوارکوب سه‌بعدی با آستر و آب‌بندی", "descEn": "Local and imported vinyl wallpaper and 3D panels with primer", "icon": "layers", "baseRate": 240000, "remoteCapable": false, "category": "دکوراسیون و بازسازی", "subcategory": "دیوار و سقف" },
+    { "key": "ach-deco-cabinet", "nameFa": "نصب کابینت آشپزخانه", "nameEn": "Kitchen Cabinet Installation", "descFa": "نصب کابینت MDF و های‌گلاس با یراق، لول‌کردن دقیق و نصب سنگ کانتر", "descEn": "MDF and high-gloss cabinet installation with hardware and countertop fitting", "icon": "blocks", "baseRate": 1400000, "remoteCapable": false, "category": "دکوراسیون و بازسازی", "subcategory": "کف و کابینت" },
+    { "key": "ach-deco-laminate", "nameFa": "اجرای کف لمینت و پارکت (هر متر)", "nameEn": "Laminate and Parquet per m2", "descFa": "اجرای کف لمینت و پارکت چوبی با زیرکار فوم، سگمنت و آب‌بندی درزها", "descEn": "Laminate and wooden parquet flooring with underlay and seam sealing", "icon": "grid-2x2", "baseRate": 310000, "remoteCapable": false, "category": "دکوراسیون و بازسازی", "subcategory": "کف و کابینت" },
+    { "key": "ach-deco-knauf", "nameFa": "نصب کناف و سقف کاذب (هر متر)", "nameEn": "Knauf False Ceiling per m2", "descFa": "اجرای سقف کناف ساده، اسپات‌خور و نور مخفی با عایق و آب‌بندی", "descEn": "Simple, spot-lit and cove-light knauf ceiling with insulation", "icon": "square-stack", "baseRate": 520000, "remoteCapable": false, "category": "دکوراسیون و بازسازی", "subcategory": "دیوار و سقف" },
+    { "key": "ach-deco-luster", "nameFa": "نصب لوستر و چراغ تزئینی", "nameEn": "Chandelier and Decorative Lights", "descFa": "نصب انواع لوستر بلور، والواش و آویز با توزیع بار ایمن روی سقف", "descEn": "Crystal chandeliers and wall lights with safe ceiling anchoring", "icon": "lamp", "baseRate": 520000, "remoteCapable": false, "category": "دکوراسیون و بازسازی", "subcategory": "روشنایی و پرده" },
+    { "key": "ach-deco-curtain", "nameFa": "نصب پرده و رومیزی", "nameEn": "Curtain and Blinds Installation", "descFa": "نصب پرده رومیزی، زبرا و کرکره برقی با ریل و ریموت", "descEn": "Curtains, zebra blinds and electric shutters with rails and remote", "icon": "blinds", "baseRate": 380000, "remoteCapable": false, "category": "دکوراسیون و بازسازی", "subcategory": "روشنایی و پرده" },
+    { "key": "ach-deco-mesh", "nameFa": "ساخت و نصب توری پلیسه", "nameEn": "Pleated Mesh Screens", "descFa": "ساخت و نصب توری پلیسه و ثابت برای درب و پنجره ضد حشرات", "descEn": "Pleated and fixed insect screens for doors and windows", "icon": "grid-3x3", "baseRate": 560000, "remoteCapable": false, "category": "دکوراسیون و بازسازی", "subcategory": "روشنایی و پرده" },
+
+    { "key": "ach-bld-key", "nameFa": "کلیدسازی و تعویض قفل در محل", "nameEn": "Locksmith On-site", "descFa": "ساخت کلید، تعویض مغزی درب و نصب قفل دیجیتال در محل با پشتیبانی فوری", "descEn": "Key cutting, cylinder swap and digital lock installation on-site", "icon": "key-round", "baseRate": 480000, "remoteCapable": false, "category": "ساختمان", "subcategory": "درب و قفل" },
+    { "key": "ach-bld-door", "nameFa": "نصب درب ضدسرقت", "nameEn": "Security Door Installation", "descFa": "نصب درب ضدسرقت ساده و برقی با یراق‌کاری، تنظیم و آب‌بندی کامل", "descEn": "Simple and electric security door installation with hardware and sealing", "icon": "door-closed", "baseRate": 950000, "remoteCapable": false, "category": "ساختمان", "subcategory": "درب و قفل" },
+    { "key": "ach-bld-window", "nameFa": "نصب پنجره دوجداره UPVC", "nameEn": "UPVC Double-Glazed Windows", "descFa": "نصب پنجره دوجداره UPVC و درب چرخان با آب‌بندی و عایق صوتی", "descEn": "UPVC double-glazed windows and rotating doors with sound insulation", "icon": "app-window", "baseRate": 1150000, "remoteCapable": false, "category": "ساختمان", "subcategory": "درب و قفل" },
+
+    { "key": "ach-util-waterheater", "nameFa": "تعمیر و سرویس آبگرمکن", "nameEn": "Water Heater Repair and Service", "descFa": "تعمیر آبگرمکن گازی و برقی؛ شیر، ترموکوپل، برد و رسوب‌گیری کامل", "descEn": "Gas and electric water heater repair; valve, thermocouple, board and descaling", "icon": "thermometer", "baseRate": 780000, "remoteCapable": false, "category": "تاسیسات", "subcategory": "گرمایش و موتورخانه" },
+    { "key": "ach-util-radiator", "nameFa": "نصب و تعمیر رادیاتور و شوفاژ", "nameEn": "Radiator Installation and Repair", "descFa": "نصب رادیاتور پنلی و حوله‌خشک‌کن، شیر و ایروالو و بالانس شبکه شوفاژ", "descEn": "Panel and towel radiators, valves and heating loop balancing", "icon": "radiation", "baseRate": 690000, "remoteCapable": false, "category": "تاسیسات", "subcategory": "گرمایش و موتورخانه" },
+    { "key": "ach-util-engine", "nameFa": "سرویس و تعمیر موتورخانه مرکزی", "nameEn": "Central Mechanical Room Service", "descFa": "سرویس پکیج مرکزی، رسوب‌زدایی مبدل و بالانس هیدرولیک ساختمان", "descEn": "Central boiler service, heat exchanger descaling and hydraulic balancing", "icon": "gauge", "baseRate": 1800000, "remoteCapable": false, "category": "تاسیسات", "subcategory": "گرمایش و موتورخانه" },
+    { "key": "ach-util-duct", "nameFa": "نصب و سرویس داکت‌اسپلیت", "nameEn": "Ducted Split Installation and Service", "descFa": "نصب داکت‌اسپلیت سقفی با کانال‌کشی، سرویس سالانه و شارژ گاز", "descEn": "Ceiling ducted split with ducting, annual service and gas recharge", "icon": "air-vent", "baseRate": 2200000, "remoteCapable": false, "category": "تاسیسات", "subcategory": "سرمایش" },
+    { "key": "ach-util-elevator", "nameFa": "سرویس دوره‌ای آسانسور", "nameEn": "Elevator Periodic Service", "descFa": "سرویس ماهانه آسانسور؛ تسمه، گیربکس، تابلو فرمان و تست ایمنی کامل", "descEn": "Monthly elevator service; belts, gearbox, control panel and safety test", "icon": "move-vertical", "baseRate": 1650000, "remoteCapable": false, "category": "تاسیسات", "subcategory": "آسانسور و استخر" },
+    { "key": "ach-util-pool", "nameFa": "سرویس استخر، جکوزی و سونا", "nameEn": "Pool, Jacuzzi and Sauna Service", "descFa": "سرویس پمپ و فیلتر استخر، تعمیر جکوزی و شستشوی مخزن فیلتر", "descEn": "Pool pump and filter service, jacuzzi repair and tank backwash", "icon": "waves", "baseRate": 1900000, "remoteCapable": false, "category": "تاسیسات", "subcategory": "آسانسور و استخر" },
+
+    { "key": "ach-car-electric", "nameFa": "برق و باتری خودرو در محل", "nameEn": "Auto Electrics and Battery On-site", "descFa": "عیب‌یابی برق خودرو، تعویض باتری، آلترناتور و استارت در محل شما", "descEn": "Auto electrics diagnostics, battery, alternator and starter replacement on-site", "icon": "battery-full", "baseRate": 560000, "remoteCapable": false, "category": "خودرو و حمل‌ونقل", "subcategory": "برق و نگهداری" },
+    { "key": "ach-car-oil", "nameFa": "تعویض روغن و فیلتر در محل", "nameEn": "Oil and Filter Change On-site", "descFa": "تعویض روغن موتور و گیربکس و فیلترها در منزل یا محل کار همراه با چک‌لیست سرویس", "descEn": "Engine, gearbox oil and filters change at home or office with checklist", "icon": "droplets", "baseRate": 480000, "remoteCapable": false, "category": "خودرو و حمل‌ونقل", "subcategory": "برق و نگهداری" },
+    { "key": "ach-car-tire", "nameFa": "لاستیک در محل — هر لاستیک", "nameEn": "Tire Service On-site per Tire", "descFa": "تعویض لاستیک، بالانس و پنچرگیری در محل با دیسک‌های محافظ رینگ", "descEn": "Tire swap, balancing and puncture repair on-site with rim protectors", "icon": "circle-dot", "baseRate": 380000, "remoteCapable": false, "category": "خودرو و حمل‌ونقل", "subcategory": "برق و نگهداری" },
+    { "key": "ach-car-diag", "nameFa": "دیاگ و عیب‌یابی ایسیو در محل", "nameEn": "On-site ECU Diagnostics", "descFa": "دیاگ کامل خودرو، ریست سرویس و پیکربندی ایسیو با دستگاه‌های نسل جدید", "descEn": "Full OBD diagnostics, service reset and ECU configuration with modern tools", "icon": "activity", "baseRate": 750000, "remoteCapable": false, "category": "خودرو و حمل‌ونقل", "subcategory": "برق و نگهداری" },
+    { "key": "ach-car-wax", "nameFa": "واکس و پولیش خودرو", "nameEn": "Car Wax and Polish", "descFa": "احیای رنگ خودرو با پولیش چند مرحله‌ای و واکس نانو همراه رینگ و لاستیک", "descEn": "Paint restoration with multi-step polish and nano wax including rims", "icon": "sparkles", "baseRate": 1100000, "remoteCapable": false, "category": "خودرو و حمل‌ونقل", "subcategory": "دیتیلینگ" },
+    { "key": "ach-car-zero", "nameFa": "صفرشویی و موتورشویی خودرو", "nameEn": "Full Detailing and Engine Wash", "descFa": "صفرشویی کامل داخل و خارج، موتورشویی ایمن و شفاف‌سازی چراغ", "descEn": "Full interior/exterior detailing, safe engine wash and headlight restoration", "icon": "spray-can", "baseRate": 850000, "remoteCapable": false, "category": "خودرو و حمل‌ونقل", "subcategory": "دیتیلینگ" },
+    { "key": "ach-car-tint", "nameFa": "نصب شیشه دودی خودرو", "nameEn": "Window Tint Installation", "descFa": "نصب فیلم دودی نانو با ضمانت، بدون حباب و بدون خطا روی حسگرها", "descEn": "Nano tint film with warranty, bubble-free and sensor-safe", "icon": "sun-dim", "baseRate": 640000, "remoteCapable": false, "category": "خودرو و حمل‌ونقل", "subcategory": "دیتیلینگ" },
+    { "key": "ach-car-citywide", "nameFa": "باربری و اسباب‌کشی بین‌شهری", "nameEn": "Inter-city Moving", "descFa": "حمل اثاثیه بین شهرها با خاور مسقف، بسته‌بندی و بیمه حمل بار", "descEn": "Inter-city household moving with covered truck, packing and cargo insurance", "icon": "truck", "baseRate": 2800000, "remoteCapable": false, "category": "خودرو و حمل‌ونقل", "subcategory": "باربری" },
+    { "key": "ach-car-heavy", "nameFa": "حمل اقلام سنگین (پیانو، گاوصندوق)", "nameEn": "Heavy Item Moving", "descFa": "جابه‌جایی پیانو، گاوصندوق و اقلام سنگین با تیم آموزش‌دیده و بالابر", "descEn": "Piano, safe and heavy item moving with trained crew and crane lift", "icon": "anchor", "baseRate": 2400000, "remoteCapable": false, "category": "خودرو و حمل‌ونقل", "subcategory": "باربری" },
+
+    { "key": "ach-cln-curtain", "nameFa": "پرده‌شویی در محل — هر پرده", "nameEn": "Curtain Washing per Panel", "descFa": "شستشوی پرده بدون بازکردن ریل، خشک‌کردن و نصب مجدد در همان روز", "descEn": "On-rail curtain washing with same-day drying and rehanging", "icon": "wind", "baseRate": 180000, "remoteCapable": false, "category": "نظافت", "subcategory": "شستشو" },
+    { "key": "ach-cln-stairs", "nameFa": "نظافت راه‌پله دوره‌ای — هر طبقه", "nameEn": "Stairwell Cleaning per Floor", "descFa": "نظافت دوره‌ای راه‌پله و مشاعات با جاروبرقی صنعتی و قرارداد ماهانه", "descEn": "Periodic stairwell and common-area cleaning with industrial vacuum and monthly contract", "icon": "building-2", "baseRate": 95000, "remoteCapable": false, "category": "نظافت", "subcategory": "نظافت دوره‌ای" },
+    { "key": "ach-cln-mattress", "nameFa": "شستشوی تشک و سرویس خواب", "nameEn": "Mattress Washing", "descFa": "شستشوی تشک دو نفره و بالشت‌ها با مکش قوی و ضدعفونی UV", "descEn": "Double mattress and pillow washing with strong extraction and UV sanitizing", "icon": "bed", "baseRate": 620000, "remoteCapable": false, "category": "نظافت", "subcategory": "شستشو" },
+
+    { "key": "ach-dig-console", "nameFa": "تعمیر کنسول بازی PS و Xbox", "nameEn": "Game Console Repair", "descFa": "تعمیر PS و Xbox؛ تعویض پورت HDMI، فن و خمیر حرارتی، پاور و دسته", "descEn": "PS/Xbox repair; HDMI port, fan and thermal paste, PSU and controller", "icon": "gamepad-2", "baseRate": 900000, "remoteCapable": false, "category": "دیجیتال", "subcategory": "گیمینگ و اسمبل" },
+    { "key": "ach-dig-build", "nameFa": "اسمبل کامپیوتر سفارشی", "nameEn": "Custom PC Assembly", "descFa": "اسمبل کامپیوتر گیمینگ و اداری با انتخاب قطعه، تست استرس و پیکربندی نهایی", "descEn": "Gaming and office PC assembly with parts selection, stress test and setup", "icon": "cpu", "baseRate": 1200000, "remoteCapable": false, "category": "دیجیتال", "subcategory": "گیمینگ و اسمبل" }
+  ],
+  "details": {
+    "ach-mob-diag": [
+      { "nameFa": "تعمیر شارژ گوشی", "price": 450000 },
+      { "nameFa": "تعمیر برد — میکروسکوپی", "price": 1850000 },
+      { "nameFa": "حل مشکل نرم‌افزار و فلش رام", "price": 380000 },
+      { "nameFa": "ریکاوری اطلاعات از گوشی خاموش", "price": 950000 },
+      { "nameFa": "آنلاک و ریست فکتوری", "price": 320000 }
+    ],
+    "ach-mob-screen": [
+      { "nameFa": "پنل LCD اقتصادی + نصب", "price": 1250000 },
+      { "nameFa": "پنل OLED اورجینال + نصب", "price": 4300000 },
+      { "nameFa": "تست لمس و رنگ پس از نصب", "price": 250000 },
+      { "nameFa": "تعویض شیشه گوریلا گلس", "price": 780000 }
+    ],
+    "ach-mob-battery": [
+      { "nameFa": "باتری اقتصادی + نصب", "price": 850000 },
+      { "nameFa": "باتری اورجینال + نصب", "price": 1900000 },
+      { "nameFa": "تست سلامت باتری", "price": 150000 }
+    ],
+    "ach-mob-tablet": [
+      { "nameFa": "تعویض LCD آیپد", "price": 2600000 },
+      { "nameFa": "تعمیر شارژ تبلت", "price": 480000 },
+      { "nameFa": "تعمیر برد تبلت", "price": 2200000 }
+    ],
+    "ach-mob-glass": [
+      { "nameFa": "شیشه پشتی (لیزر دمونتاژ) + نصب", "price": 680000 },
+      { "nameFa": "لنز دوربین", "price": 520000 },
+      { "nameFa": "ماژول دوربین اصلی", "price": 1150000 }
+    ],
+    "ach-mob-data": [
+      { "nameFa": "انتقال کامل بین دو گوشی", "price": 350000 },
+      { "nameFa": "ریکاوری چت و مخاطبین", "price": 600000 },
+      { "nameFa": "پشتیبان‌گیری ابری و رمزگذاری", "price": 280000 }
+    ],
+    "ach-sec-cctv": [
+      { "nameFa": "کابل‌کشی هر متر", "price": 28000 },
+      { "nameFa": "تنظیم اپلیکیشن موبایل", "price": 250000 },
+      { "nameFa": "نصب و پیکربندی NVR", "price": 650000 },
+      { "nameFa": "کالیبراسیون دید در شب", "price": 200000 }
+    ],
+    "ach-sec-alarm": [
+      { "nameFa": "سنسور حرکتی هر عدد", "price": 380000 },
+      { "nameFa": "مغزی و ریموت", "price": 520000 },
+      { "nameFa": "تماس‌گیر تلفنی", "price": 640000 },
+      { "nameFa": "تست و آموزش ساکنان", "price": 180000 }
+    ],
+    "ach-sec-smart": [
+      { "nameFa": "رله هوشمند هر نقطه", "price": 690000 },
+      { "nameFa": "سنسور حضور و تشخیص", "price": 540000 },
+      { "nameFa": "پیکربندی اپلیکیشن", "price": 320000 },
+      { "nameFa": "صحنه‌سازی و زمان‌بندی", "price": 450000 }
+    ],
+    "ach-sec-access": [
+      { "nameFa": "نصب اکسس‌کنترل", "price": 850000 },
+      { "nameFa": "قفل برقی و رله", "price": 480000 },
+      { "nameFa": "ماژول کارت یا اثر انگشت", "price": 720000 }
+    ],
+    "ach-inst-washer": [
+      { "nameFa": "نصب استاندارد و لول", "price": 420000 },
+      { "nameFa": "واتر دیسپنسر", "price": 260000 },
+      { "nameFa": "تست و آموزش", "price": 180000 }
+    ],
+    "ach-inst-fridge": [
+      { "nameFa": "تنظیم پایه و لول", "price": 220000 },
+      { "nameFa": "اتصال آب سرد و فیلتر", "price": 380000 }
+    ],
+    "ach-inst-hood": [
+      { "nameFa": "هود دکوری", "price": 540000 },
+      { "nameFa": "اجاق گاز", "price": 380000 },
+      { "nameFa": "تست نشتی گاز", "price": 240000 }
+    ],
+    "ach-inst-cooler": [
+      { "nameFa": "پایه و آویز", "price": 520000 },
+      { "nameFa": "موتور و پمپ", "price": 460000 },
+      { "nameFa": "ترموستات و رگلاژ", "price": 340000 }
+    ],
+    "ach-inst-antenna": [
+      { "nameFa": "دیش و ال‌ان‌بی‌اف", "price": 640000 },
+      { "nameFa": "کابل‌کشی هر متر", "price": 30000 },
+      { "nameFa": "آمپلی‌فایر مرکزی", "price": 560000 }
+    ],
+    "ach-inst-videoair": [
+      { "nameFa": "آیفون رنگی ساده", "price": 380000 },
+      { "nameFa": "آیفون حافظه‌دار", "price": 520000 },
+      { "nameFa": "سیم‌کشی هر متر", "price": 30000 }
+    ],
+    "ach-deco-gach": [
+      { "nameFa": "گچ‌کاری و خاک هر متر", "price": 180000 },
+      { "nameFa": "سفیدکاری بدون گچ هر متر", "price": 120000 },
+      { "nameFa": "صاف و پتینه پایه هر متر", "price": 210000 }
+    ],
+    "ach-deco-paper": [
+      { "nameFa": "کاغذدیواری ایرانی هر متر", "price": 190000 },
+      { "nameFa": "وینیل خارجی هر متر", "price": 320000 },
+      { "nameFa": "دیوارکوب سه‌بعدی هر متر", "price": 410000 }
+    ],
+    "ach-deco-cabinet": [
+      { "nameFa": "بدنه MDF هر متر طول", "price": 420000 },
+      { "nameFa": "درب و یراق هر متر", "price": 360000 },
+      { "nameFa": "سنگ کانتر هر متر", "price": 780000 }
+    ],
+    "ach-deco-laminate": [
+      { "nameFa": "لمینت ۸ میلی هر متر", "price": 210000 },
+      { "nameFa": "پارکت چوبی هر متر", "price": 380000 },
+      { "nameFa": "زیرکار فوم هر متر", "price": 45000 }
+    ],
+    "ach-deco-knauf": [
+      { "nameFa": "سقف ساده هر متر", "price": 360000 },
+      { "nameFa": "اسپات‌خور هر متر", "price": 180000 },
+      { "nameFa": "نور مخفی هر متر طول", "price": 240000 }
+    ],
+    "ach-deco-luster": [
+      { "nameFa": "لوستر بلور", "price": 640000 },
+      { "nameFa": "والواش و آویز", "price": 320000 },
+      { "nameFa": "لامپ LED هر عدد", "price": 90000 }
+    ],
+    "ach-deco-curtain": [
+      { "nameFa": "پرده رومیزی", "price": 280000 },
+      { "nameFa": "پرده زبرا", "price": 340000 },
+      { "nameFa": "کرکره برقی", "price": 680000 }
+    ],
+    "ach-deco-mesh": [
+      { "nameFa": "پلیسه هر متر مربع", "price": 190000 },
+      { "nameFa": "پلیسه برقی", "price": 480000 }
+    ],
+    "ach-bld-key": [
+      { "nameFa": "ساخت کلید هر عدد", "price": 120000 },
+      { "nameFa": "تعویض مغزی درب", "price": 340000 },
+      { "nameFa": "نصب قفل دیجیتال", "price": 850000 }
+    ],
+    "ach-bld-door": [
+      { "nameFa": "درب ساده", "price": 620000 },
+      { "nameFa": "درب برقی و ریموت", "price": 740000 },
+      { "nameFa": "یراق‌کاری و تنظیم", "price": 260000 }
+    ],
+    "ach-bld-window": [
+      { "nameFa": "پنجره هر متر مربع", "price": 690000 },
+      { "nameFa": "درب چرخان", "price": 540000 },
+      { "nameFa": "آب‌بندی و عایق", "price": 220000 }
+    ],
+    "ach-util-waterheater": [
+      { "nameFa": "شیر و ترموکوپل", "price": 420000 },
+      { "nameFa": "برد و شمعک", "price": 680000 },
+      { "nameFa": "رسوب‌گیری کامل", "price": 360000 }
+    ],
+    "ach-util-radiator": [
+      { "nameFa": "هر پره", "price": 180000 },
+      { "nameFa": "حوله‌خشک‌کن", "price": 520000 },
+      { "nameFa": "شیر و ایروالو", "price": 240000 }
+    ],
+    "ach-util-engine": [
+      { "nameFa": "پکیج مرکزی", "price": 940000 },
+      { "nameFa": "رسوب‌زدایی مبدل", "price": 620000 },
+      { "nameFa": "بالانس هیدرولیک", "price": 480000 }
+    ],
+    "ach-util-duct": [
+      { "nameFa": "نصب سقفی با کانال", "price": 1150000 },
+      { "nameFa": "سرویس سالانه", "price": 560000 },
+      { "nameFa": "شارژ گاز هر واحد", "price": 780000 }
+    ],
+    "ach-util-elevator": [
+      { "nameFa": "هر طبقه", "price": 120000 },
+      { "nameFa": "تسمه و گیربکس", "price": 880000 },
+      { "nameFa": "تابلو و مدار فرمان", "price": 640000 }
+    ],
+    "ach-util-pool": [
+      { "nameFa": "پمپ و فیلتر", "price": 760000 },
+      { "nameFa": "جکوزی", "price": 540000 },
+      { "nameFa": "شستشوی مخزن فیلتر", "price": 380000 }
+    ],
+    "ach-car-electric": [
+      { "nameFa": "باتری ۱۲ ولت", "price": 2400000 },
+      { "nameFa": "آلترناتور", "price": 1650000 },
+      { "nameFa": "استارت", "price": 1480000 },
+      { "nameFa": "لامپ و فیوز", "price": 220000 }
+    ],
+    "ach-car-oil": [
+      { "nameFa": "روغن موتور", "price": 1850000 },
+      { "nameFa": "فیلترها", "price": 640000 },
+      { "nameFa": "روغن گیربکس", "price": 1200000 }
+    ],
+    "ach-car-tire": [
+      { "nameFa": "تعویض و بالانس", "price": 320000 },
+      { "nameFa": "پنچرگیری", "price": 180000 },
+      { "nameFa": "جابه‌جایی چهارچرخ", "price": 640000 }
+    ],
+    "ach-car-diag": [
+      { "nameFa": "دیاگ کامل", "price": 420000 },
+      { "nameFa": "ریست سرویس", "price": 220000 },
+      { "nameFa": "پیکربندی ایسیو", "price": 950000 }
+    ],
+    "ach-car-wax": [
+      { "nameFa": "پولیش بدنه", "price": 780000 },
+      { "nameFa": "واکس نانو", "price": 620000 },
+      { "nameFa": "رینگ و لاستیک", "price": 320000 }
+    ],
+    "ach-car-zero": [
+      { "nameFa": "موتورشویی ایمن", "price": 420000 },
+      { "nameFa": "صفرشویی کامل", "price": 680000 },
+      { "nameFa": "شفاف‌سازی چراغ", "price": 360000 }
+    ],
+    "ach-car-tint": [
+      { "nameFa": "سدان کامل", "price": 560000 },
+      { "nameFa": "شاسی‌بلند", "price": 680000 },
+      { "nameFa": "براکت و تست حسگر", "price": 180000 }
+    ],
+    "ach-car-citywide": [
+      { "nameFa": "هر کیلومتر خاور", "price": 42000 },
+      { "nameFa": "بسته‌بندی هر اتاق", "price": 640000 },
+      { "nameFa": "بیمه حمل بار", "price": 380000 }
+    ],
+    "ach-car-heavy": [
+      { "nameFa": "پیانو", "price": 980000 },
+      { "nameFa": "گاوصندوق تا ۳۰۰ کیلوگرم", "price": 860000 },
+      { "nameFa": "بالابر و سیم‌کشی", "price": 1150000 }
+    ],
+    "ach-cln-curtain": [
+      { "nameFa": "پرده ساده", "price": 140000 },
+      { "nameFa": "پرده زبرا", "price": 220000 },
+      { "nameFa": "آویز و نصب مجدد", "price": 120000 }
+    ],
+    "ach-cln-stairs": [
+      { "nameFa": "قرارداد ماهانه ۶ طبقه", "price": 520000 },
+      { "nameFa": "جاروبرقی صنعتی", "price": 240000 }
+    ],
+    "ach-cln-mattress": [
+      { "nameFa": "تشک دو نفره", "price": 540000 },
+      { "nameFa": "بالشت هر عدد", "price": 90000 },
+      { "nameFa": "ضدعفونی UV", "price": 280000 }
+    ],
+    "ach-dig-console": [
+      { "nameFa": "تعویض پورت HDMI برد", "price": 640000 },
+      { "nameFa": "فن و خمیر حرارتی", "price": 480000 },
+      { "nameFa": "تعمیر پاور", "price": 820000 },
+      { "nameFa": "تعمیر دسته", "price": 380000 }
+    ],
+    "ach-dig-build": [
+      { "nameFa": "اسمبل گیمینگ", "price": 640000 },
+      { "nameFa": "اسمبل اداری", "price": 420000 },
+      { "nameFa": "تست استرس و پیکربندی", "price": 280000 }
+    ]
+  }
+}

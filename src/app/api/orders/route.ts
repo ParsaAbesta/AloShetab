@@ -40,8 +40,8 @@ export async function POST(req: Request) {
   }
   const d = parsed.data;
 
-  // محاسبهٔ قطعی سمت سرور — نرخ/ضرایب/تخفیف/حداقل فاکتور
-  const { quote, referral } = await computeQuote({
+  // محاسبهٔ قطعی سمت سرور — نرخ/ضرایب/تخفیف (معرف یک‌بار | وفاداری خریدمحور)/حداقل فاکتور
+  const { quote, referral, loyalty } = await computeQuote({
     items: d.items,
     mode: d.mode,
     referralCode: d.referralCode,
@@ -154,7 +154,7 @@ export async function POST(req: Request) {
       `کد سفارش: ${code} | مشتری: ${d.fullName} (${d.mobile})`,
       `خدمات: ${quote.items.map((i) => `${d.mode === 'REMOTE' ? '' : ''}${i.nameFa} ×${i.qty}`).join('، ')}`,
       `حالت انجام: ${d.mode === 'ONSITE' ? 'در محل مشتری' : 'از راه دور'}`,
-      `مبلغ نهایی: ${quote.total.toLocaleString('fa-IR')} تومان${quote.discount > 0 ? ` (با تخفیف فاکتور اول ${quote.discount.toLocaleString('fa-IR')} تومان)` : ''}`,
+      `مبلغ نهایی: ${quote.total.toLocaleString('fa-IR')} تومان${quote.discount > 0 ? ` (تخفیف ${quote.discountSrc === 'REFERRAL' ? 'فاکتور اول معرفی — فقط همین یک‌بار' : `وفاداری — سطح ${loyalty.tierFa}`} ${quote.discount.toLocaleString('fa-IR')} تومان)` : ''}`,
       d.referralCode && referral.ok ? `معرف: ${d.referralCode}` : '',
       quote.needsExpertise ? 'نیاز به کارشناسی — تا قیمت قطعی، پرداخت باز نمی‌شود' : 'در انتظار پرداخت',
       d.miscNotes ? `توضیحات متفرقه: ${d.miscNotes}` : '',
@@ -172,6 +172,10 @@ export async function POST(req: Request) {
     total: quote.total,
     grossTotal: quote.grossTotal,
     discount: quote.discount,
+    discountSrc: quote.discountSrc,
+    loyaltyTier: loyalty.tier,
+    loyaltyTierFa: loyalty.tierFa,
+    loyaltyPct: loyalty.pct,
     minInvoiceAdj: quote.minInvoiceAdj,
     customer: { fullName: customer.fullName, mobile: customer.mobile },
   });

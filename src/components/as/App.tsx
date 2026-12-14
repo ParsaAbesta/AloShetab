@@ -182,7 +182,7 @@ function Header() {
   return (
     <header className="sticky top-0 z-40 w-full border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3 sm:px-4">
-        <button className="flex items-center gap-2 shrink-0" onClick={() => setView('home')} aria-label="Alo Shetab">
+        <button className="flex items-center gap-2 shrink-0" onClick={() => setView('home')} aria-label="ChiziNi چیزی‌نی">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
             <Zap className="h-5 w-5" />
           </span>
@@ -267,9 +267,12 @@ function Footer() {
 
   return (
     <footer className="mt-auto border-t bg-secondary/50">
+      {/* نوار سه‌رنگ برند — پوست و استخوان قالب (v1.0) */}
+      <div className="h-1.5 brand-tricolor-bar" />
       <div className="mx-auto max-w-6xl px-4 py-6 grid gap-4 sm:grid-cols-3 text-sm">
         <div>
           <p className="font-bold mb-1.5">{t('brand', lang)}</p>
+          <p className="brand-tricolor-text text-xs font-extrabold mb-1.5">{t('slogan', lang)}</p>
           <p className="text-muted-foreground leading-6">{t('tagline', lang)}</p>
           {displayVersion && (
             <p className="mt-1.5 text-xs text-muted-foreground/80">
@@ -284,7 +287,7 @@ function Footer() {
         <div>
           <p className="font-bold mb-1.5">{t('support', lang)}</p>
           <a href={`tel:${phone}`} className="ltr-num block text-primary font-bold leading-6 hover:underline" dir="ltr">{fmtPhone(phone)}</a>
-          <p className="text-muted-foreground leading-6 mt-1" dir="ltr">AloShetabOwner@Gmail.com</p>
+          <p className="text-muted-foreground leading-6 mt-1" dir="ltr">info@chizini.ir</p>
           <p className="text-xs text-muted-foreground/70 mt-2">{t('footerLangs', lang)}</p>
         </div>
       </div>

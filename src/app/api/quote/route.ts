@@ -32,7 +32,7 @@ export async function POST(req: Request) {
       customerNationalId: parsed.data.customerNationalId,
       applyReferralDiscount: parsed.data.applyReferralDiscount ?? true,
     });
-    return NextResponse.json({ quote: result.quote, referral: result.referral });
+    return NextResponse.json({ quote: result.quote, referral: result.referral, loyalty: result.loyalty });
   } catch (e) {
     return NextResponse.json({ error: 'QUOTE_FAIL', message: e instanceof Error ? e.message : 'خطای محاسبهٔ قیمت' }, { status: 500 });
   }

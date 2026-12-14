@@ -32,6 +32,7 @@ interface Quote {
   serviceMarkup: number;
   discount: number;
   discountPct: number;
+  discountSrc?: 'REFERRAL' | 'LOYALTY_CUSTOMER' | 'LOYALTY_PARTNER' | 'NONE';
   minInvoiceAdj: number;
   minInvoice: number;
   total: number;
@@ -41,6 +42,7 @@ interface Quote {
 }
 
 type ReferralState = { ok: boolean; state: 'OK' | 'NOT_FOUND' | 'SELF' | 'NONE'; message?: string };
+type LoyaltyState = { tier: 'NONE' | 'CUSTOMER' | 'PARTNER'; tierFa: string; tierEn: string; pct: number; spend: number; remaining: number; nextTierFa: string | null };
 
 const STEPS = ['stepServices', 'stepInfo', 'stepMode', 'stepQuote', 'stepPay'] as const;
 
@@ -54,6 +56,7 @@ export default function OrderWizard() {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [referralCode, setReferralCode] = useState('');
   const [referral, setReferral] = useState<ReferralState | null>(null);
+  const [loyalty, setLoyalty] = useState<LoyaltyState | null>(null);
   const [payMethod, setPayMethod] = useState<'GATEWAY' | 'CARD_TRANSFER'>('GATEWAY');
   const [rrn, setRrn] = useState('');
   const [busy, setBusy] = useState(false);
@@ -95,6 +98,7 @@ export default function OrderWizard() {
       if (!res.ok) throw new Error(d.message ?? t('errGeneric', lang));
       setQuote(d.quote);
       setReferral(d.referral ?? null);
+      setLoyalty(d.loyalty ?? null);
       return d.quote as Quote;
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t('errGeneric', lang));
@@ -139,7 +143,7 @@ export default function OrderWizard() {
           plaque: info.plaque.trim() || null,
           floor: info.floor.trim() || null,
           unit: info.unit.trim() || null,
-          referralCode: referral.ok ? referralCode.trim() : null,
+          referralCode: referral?.ok ? referralCode.trim() : null,
         }),
       });
       const d = await res.json();
@@ -472,9 +476,19 @@ export default function OrderWizard() {
                   {quote.factors.mode !== 1 && <p className="flex justify-between"><span>{t('fMode', lang)}</span><b className="ltr-num" dir="ltr">×{quote.factors.mode}</b></p>}
                   <p className="flex justify-between"><span>{t('fGross', lang)}</span><b className="ltr-num" dir="ltr">{money(quote.grossTotal, lang)}</b></p>
                   <p className="flex justify-between"><span>{t('fServiceMarkup', lang)}</span><b className="ltr-num" dir="ltr">{money(quote.serviceMarkup, lang)}</b></p>
-                  {quote.discount > 0 && <p className="flex justify-between text-emerald-600"><span>{t('fDiscount', lang)}</span><b className="ltr-num" dir="ltr">−{money(quote.discount, lang)}</b></p>}
+                  {quote.discount > 0 && quote.discountSrc === 'REFERRAL' && <p className="flex justify-between text-emerald-600"><span>{t('fDiscount', lang)}</span><b className="ltr-num" dir="ltr">−{money(quote.discount, lang)}</b></p>}
+                  {quote.discount > 0 && (quote.discountSrc === 'LOYALTY_CUSTOMER' || quote.discountSrc === 'LOYALTY_PARTNER') && <p className="flex justify-between text-brand-purple"><span>{t('loyaltyDiscountLine', lang)}</span><b className="ltr-num" dir="ltr">−{money(quote.discount, lang)}</b></p>}
                   {quote.minInvoiceAdj > 0 && <p className="flex justify-between text-amber-600"><span>تعدیل به حداقل فاکتور ({money(quote.minInvoice, lang)})</span><b className="ltr-num" dir="ltr">+{money(quote.minInvoiceAdj, lang)}</b></p>}
                 </div>
+                {/* سطح وفاداری — مشتری = نارنجی | مشتری همکار = بنفش (v1.0) */}
+                {loyalty && loyalty.tier !== 'NONE' && (
+                  <div className="mt-2 flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-bold">
+                    <span className={loyalty.tier === 'PARTNER' ? 'loyalty-badge-partner rounded-full px-2.5 py-1' : 'loyalty-badge-customer rounded-full px-2.5 py-1'}>
+                      {fa ? loyalty.tierFa : loyalty.tierEn}
+                    </span>
+                    {loyalty.pct > 0 && <span className="text-muted-foreground">تخفیف همیشگی {faDigits(loyalty.pct)}٪</span>}
+                  </div>
+                )}
                 <Separator className="my-2" />
                 <p className="flex justify-between text-base">
                   <span className="font-bold">{t('fTotal', lang)}</span>

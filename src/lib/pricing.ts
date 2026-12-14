@@ -7,6 +7,7 @@
 import { db } from '@/lib/db';
 import { getSettings } from '@/lib/settings';
 import { isFirstInvoiceAnyDesk } from '@/lib/referral';
+import { loyaltyFor, pickDiscount, LOYALTY_LABELS } from '@/lib/loyalty';
 import { tehranDateKey } from '@/lib/jalali';
 
 /** پلن ۳۳٪ میز خدمات — فقط خدمات (میز کالا پلن v3 دارد) — مسیر ادمین هم از همین ثابت می‌خواند */
@@ -34,6 +35,7 @@ export interface OrderQuote {
   serviceMarkup: number; // پلن ۳۳٪
   discount: number;
   discountPct: number;
+  discountSrc: 'REFERRAL' | 'LOYALTY_CUSTOMER' | 'LOYALTY_PARTNER' | 'NONE'; // منبع تخفیف — وفاداری v1.0
   minInvoiceAdj: number;
   minInvoice: number;
   total: number; // مبلغ نهایی
@@ -67,6 +69,7 @@ export interface QuoteParams {
 export interface QuoteResult {
   quote: OrderQuote;
   referral: { ok: boolean; state: 'OK' | 'NOT_FOUND' | 'SELF' | 'NONE'; message?: string };
+  loyalty: { tier: 'NONE' | 'CUSTOMER' | 'PARTNER'; tierFa: string; tierEn: string; pct: number; spend: number; remaining: number; nextTierFa: string | null };
 }
 
 /** محاسبهٔ کامل یک پیش‌فاکتور — از /api/orders/rate و /api/orders استفاده می‌شود */
@@ -128,10 +131,9 @@ export async function computeQuote(params: QuoteParams): Promise<QuoteResult> {
   const grossTotal = Math.round(subtotal * factors);
   const serviceMarkup = Math.round(grossTotal * SERVICE_MARKUP_PCT);
 
-  // اعتبارسنجی معرف — گاردها: معرف باید ثبت باشد؛ مشتری ≠ معرف
+  // اعتبارسنجی معرف — گاردها: معرف باید ثبت باشد؛ مشتری ≠ معرف؛ تخفیف معرف فقط یک‌بار (فاکتور اول)
   let referral: QuoteResult['referral'] = { ok: false, state: 'NONE' };
-  let discount = 0;
-  let discountPct = 0;
+  let referralPct = 0;
   const code = (params.referralCode ?? '').trim();
   if (code) {
     const referrer = await db.customer.findUnique({ where: { nationalId: code }, select: { nationalId: true, fullName: true } });
@@ -144,11 +146,21 @@ export async function computeQuote(params: QuoteParams): Promise<QuoteResult> {
       referral = { ok: isFirst, state: isFirst ? 'OK' : 'NOT_FOUND' };
       // تخفیف فقط فاکتور اول (V4.1: تشخیص یکپارچه بین دو میز) — هم‌زمان همان فاکتورِ پورسانت معرف
       if (isFirst && params.applyReferralDiscount) {
-        discountPct = discountPctMax;
-        discount = Math.round((grossTotal + serviceMarkup) * discountPct);
+        referralPct = discountPctMax;
       }
     }
   }
+
+  // ─── وفاداری v1.0: باقی تخفیف‌ها نسبت به خریدهای خود مشتری ───
+  // هر مشتری فقط یک‌بار تخفیف معرف می‌گیرد؛ از فاکتور بعد به بعد، تخفیف از سطح
+  // خرید او می‌آید (مشتری ≥ ۵۰۰م / مشتری همکار ≥ ۳ میلیارد). جمع تخفیف‌ها ممنوع؛
+  // فقط بزرگ‌ترِ (معرف | وفاداری) اعمال می‌شود.
+  const loyalty = params.customerNationalId
+    ? await loyaltyFor({ nationalId: params.customerNationalId })
+    : { tier: 'NONE' as const, spend: 0, pct: 0, threshold: 0, nextTierFa: null, nextTierEn: null, remaining: 0 };
+  const pick = pickDiscount({ referralPct, loyaltyPct: loyalty.pct, loyaltyTier: loyalty.tier });
+  const discountPct = pick.pct / 100;
+  const discount = Math.round((grossTotal + serviceMarkup) * discountPct);
 
   let total = grossTotal + serviceMarkup - discount;
   const minInvoiceAdj = Math.max(0, minInvoice - total);
@@ -163,6 +175,7 @@ export async function computeQuote(params: QuoteParams): Promise<QuoteResult> {
       serviceMarkup,
       discount,
       discountPct,
+      discountSrc: pick.src,
       minInvoiceAdj,
       minInvoice,
       total,
@@ -171,5 +184,14 @@ export async function computeQuote(params: QuoteParams): Promise<QuoteResult> {
       currency,
     },
     referral,
+    loyalty: {
+      tier: loyalty.tier,
+      tierFa: LOYALTY_LABELS[loyalty.tier].fa,
+      tierEn: LOYALTY_LABELS[loyalty.tier].en,
+      pct: loyalty.pct,
+      spend: loyalty.spend,
+      remaining: loyalty.remaining,
+      nextTierFa: loyalty.nextTierFa,
+    },
   };
 }

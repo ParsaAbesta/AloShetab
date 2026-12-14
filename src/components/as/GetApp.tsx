@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useSyncExternalStore, useCallback } from 'react';
-import { Copy, Check, Share2, Smartphone, QrCode, Download, Loader2, Apple, Monitor, MonitorDown } from 'lucide-react';
+import { Copy, Check, Share2, Smartphone, QrCode, Download, Loader2, Apple, Monitor, MonitorDown, Sparkles } from 'lucide-react';
 import { useAs } from './store';
 import { t } from './i18n';
 import { Button } from '@/components/ui/button';
@@ -117,6 +117,14 @@ export function GetAppContent({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className={compact ? 'flex flex-col items-center gap-4 sm:flex-row sm:items-center' : 'flex flex-col items-center gap-5'}>
+      {/* بنر شعار برند — «چیزی‌نی را نصب و کسب‌درآمد کنید» (v1.0) */}
+      <div className="w-full rounded-2xl brand-tricolor-bg p-3.5 text-center text-primary-foreground shadow-sm">
+        <p className="flex items-center justify-center gap-2 text-sm font-extrabold sm:text-base">
+          <Sparkles className="h-4 w-4 text-[#FDBA74]" />
+          {t('installEarn', lang)}
+        </p>
+        {!compact && <p className="mt-1 text-[11px] leading-5 text-white/80 sm:text-xs">{t('installEarnSub', lang)}</p>}
+      </div>
       {/* QR */}
       <div className="flex flex-col items-center gap-2 shrink-0">
         <div className="rounded-2xl border-2 border-primary/20 bg-white p-2.5 shadow-sm">
@@ -246,16 +254,20 @@ export function GetAppContent({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/** دکمهٔ هدر + دیالوگ «دریافت برنامه» */
-export default function GetAppButton() {
+/** دکمهٔ هدر + دیالوگ «دریافت برنامه» — برچسب/استایل سفارشی برای CTA شعار برند */
+export default function GetAppButton({ label, className }: { label?: string; className?: string }) {
   const { lang } = useAs();
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline" className="gap-1.5 rounded-full border-primary/40 text-primary hover:bg-primary hover:text-primary-foreground">
+        <Button
+          size="sm"
+          variant="outline"
+          className={className ?? 'gap-1.5 rounded-full border-primary/40 text-primary hover:bg-primary hover:text-primary-foreground'}
+        >
           <QrCode className="h-4 w-4" />
-          <span className="hidden sm:inline">{t('navGetApp', lang)}</span>
+          <span className="hidden sm:inline">{label ?? t('navGetApp', lang)}</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-lg">

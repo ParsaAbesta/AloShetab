@@ -12,3 +12,11 @@ next-env.d.ts
 # نکتهٔ مهم: keystoreها از ZIP سورس حذف شده‌اند و فقط در LockData-v11.zip هستند؛
 # قاعدهٔ gitignore روی *.keystore برداشته شد تا فایل‌ها در محیط کار همیشه موجود بمانند.
 *.idsig
+
+# گارد قفل‌ها (قانون پروژه — بازگردانی): کلیدها و اطلاعات امنیتی هرگز وارد مخزن نمی‌شوند.
+# بستهٔ رمزگذاری‌شدهٔ Locks در secrets-vault خارج از مخزن نگهداری می‌شود.
+*.keystore
+*.jks
+*Locks*.zip
+*ChiziNiLock*
+aloshetab-logins*.md

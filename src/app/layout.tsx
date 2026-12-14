@@ -2,10 +2,10 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 
-const BASE = "https://aloshetab.ir";
-const TITLE = "میز خدمات الوشتاب | Alo Shetab Service Desk";
+const BASE = "https://aloshetab.ir"; // تا انتقال DNS — پس از اتصال دومین، chizini.ir
+const TITLE = "چیزی‌نی | بازارگاه خدمات و کالا — ChiziNi v1.0";
 const DESCRIPTION =
-  "سفارش آنلاین خدمات فنی، خدماتی و تخصصی — از راه دور یا در محل مشتری. دسته‌بندی حرفه‌ای خدمات، قیمت‌گذاری شفاف، پرداخت امن شاپرک/شتاب، پیگیری با کد رهگیری و میز کالا با قیمت روز بازار.";
+  "بازارگاه خدمات و کالای چیزی‌نی — سفارش آنلاین خدمات فنی، خدماتی و تخصصی از راه دور یا در محل مشتری؛ میز کالا با قیمت روز و ۱٬۰۰۰ تومان ارزان‌تر از دیجی‌کالا، پرداخت امن شاپرک/شتاب، پیگیری با کد رهگیری و ترمینال بازار. هرچی واسه شما مسأله‌ است، واسه ما چیزی‌نی .. .";
 
 // پیام ۲۲ (سئو): دادهٔ ساختاریافته برای گوگل — Organization + WebSite + LocalBusiness
 const jsonLd = {
@@ -14,12 +14,13 @@ const jsonLd = {
     {
       "@type": "Organization",
       "@id": `${BASE}/#org`,
-      name: "الوشتاب",
-      alternateName: "Alo Shetab",
+      name: "چیزی‌نی",
+      alternateName: "ChiziNi",
+      slogan: "هرچی واسه شما مسأله‌ است، واسه ما چیزی‌نی .. .",
       url: BASE,
       logo: `${BASE}/icons/icon-512.png`,
       telephone: "+98-901-470-0109",
-      email: "AloShetabOwner@Gmail.com",
+      email: "info@chizini.ir",
     },
     {
       "@type": "WebSite",
@@ -32,7 +33,7 @@ const jsonLd = {
     {
       "@type": "LocalBusiness",
       "@id": `${BASE}/#business`,
-      name: "میز خدمات الوشتاب",
+      name: "بازارگاه خدمات و کالای چیزی‌نی",
       image: `${BASE}/icons/icon-512.png`,
       url: BASE,
       telephone: "+98-901-470-0109",
@@ -46,13 +47,13 @@ const jsonLd = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(BASE),
-  title: { default: TITLE, template: "%s | الوشتاب" },
+  title: { default: TITLE, template: "%s | چیزی‌نی" },
   description: DESCRIPTION,
   keywords: [
-    "الوشتاب", "میز خدمات", "میز کالا", "سفارش آنلاین خدمات", "خدمات در محل",
-    "تعمیرات", "نظافت", "اسباب‌کشی", "دوربین مداربسته", "Alo Shetab",
+    "چیزی‌نی", "ChiziNi", "الوشتاب", "بازارگاه خدمات", "میز خدمات", "میز کالا", "سفارش آنلاین خدمات", "خدمات در محل",
+    "تعمیرات", "نصب و راه‌اندازی", "دوربین مداربسته", "ترمینال بازار", "هرچی واسه شما مسأله است",
   ],
-  applicationName: "Alo Shetab",
+  applicationName: "ChiziNi",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -65,7 +66,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "الوشتاب",
+    title: "چیزی‌نی",
   },
   alternates: {
     canonical: "/",
@@ -74,12 +75,12 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: BASE,
-    siteName: "الوشتاب",
+    siteName: "چیزی‌نی | ChiziNi",
     title: TITLE,
     description: DESCRIPTION,
     locale: "fa_IR",
     alternateLocale: ["en_US"],
-    images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: "الوشتاب" }],
+    images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: "چیزی‌نی" }],
   },
   twitter: {
     card: "summary",

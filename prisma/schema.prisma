@@ -385,6 +385,10 @@ model ProductOrder {
   referralAmount Int    @default(0) // پیام ۱۹ (V4.1): پورسانت معرف کالا — هنگام تسویهٔ تحویل ثبت می‌شود (محرمانه)
   referralPaid   Boolean @default(false) // پیام ۱۹ (V4.1): واریز به معرف (تب «معرفی‌ها»)
   referralPaidAt DateTime?
+  // ─── وفاداری v1.0: کد معرف یک‌بار؛ باقی تخفیف‌ها نسبت به خریدهای مشتری ──
+  loyaltyTier    String? // NONE | CUSTOMER (≥۵۰۰م) | PARTNER (≥۳ میلیارد) — سطح لحظهٔ ثبت
+  loyaltyPct     Float   @default(0) // درصد تخفیف وفاداری اعمال‌شده (۰ تا ۱۰۰)
+  loyaltyAmount  Int     @default(0) // مبلغ تخفیف وفاداری (تومان)
   courierFee     Int   @default(0) // هزینهٔ ارسال و بسته‌بندی (پیک)
   minInvoiceAdj  Int   @default(0) // تعدیل به حداقل فاکتور ۵٬۰۰۰٬۰۰۰ تومان
   notes      String?

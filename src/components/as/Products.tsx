@@ -72,6 +72,11 @@ interface OrderResult {
   servicesTotal: number;
   minInvoice: number;
   minInvoiceAdj: number;
+  loyaltyTier?: 'NONE' | 'CUSTOMER' | 'PARTNER';
+  loyaltyTierFa?: string;
+  loyaltyPct?: number;
+  loyaltyAmount?: number;
+  discountSrc?: 'REFERRAL' | 'LOYALTY_CUSTOMER' | 'LOYALTY_PARTNER' | 'NONE';
   leadTimeDays: string;
   paySheba: boolean;
   sheba: string | null;
@@ -198,6 +203,10 @@ function OrderDialog({ p, lang, minInvoice, onClose }: { p: ProductLite; lang: '
             )}
             {done.servicesTotal > 0 && (
               <p className="flex justify-between"><span>{fa ? 'خدمات کنار خرید' : 'Add-on services'}</span><b className="ltr-num" dir="ltr">{money(done.servicesTotal, lang)}</b></p>
+            )}
+            {/* وفاداری v1.0 — تخفیف خریدمحور (مشتری = نارنجی | همکار = بنفش) */}
+            {(done.loyaltyAmount ?? 0) > 0 && (
+              <p className="flex justify-between text-brand-purple"><span>{fa ? `تخفیف وفاداری ${toFa(String(done.loyaltyPct ?? 0))}٪ — سطح «${done.loyaltyTierFa ?? ''}»` : `Loyalty discount ${done.loyaltyPct ?? 0}% — ${done.loyaltyTierFa ?? ''} tier`}</span><b className="ltr-num" dir="ltr">− {money(done.loyaltyAmount ?? 0, lang)}</b></p>
             )}
             {done.minInvoiceAdj > 0 && (
               <p className="flex justify-between text-amber-700 dark:text-amber-400"><span>{fa ? `تعدیل به حداقل فاکتور (${money(done.minInvoice, lang)})` : `Min-invoice adjustment (${money(done.minInvoice, lang)})`}</span><b className="ltr-num" dir="ltr">+ {money(done.minInvoiceAdj, lang)}</b></p>
