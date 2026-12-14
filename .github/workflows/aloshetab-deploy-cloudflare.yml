@@ -10,7 +10,7 @@ name: deploy-cloudflare-ir
 #   2) CLOUDFLARE_API_TOKEN   → توکن با الگوی «Edit Cloudflare Workers»
 #   3) CLOUDFLARE_ACCOUNT_ID  → شناسهٔ اکانت Cloudflare
 # اجرا: تب Actions → deploy-cloudflare-ir → Run workflow
-# خروجی: Worker «aloshetab-ir» + لینک workers.dev برای آزمون؛
+# خروجی: Worker «chizini» + لینک workers.dev برای آزمون؛
 #        اتصال دامنهٔ aloshetab.ir از پنل Cloudflare (Custom Domain) انجام می‌شود.
 
 on:
@@ -33,10 +33,10 @@ jobs:
           cat > wrangler.jsonc <<'EOF_WRANGLER'
           {
             // ─── AloShetab v5.1-IR — استقرار روی Cloudflare Workers (مسیر رسمی OpenNext) ───
-            // نام Worker: aloshetab-ir  →  آدرس آزمایشی: https://aloshetab-ir.<account>.workers.dev
+            // نام Worker: chizini  →  آدرس آزمایشی: https://chizini.chizini.workers.dev
             // دامنهٔ اصلی (aloshetab.ir) بعداً از پنل Cloudflare به‌صورت Custom Domain وصل می‌شود.
             "$schema": "node_modules/wrangler/config-schema.json",
-            "name": "aloshetab-ir",
+            "name": "chizini",
             "main": ".open-next/worker.js",
             "compatibility_date": "2025-04-01",
             "compatibility_flags": ["nodejs_compat"],
@@ -261,7 +261,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: echo "$DATABASE_URL" | npx wrangler secret put DATABASE_URL --name aloshetab-ir
+        run: echo "$DATABASE_URL" | npx wrangler secret put DATABASE_URL --name chizini
 
       - name: Deploy to Cloudflare Workers
         id: deploy
@@ -300,10 +300,10 @@ jobs:
       - name: Done
         run: |
           echo "=============================================="
-          echo "  Worker «aloshetab-ir» deployed."
-          echo "  Test URL: https://aloshetab-ir.<YOUR-SUBDOMAIN>.workers.dev"
+          echo "  Worker «chizini» deployed."
+          echo "  Test URL: https://chizini.chizini.workers.dev"
           echo "  Next: attach custom domain aloshetab.ir in"
-          echo "  Cloudflare Dashboard → Workers & Pages → aloshetab-ir → Settings → Domains & Routes"
+          echo "  Cloudflare Dashboard → Workers & Pages → chizini → Settings → Domains & Routes"
           echo "  Acceptance test: python3 deploy/post_deploy_check.py"
           echo "=============================================="
 # ─── پایان فایل v5.2 ─── اگر بعد از این خط خط دیگری وجود داشت (مثل run: یا - name: Done) یعنی در پیست چیزی اضافه چسبیده؛ آن اضافه‌ها را کامل حذف کنید ───
