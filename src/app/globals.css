@@ -183,3 +183,295 @@
 .as-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   چیزی‌نی Magic v1 — لایهٔ جادویی رابط (سه‌بعدی، متحرک، واکنش‌گرا)
+   ─────────────────────────────────────────────────────────────────────
+   قواعد برند سه‌رنگ حفظ می‌شود: سبز = تعامل اصلی | بنفش = لایهٔ ویژه |
+   نارنجی = قیمت/CTA/انرژی. هیچ رنگ تازه‌ای معرفی نمی‌شود.
+   قواعد مهندسی این لایه:
+   • انیمیشن‌ها فقط روی transform/translate/scale/opacity (GPU-friendly).
+   • پس‌زمینهٔ شفق قطبی (aurora) با position:fixed و z-index:-1 زیر محتواست
+     و pointer-events نمی‌گیرد؛ پس هیچ‌وقت مانع کلیک یا اسکرول افقی نمی‌شود.
+   • همهٔ افکت‌های تزئینی در prefers-reduced-motion خاموش می‌شوند.
+   • RTL-first: کلاس‌ها با inset/translate خنثی‌جهت‌اند (چپ/راست فرقی ندارد).
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ─── ۱) شفق قطبی محیطی — پس‌زمینهٔ زندهٔ پوستهٔ اپ ──────────────────── */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: -12%; /* بزرگ‌تر از دید تا با جابه‌جایی، لبهٔ بریده دیده نشود */
+  z-index: -1;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  will-change: transform, opacity;
+  transform: translate3d(0, 0, 0);
+}
+/* لایهٔ بالا: سبز برند + بنفش ویژه — درگِ آرام به سمت راستِ بالا */
+body::before {
+  background-image:
+    radial-gradient(42rem 42rem at 84% -6%, rgba(124, 58, 237, 0.13), transparent 70%),
+    radial-gradient(52rem 34rem at 6% -14%, rgba(23, 122, 103, 0.16), transparent 72%);
+  animation: cn-aurora-a 26s ease-in-out infinite alternate;
+}
+/* لایهٔ پایین: بنفش + نارنجی انرژی — درگِ آرام به سمت چپِ پایین */
+body::after {
+  background-image:
+    radial-gradient(40rem 40rem at 4% 108%, rgba(249, 115, 22, 0.10), transparent 70%),
+    radial-gradient(46rem 36rem at 98% 112%, rgba(124, 58, 237, 0.12), transparent 72%);
+  animation: cn-aurora-b 32s ease-in-out infinite alternate;
+}
+/* حالت شب: شفق کمی پررنگ‌تر تا جادو در تاریکی هم دیده شود */
+.dark body::before {
+  background-image:
+    radial-gradient(42rem 42rem at 84% -6%, rgba(124, 58, 237, 0.22), transparent 70%),
+    radial-gradient(52rem 34rem at 6% -14%, rgba(42, 166, 140, 0.18), transparent 72%);
+}
+.dark body::after {
+  background-image:
+    radial-gradient(40rem 40rem at 4% 108%, rgba(251, 145, 71, 0.13), transparent 70%),
+    radial-gradient(46rem 36rem at 98% 112%, rgba(162, 120, 255, 0.18), transparent 72%);
+}
+@keyframes cn-aurora-a {
+  from { transform: translate3d(-2%, -1.2%, 0) scale(1); opacity: 0.82; }
+  to   { transform: translate3d(2.4%, 1.4%, 0) scale(1.06); opacity: 1; }
+}
+@keyframes cn-aurora-b {
+  from { transform: translate3d(2%, 1.2%, 0) scale(1.05); opacity: 0.78; }
+  to   { transform: translate3d(-2.4%, -1.4%, 0) scale(1); opacity: 0.95; }
+}
+
+/* ─── ۲) cn-glass — کارت شیشه‌ای (بلور + مرز گرادیانی سه‌رنگ) ─────────
+   پس‌زمینهٔ نیمه‌شفاف با CSS var های موجود؛ مرز گرادیانی ۱px با ترفند
+   mask در ::before (تا با border-radius گرد هم بخواند؛ border-image گرد نمی‌شود).
+   چون این کلاس بیرون از @layer است، از bg-card پیش‌فرض Card عبور می‌کند. */
+.cn-glass {
+  /* توجه: position اینجا ست نمی‌شود تا fixed کوکت‌های این کلاس نشکند؛
+     هر کاربر کلاس باید relative (یا fixed) داشته باشد تا مرز گرادیانی ::before درست جا بگیرد. */
+  isolation: isolate;
+  background-color: hsl(var(--card) / 0.72);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+  border-color: transparent; /* مرز را ::before گرادیانی می‌کشد */
+  box-shadow:
+    0 1px 2px hsl(var(--primary) / 0.06),
+    0 14px 36px -14px hsl(var(--primary) / 0.28),
+    inset 0 1px 0 hsl(0 0% 100% / 0.30);
+}
+.cn-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background-image: linear-gradient(
+    135deg,
+    hsl(var(--primary) / 0.55) 0%,
+    color-mix(in srgb, var(--brand-purple) 45%, transparent) 52%,
+    color-mix(in srgb, var(--brand-orange) 40%, transparent) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: -1; /* مرز زیر متن کارت، روی پس‌زمینهٔ شیشه — با isolation ایمن است */
+}
+/* فالبک مرورگرهای بدون mask-composite: مرز سادهٔ برند به‌جای گرادیان */
+@supports not ((-webkit-mask-composite: xor) or (mask-composite: exclude)) {
+  .cn-glass { border-color: hsl(var(--border)); }
+  .cn-glass::before { content: none; }
+}
+/* حالت شب: هلال سفید داخل شیشه ملایم‌تر می‌شود */
+.dark .cn-glass {
+  box-shadow:
+    0 1px 2px hsl(var(--primary) / 0.10),
+    0 14px 36px -14px hsl(var(--primary) / 0.45),
+    inset 0 1px 0 hsl(0 0% 100% / 0.07);
+}
+/* نسخهٔ رنگ‌و‌روغن‌دار: شیشه با ته‌رنگ سبز برند (برای بنرها و کادرهای ویژه) */
+.cn-glass-tint {
+  background-color: hsl(var(--primary) / 0.06);
+}
+
+/* ─── ۳) cn-tilt3d — چرخش سه‌بعدی روی هاور (بدون جاوااسکریپت) ─────────
+   perspective + rotateX/rotateY + scale ۱٫۰۲ + سایهٔ پویا. فقط دستگاه‌های
+   با ماوس واقعی (hover:hover) — لمس گوشی هاور چسبنده نمی‌گیرد. */
+.cn-tilt3d {
+  transform-style: preserve-3d;
+  transition:
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 220ms ease;
+}
+@media (hover: hover) {
+  .cn-tilt3d:hover {
+    transform: perspective(900px) rotateX(1.8deg) rotateY(-1.8deg) translateY(-4px) scale(1.02);
+    box-shadow:
+      0 22px 48px -18px hsl(var(--primary) / 0.42),
+      0 8px 22px -10px color-mix(in srgb, var(--brand-purple) 28%, transparent),
+      inset 0 1px 0 hsl(0 0% 100% / 0.30);
+  }
+  .cn-tilt3d:active {
+    transform: perspective(900px) scale(0.99);
+    transition-duration: 120ms;
+  }
+}
+
+/* ─── ۴) cn-shimmer — اسکلتون بارگذاری برند ─────────────────────────── */
+@keyframes cn-shimmer-sweep {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%); }
+}
+.cn-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: hsl(var(--muted));
+}
+.cn-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(
+    90deg,
+    transparent 20%,
+    hsl(var(--background) / 0.65) 50%,
+    transparent 80%
+  );
+  animation: cn-shimmer-sweep 1.6s ease-in-out infinite;
+}
+
+/* ─── ۵) cn-gradient-text — متن گرادیانی متحرک بخش‌ها ─────────────────
+   سبز → بنفش → نارنجی (همان سه‌رنگ برند). با background-size ۲۰۰٪ و پنِ
+   ۲۰۰٪ حلقهٔ بی‌درز می‌سازد. فقط برای عنوان‌های h2 — خوانا و حیاتی نیست. */
+@keyframes cn-gradient-pan {
+  from { background-position: 0% 50%; }
+  to   { background-position: 200% 50%; }
+}
+.cn-gradient-text {
+  background-image: linear-gradient(90deg, var(--brand-green) 0%, var(--brand-purple) 50%, var(--brand-orange) 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: cn-gradient-pan 9s linear infinite;
+}
+
+/* ─── ۶) cn-float — شناوری آرام آیکون‌ها و نشان‌های تزئینی ─────────── */
+@keyframes cn-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50%      { transform: translateY(-7px) rotate(1.2deg); }
+}
+.cn-float {
+  animation: cn-float 6.5s ease-in-out infinite;
+}
+
+/* ─── ۷) cn-glow — درخشش آرام برای بنر ویژهٔ پنل ───────────────────── */
+@keyframes cn-glow {
+  0%, 100% { box-shadow: 0 0 0 1px hsl(var(--primary) / 0.10), 0 0 22px -6px hsl(var(--primary) / 0.25); }
+  50%      { box-shadow: 0 0 0 1px hsl(var(--primary) / 0.22), 0 0 34px -4px hsl(var(--primary) / 0.45); }
+}
+.cn-glow { animation: cn-glow 3.6s ease-in-out infinite; }
+
+/* ─── ۸) cn-enter — ورود نرم کارت‌ها (stagger با nth-child) ───────────
+   روی translate/scale انیمیت می‌شود نه transform — تا با tilt سه‌بعدیِ
+   هاور تضاد پیدا نکند (دو پراپرتی مستقل ترکیب می‌شوند). */
+@keyframes cn-enter {
+  from { opacity: 0; translate: 0 16px; scale: 0.985; }
+  to   { opacity: 1; translate: 0 0; scale: 1; }
+}
+.cn-enter {
+  animation: cn-enter 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.cn-enter:nth-child(2) { animation-delay: 55ms; }
+.cn-enter:nth-child(3) { animation-delay: 110ms; }
+.cn-enter:nth-child(4) { animation-delay: 165ms; }
+.cn-enter:nth-child(5) { animation-delay: 220ms; }
+.cn-enter:nth-child(6) { animation-delay: 275ms; }
+.cn-enter:nth-child(7) { animation-delay: 330ms; }
+.cn-enter:nth-child(8) { animation-delay: 385ms; }
+.cn-enter:nth-child(n + 9) { animation-delay: 430ms; }
+
+/* ─── ۹) ترنزیشن نرم سراسری + رینگ فوکوس + اسکرول‌بار برند ──────────
+   داخل @layer base تا utility های آماده (transition-colors و ...) همیشه
+   بر این پیش‌فرض‌ها غلبه کنند. */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--primary) / 0.4) transparent;
+  }
+  html::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+  html::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, hsl(var(--primary) / 0.5), color-mix(in srgb, var(--brand-purple) 45%, transparent));
+    background-clip: padding-box;
+    border: 2px solid transparent;
+    border-radius: 99px;
+  }
+  html::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  button,
+  a,
+  summary,
+  input,
+  select,
+  textarea,
+  [role="button"],
+  [role="menuitem"] {
+    transition-property: color, background-color, border-color, box-shadow, opacity, translate, scale, transform;
+    transition-duration: 200ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary) / 0.9);
+    outline-offset: 2px;
+  }
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  [role="button"]:focus-visible {
+    box-shadow: 0 0 0 4px hsl(var(--primary) / 0.14);
+  }
+}
+
+/* ─── ۱۰) احترام به prefers-reduced-motion — خاموشی جادو ──────────────
+   کاربرانی که حرکت کمتر می‌خواهند: شفق، شناوری، درخشش، شimmer، ورود و
+   tilt سه‌بعدی و ترنزیشن‌های سراسری خاموش/بی‌اثر می‌شوند. */
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after,
+  .cn-float,
+  .cn-gradient-text,
+  .cn-glow,
+  .cn-enter,
+  .cn-shimmer::after {
+    animation: none !important;
+  }
+  .cn-shimmer::after {
+    content: none;
+  }
+  .cn-tilt3d,
+  .cn-tilt3d:hover,
+  .cn-tilt3d:active {
+    transform: none !important;
+    transition: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

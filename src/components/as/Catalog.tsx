@@ -136,7 +136,7 @@ function ServiceCard({ s, lang }: { s: ServiceLite; lang: Lang }) {
   }
 
   return (
-    <Card className="group relative overflow-hidden transition-all hover:shadow-md hover:-translate-y-0.5">
+    <Card className="cn-glass cn-tilt3d cn-enter group relative overflow-hidden">
       <CardContent className="p-4 flex flex-col gap-3 h-full">
         <div className="flex items-start gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -268,7 +268,7 @@ function ServiceCard({ s, lang }: { s: ServiceLite; lang: Lang }) {
 
         <div className="mt-auto flex items-center justify-between gap-2">
           <div>
-            <p className="text-sm font-extrabold text-primary">{priceLabel(s, lang)}</p>
+            <p className="text-sm font-extrabold text-brand-orange">{priceLabel(s, lang)}</p>
             {!s.isMisc && (
               <p className="text-[10px] text-muted-foreground">
                 {s.percentValue != null ? t('percentUnit', lang) : curLabel(s.currency, lang)}
@@ -389,8 +389,8 @@ export default function Catalog() {
     <div className="mx-auto max-w-6xl px-3 sm:px-4 pb-10">
       {/* Hero */}
       <section className="relative mt-4 overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-primary/85 to-emerald-800 px-5 py-10 sm:px-10 sm:py-14 text-primary-foreground shadow-lg">
-        <div className="absolute -top-16 -start-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
-        <div className="absolute -bottom-20 -end-10 h-64 w-64 rounded-full bg-amber-400/20 blur-2xl" />
+        <div className="cn-float absolute -top-16 -start-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
+        <div className="cn-float absolute -bottom-20 -end-10 h-64 w-64 rounded-full bg-amber-400/20 blur-2xl" style={{ animationDelay: '-3.2s' }} />
         <div className="relative max-w-2xl">
           <h1 className="text-2xl sm:text-4xl font-extrabold leading-snug">{t('heroTitle', lang)}</h1>
           <p className="mt-3 text-sm sm:text-base leading-7 opacity-90">{t('heroSub', lang)}</p>
@@ -410,7 +410,7 @@ export default function Catalog() {
       <section className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {TRUST.map((tr, i) => (
           <motion.div key={tr.titleKey} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}>
-            <Card className="h-full">
+            <Card className="cn-glass relative h-full">
               <CardContent className="p-4">
                 <tr.icon className="h-6 w-6 text-primary" />
                 <p className="mt-2 font-bold text-sm">{t(tr.titleKey, lang)}</p>
@@ -425,7 +425,7 @@ export default function Catalog() {
       <section className="mt-10">
         <div className="flex items-end justify-between gap-3">
           <div>
-            <h2 className="text-xl sm:text-2xl font-extrabold">{t('chooseServices', lang)}</h2>
+            <h2 className="cn-gradient-text text-xl sm:text-2xl font-extrabold">{t('chooseServices', lang)}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{t('chooseServicesSub', lang)}</p>
           </div>
           {services && (
@@ -512,10 +512,10 @@ export default function Catalog() {
 
       {/* مسیر سفارش */}
       <section className="mt-12">
-        <h2 className="text-xl sm:text-2xl font-extrabold">{t('steps', lang)}</h2>
+        <h2 className="cn-gradient-text text-xl sm:text-2xl font-extrabold">{t('steps', lang)}</h2>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {JOURNEY.map((j, i) => (
-            <Card key={j.titleKey}>
+            <Card key={j.titleKey} className="cn-glass relative">
               <CardContent className="p-4 flex gap-3">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-extrabold">
                   {money(i + 1, lang)}

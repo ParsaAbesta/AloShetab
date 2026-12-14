@@ -362,7 +362,7 @@ function ProductCard({ p, lang, onOrder }: { p: ProductLite; lang: 'fa' | 'en'; 
   const isGoods = p.section === 'GOODS';
   const whList = (p.warehousePrices ?? []).slice(0, 4); // لیست بروزترین قیمت انبارها (ارزان‌ترین اول)
   return (
-    <Card className="group transition-all hover:shadow-md hover:-translate-y-0.5">
+    <Card className="cn-glass cn-tilt3d cn-enter group relative">
       <CardContent className="flex h-full flex-col gap-3 p-4">
         <div className="flex items-start gap-3">
           <ArtTile subject={subjectForProduct(p.category, p.key)} className="h-12 w-12" />
@@ -424,7 +424,7 @@ function ProductCard({ p, lang, onOrder }: { p: ProductLite; lang: 'fa' | 'en'; 
         <Separator />
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-base font-extrabold text-primary ltr-num" dir="ltr">{p.price === 0 ? (fa ? 'رایگان' : 'Free') : money(p.price, lang)}</p>
+            <p className="text-base font-extrabold text-brand-orange ltr-num" dir="ltr">{p.price === 0 ? (fa ? 'رایگان' : 'Free') : money(p.price, lang)}</p>
             <p className="text-[10px] text-muted-foreground">
               {isGoods
                 ? (fa ? `پایهٔ فروش · کارشناس +${faDigits(String(Math.round(p.expertSharePct * 100)))}٪ و پلتفرم +${faDigits(String(Math.round(p.platformMarginPct * 100)))}٪ و پیک در پرداخت` : `Sell base · expert +${Math.round(p.expertSharePct * 100)}% & platform +${Math.round(p.platformMarginPct * 100)}% & courier at checkout`)
@@ -480,7 +480,7 @@ export default function Products({ own: ownView = false }: { own?: boolean } = {
   return (
     <div className="mx-auto max-w-6xl px-3 sm:px-4 pb-10">
       <section className="relative mt-4 overflow-hidden rounded-3xl bg-gradient-to-br from-teal-700 via-teal-800 to-emerald-900 px-5 py-10 sm:px-10 text-primary-foreground shadow-lg">
-        <div className="absolute -top-14 -end-14 h-52 w-52 rounded-full bg-white/10 blur-2xl" />
+        <div className="cn-float absolute -top-14 -end-14 h-52 w-52 rounded-full bg-white/10 blur-2xl" />
         <div className="relative max-w-2xl">
           <h1 className="text-2xl sm:text-4xl font-extrabold leading-snug">{t('productsTitle', lang)}</h1>
           <p className="mt-3 text-sm sm:text-base leading-7 opacity-90">{t('productsSub', lang)}</p>

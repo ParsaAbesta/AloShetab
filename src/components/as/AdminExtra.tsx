@@ -69,6 +69,21 @@ export function InventoryTab({ lang }: { lang: 'fa' | 'en' }) {
   const [reason, setReason] = useState('');
   const [addDlg, setAddDlg] = useState(false);
   const [offersDlg, setOffersDlg] = useState<InvProduct | null>(null);
+  const [impBusy, setImpBusy] = useState(false);
+
+  // واردات یک‌کلیکی تعرفهٔ یکپارچهٔ ۱۴۰۵/۹/۲۴ — خدمات + کالا + انبارها + عرضهٔ پایهٔ انباری
+  async function runCatalogImport() {
+    setImpBusy(true);
+    try {
+      const r = await post<{ ok: boolean; tariffDate: string; services: { created: number; skipped: number }; products: { created: number; skipped: number }; warehouses: { created: number; skipped: number }; offers: { created: number; skipped: number } }>('/api/admin/catalog-import', {});
+      toast.success(`تعرفهٔ ${faDigits(r.tariffDate)} وارد شد — خدمات: ${faDigits(r.services.created)} | کالا: ${faDigits(r.products.created)} | انبار: ${faDigits(r.warehouses.created)} | عرضهٔ انباری: ${faDigits(r.offers.created)}`);
+      load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'خطای واردات تعرفه');
+    } finally {
+      setImpBusy(false);
+    }
+  }
 
   const load = useCallback(() => {
     api<{ products: InvProduct[] }>(`/api/admin/inventory?section=${section === 'ALL' ? '' : section}`)
@@ -106,6 +121,17 @@ export function InventoryTab({ lang }: { lang: 'fa' | 'en' }) {
         <p className="text-xs text-muted-foreground">
           {isFa ? 'پلن v3 (پیام ۱۴): پایهٔ فروش = گران‌ترین فروشگاه | خرید از ارزان‌ترین انبار | موجودی فقط از بروزترین انبار. افزودنی پرداخت = سهم کارشناس (۱۶٫۵–۲۰٪+) + افزایش قیمت پلتفرم (۱۰–۱۶٫۵٪) + پیک — فقط در صفحهٔ پرداخت؛ حداقل فاکتور ۵٬۰۰۰٬۰۰۰ تومان. فقط قیمت‌های بعد از ۱۴۰۵/۰۸/۱۰ نمایش داده می‌شوند.' : 'Plan v3: sell base = priciest store | buy from cheapest warehouse | stock only from freshest quote. Checkout markup = expert share (16.5–20%+) + platform margin (10–16.5%) + courier — only at checkout; 5M Toman minimum invoice. Only prices dated after 1405/08/10 are shown.'}
         </p>
+      </div>
+
+      <div className="cn-glass cn-glass-tint cn-glow relative mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-primary/25 bg-primary/5 p-2.5">
+        <WarehouseIcon className="h-4 w-4 text-primary" />
+        <p className="text-xs font-semibold">
+          {isFa ? 'تعرفهٔ یکپارچهٔ ۱۴۰۵/۹/۲۴ — ۱۹۴ خدمت (مبنای سنجاق/آچاره، سقف بازار تهران) + ۵۹ کالای دیجیتال + ۱۱ انبار/تأمین‌کننده با آدرس و راه ارتباطی + ترتیب «ارزان‌ترین انبار» برای هر کالا:' : 'Tariff 1405/09/24 — 194 services + 59 digital goods + 11 warehouses with contacts + cheapest-warehouse order per item:'}
+        </p>
+        <Button size="sm" onClick={runCatalogImport} disabled={impBusy} className="mr-auto">
+          {impBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+          {impBusy ? (isFa ? 'در حال واردات…' : 'Importing…') : (isFa ? 'واردات تعرفهٔ ۱۴۰۵/۹/۲۴' : 'Import 1405/09/24 tariff')}
+        </Button>
       </div>
 
       {!items ? (

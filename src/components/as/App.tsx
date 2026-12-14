@@ -117,10 +117,10 @@ function OwnSoon() {
   const fa = lang === 'fa';
   return (
     <div className="mx-auto max-w-2xl px-4 py-14">
-      <Card className="relative overflow-hidden text-center">
+      <Card className="cn-glass cn-tilt3d cn-enter relative overflow-hidden text-center">
         <span aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#F5B841]/10 blur-2xl" />
         <CardContent className="flex flex-col items-center gap-4 py-12">
-          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+          <span className="cn-float flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary shadow-[0_8px_24px_-8px_hsl(var(--primary)/0.45)]">
             <Sparkles className="h-8 w-8" />
           </span>
           <p className="text-lg font-extrabold">
@@ -147,9 +147,9 @@ function MizkalaDisabled() {
   const fa = lang === 'fa';
   return (
     <div className="mx-auto max-w-2xl px-4 py-14">
-      <Card className="text-center">
+      <Card className="cn-glass cn-tilt3d cn-enter relative text-center">
         <CardContent className="flex flex-col items-center gap-4 py-12">
-          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+          <span className="cn-float flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary shadow-[0_8px_24px_-8px_hsl(var(--primary)/0.45)]">
             <ShoppingBag className="h-8 w-8" />
           </span>
           <p className="text-lg font-extrabold">
@@ -223,7 +223,7 @@ function Header() {
                 {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </Button>
             </SheetTrigger>
-            <SheetContent side={lang === 'fa' ? 'right' : 'left'} className="w-72">
+            <SheetContent side={lang === 'fa' ? 'right' : 'left'} className="cn-glass w-72">
               <SheetTitle className="flex items-center gap-2">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                   <Zap className="h-4 w-4" />
