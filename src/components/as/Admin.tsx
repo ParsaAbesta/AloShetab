@@ -167,7 +167,7 @@ function LoginScreen({ onLogin }: { onLogin: (s: { role: 'OWNER' | 'ADMIN'; disp
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Lock className="h-5 w-5" /></span>
             <div>
               <h1 className="font-extrabold">{t('adminLogin', lang)}</h1>
-              <p className="text-[11px] text-muted-foreground">aloshetab.ir/admin</p>
+              <p className="text-[11px] text-muted-foreground">chizini.ir/admin</p>
             </div>
           </div>
           <div className="space-y-1.5">

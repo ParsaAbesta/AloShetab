@@ -21,9 +21,9 @@ function useAppUrl(): string {
 // بسته‌ها در GitHub Releases منتشر می‌شوند؛ لینکِ releases/latest همیشه
 // آخرین نسخه را می‌دهد. نصب اصلی روی هر سه پلتفرم همان PWA رسمی است.
 const RELEASES = 'https://github.com/ParsaAbesta/Aloshetab/releases';
-const APK_IR = `${RELEASES}/latest/download/AloShetab-v1.0.apk`; // پیام ۲۵: رونمایی با نام AloShetab v1.0 — بدون پسوند IR
-const APK_WORLD = `${RELEASES}/latest/download/AloShetab-World.apk`;
-const WIN_PKG = `${RELEASES}/latest/download/AloShetab-Windows-x64.zip`;
+const APK_IR = `${RELEASES}/latest/download/ChiziNi-v1.0.apk`; // پیام ۲۵: رونمایی با نام ChiziNi v1.0 — بدون پسوند IR
+const APK_WORLD = `${RELEASES}/latest/download/ChiziNi-World.apk`;
+const WIN_PKG = `${RELEASES}/latest/download/ChiziNi-Windows-x64.zip`;
 
 type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -97,7 +97,7 @@ export function GetAppContent({ compact = false }: { compact?: boolean }) {
   async function shareLink() {
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'Alo Shetab — الوشتاب', text: fa ? 'سامانهٔ الوشتاب' : 'Alo Shetab app', url });
+        await navigator.share({ title: 'ChiziNi — چیزی‌نی', text: fa ? 'سامانهٔ چیزی‌نی' : 'ChiziNi app', url });
       } else {
         await navigator.clipboard.writeText(url);
         setCopied(true);

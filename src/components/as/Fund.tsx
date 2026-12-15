@@ -1,6 +1,6 @@
 'use client';
 
-// ─── پیام ۲۷ (بازسازی): Fund — صندوق حمایت و مشارکت هلدینگ الوشتاب (POST /api/fund)
+// ─── پیام ۲۷ (بازسازی): Fund — صندوق حمایت و مشارکت هلدینگ چیزی‌نی (POST /api/fund)
 // دو مسیر: درخواست حمایت (SUPPORT) و اعلام مشارکت (CONTRIBUTE) — مدل FundRequest
 import { useState } from 'react';
 import { motion } from 'framer-motion';

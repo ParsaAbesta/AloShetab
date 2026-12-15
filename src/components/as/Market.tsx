@@ -1,6 +1,6 @@
 'use client';
 
-// ─── پیام ۲۴: ترمینال بازار ایران — تلفیق سورس اپ «ترمینال بازار» داخل الوشتاب ───
+// ─── پیام ۲۴: ترمینال بازار ایران — تلفیق سورس اپ «ترمینال بازار» داخل چیزی‌نی ───
 // نرخ‌های لحظه‌ای ارز/طلا/سکه از موتور قیمت بروز (tgju.org) — فقط نسخهٔ ایران
 import { useCallback, useEffect, useState } from 'react';
 import { Banknote, Clock, Coins, Loader2, RefreshCw, TrendingUp } from 'lucide-react';

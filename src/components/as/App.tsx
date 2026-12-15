@@ -128,7 +128,7 @@ function OwnSoon() {
           </p>
           <p className="max-w-md text-sm leading-7 text-muted-foreground">
             {fa
-              ? 'تا تکمیل دیتای محصولات و نمونه‌کارهای واقعی، این بخش طبق قاعدهٔ طلایی الوشتاب با برچسب «به‌زودی» بسته است — چیزی ناقص یا جعلی نمایش داده نمی‌شود. سفارش میز کالا و خدمات کامل فعال است.'
+              ? 'تا تکمیل دیتای محصولات و نمونه‌کارهای واقعی، این بخش طبق قاعدهٔ طلایی چیزی‌نی با برچسب «به‌زودی» بسته است — چیزی ناقص یا جعلی نمایش داده نمی‌شود. سفارش میز کالا و خدمات کامل فعال است.'
               : 'Until real product and portfolio data is complete, this section stays closed with an honest “coming soon” label — nothing fake is shown. Goods desk and services ordering remain fully active.'}
           </p>
           <div className="flex gap-2">

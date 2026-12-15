@@ -3,7 +3,7 @@ import type { MetadataRoute } from 'next';
 // پیام ۲۲ (سئو): سایت‌مپ رسمی — در Google Search Console ثبت می‌شود
 export const dynamic = 'force-static';
 
-const BASE = 'https://aloshetab.ir';
+const BASE = 'https://www.chizini.ir';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [

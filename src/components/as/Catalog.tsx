@@ -406,7 +406,7 @@ export default function Catalog() {
         </div>
       </section>
 
-      {/* چرا الوشتاب */}
+      {/* چرا چیزی‌نی */}
       <section className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {TRUST.map((tr, i) => (
           <motion.div key={tr.titleKey} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}>

@@ -50,8 +50,8 @@ export function SgInvoiceView({ order, onClose }: { order: SgOrderView; onClose?
           <div className="rounded-t-2xl bg-gradient-to-l from-emerald-700 to-emerald-950 px-5 py-4 text-white">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-lg font-extrabold tracking-tight">الوشتاب — سفارش‌گیر</p>
-                <p className="text-[11px] text-white/75">AloShetab Holding — Order Desk · www.AloShetab.ir</p>
+                <p className="text-lg font-extrabold tracking-tight">چیزی‌نی — سفارش‌گیر</p>
+                <p className="text-[11px] text-white/75">ChiziNi Holding — Order Desk · www.ChiziNi.ir</p>
               </div>
               <div className="text-left text-xs leading-5">
                 <p>{en ? 'Order code' : 'کد سفارش'}: <span className="font-extrabold ltr-num" dir="ltr">{order.code}</span></p>
@@ -169,8 +169,8 @@ export function SgInvoiceView({ order, onClose }: { order: SgOrderView; onClose?
 
             <p className="mt-4 border-t border-dashed pt-2 text-[11px] leading-5 text-muted-foreground">
               {en
-                ? 'This invoice is registered and organized on the AloShetab server and sent to the company email and admin panel. Support: info@aloshetab.ir'
-                : 'این فاکتور روی سرور الو شتاب ثبت و سازماندهی شده و به ایمیل شرکت و پنل ادمین ارسال می‌شود. پشتیبانی: info@aloshetab.ir'}
+                ? 'This invoice is registered and organized on the ChiziNi server and sent to the company email and admin panel. Support: info@chizini.ir'
+                : 'این فاکتور روی سرور الو شتاب ثبت و سازماندهی شده و به ایمیل شرکت و پنل ادمین ارسال می‌شود. پشتیبانی: info@chizini.ir'}
             </p>
           </div>
         </div>

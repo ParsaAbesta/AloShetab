@@ -3,13 +3,13 @@ import type { Metadata } from "next";
 // پیام ۲۵: سیاست حفظ حریم خصوصی — الزام پنل انتشار در کافه بازار/مایکت
 export const metadata: Metadata = {
   title: "سیاست حفظ حریم خصوصی",
-  description: "حریم خصوصی و نحوهٔ پردازش داده‌ها در الوشتاب",
+  description: "حریم خصوصی و نحوهٔ پردازش داده‌ها در چیزی‌نی",
 };
 
 export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-2xl px-4 py-10 leading-7" dir="rtl">
-      <h1 className="mb-2 text-2xl font-extrabold">سیاست حفظ حریم خصوصی — الوشتاب</h1>
+      <h1 className="mb-2 text-2xl font-extrabold">سیاست حفظ حریم خصوصی — چیزی‌نی</h1>
       <p className="mb-6 text-sm text-muted-foreground">آخرین بروزرسانی: ۱۴۰۵/۰۹/۱۵</p>
 
       <section className="mb-5">
@@ -25,7 +25,7 @@ export default function PrivacyPage() {
       <section className="mb-5">
         <h2 className="mb-2 text-lg font-bold">۲. پرداخت</h2>
         <p>
-          پرداخت‌ها فقط از طریق درگاه بانکی شاپرک/شتاب یا کارت‌به‌کارت به حساب‌های رسمی الوشتاب انجام می‌شود؛
+          پرداخت‌ها فقط از طریق درگاه بانکی شاپرک/شتاب یا کارت‌به‌کارت به حساب‌های رسمی چیزی‌نی انجام می‌شود؛
           هیچ دادهٔ کارت بانکی شما ذخیره یا پردازش نمی‌شود و اطلاعات درگاه نزد بانک باقی می‌ماند.
         </p>
       </section>
@@ -34,7 +34,7 @@ export default function PrivacyPage() {
         <h2 className="mb-2 text-lg font-bold">۳. نحوهٔ استفاده از داده‌ها</h2>
         <p>
           داده‌ها فقط برای انجام سفارش، هماهنگی با کارشناس، تسویهٔ مالی، پورسانت معرف و پشتیبانی استفاده می‌شود.
-          مبالغ سهم‌ها و جزئیات تسویه محرمانه نزد الوشتاب است و به رابط کاربری عمومی ارسال نمی‌شود. داده‌ها
+          مبالغ سهم‌ها و جزئیات تسویه محرمانه نزد چیزی‌نی است و به رابط کاربری عمومی ارسال نمی‌شود. داده‌ها
           به شخص ثالث تجاری فروخته یا واگذار نمی‌شود؛ فقط در حد لازم با بانک‌ها و سرویس پیام/ایمیل تبادل می‌شود.
         </p>
       </section>
@@ -50,9 +50,9 @@ export default function PrivacyPage() {
       <section className="mb-5">
         <h2 className="mb-2 text-lg font-bold">۵. تماس با ما</h2>
         <p>
-          ایمیل: <span dir="ltr">AloShetabOwner@Gmail.com</span> — تلفن: <span dir="ltr">09014700109</span>
+          ایمیل: <span dir="ltr">ChiziNiOwner@gmail.com</span> — تلفن: <span dir="ltr">09014700109</span>
           <br />
-          وب‌سایت: <span dir="ltr">https://www.aloshetab.ir</span>
+          وب‌سایت: <span dir="ltr">https://www.chizini.ir</span>
         </p>
       </section>
     </main>

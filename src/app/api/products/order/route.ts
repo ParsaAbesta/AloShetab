@@ -199,7 +199,7 @@ export async function POST(req: Request) {
     paySheba,
     sheba: paySheba ? (s.SHEBA_RECEIVING || null) : null,
     pol: paySheba ? (s.POL_RECEIVING || null) : null,
-    accountName: s.ACCOUNT_NAME || 'الوشتاب',
+    accountName: s.ACCOUNT_NAME || 'چیزی‌نی',
     nameFa: product.nameFa,
   });
 }

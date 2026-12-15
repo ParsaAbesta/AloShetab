@@ -1,6 +1,6 @@
 'use client';
 
-// ─── پیام ۲۷ (بازسازی): Invest — فرم جذب سرمایه‌گذار هلدینگ الوشتاب (POST /api/invest)
+// ─── پیام ۲۷ (بازسازی): Invest — فرم جذب سرمایه‌گذار هلدینگ چیزی‌نی (POST /api/invest)
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';

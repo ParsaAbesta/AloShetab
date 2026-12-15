@@ -233,7 +233,7 @@ function OrderDialog({ p, lang, minInvoice, onClose }: { p: ProductLite; lang: '
                   <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => copyText(done.pol!)} aria-label="copy card"><Copy className="h-3.5 w-3.5" /></Button>
                 </div>
               )}
-              <p className="mt-1.5 text-[11px] text-muted-foreground">{fa ? 'شبای حساب دریافت — بانک مهر ایران، به نام الوشتاب — پس از واریز، کد سفارش را در پیگیری ثبت کنید؛ رسید به پنل ادمین ارسال و به پروندهٔ مشتری الصاق می‌شود.' : 'Receiving Sheba — Bank Mehr Iran — after transfer, enter the order code in tracking; receipt goes to the admin panel and customer file.'}</p>
+              <p className="mt-1.5 text-[11px] text-muted-foreground">{fa ? 'شبای حساب دریافت — بانک مهر ایران، به نام چیزی‌نی — پس از واریز، کد سفارش را در پیگیری ثبت کنید؛ رسید به پنل ادمین ارسال و به پروندهٔ مشتری الصاق می‌شود.' : 'Receiving Sheba — Bank Mehr Iran — after transfer, enter the order code in tracking; receipt goes to the admin panel and customer file.'}</p>
             </div>
           )}
         </div>

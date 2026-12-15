@@ -34,7 +34,7 @@ function esc(s: string): string {
 }
 
 /** قالب HTML فارسی RTL فاکتور سفارش‌گیر */
-export function sgInvoiceHtml(o: SgMailOrder, adminPanelUrl = 'https://www.aloshetab.ir/admin'): string {
+export function sgInvoiceHtml(o: SgMailOrder, adminPanelUrl = 'https://www.chizini.ir/admin'): string {
   const st = sgStamp(o.createdAt);
   const rows = o.items
     .map(
@@ -86,7 +86,7 @@ export function sgInvoiceHtml(o: SgMailOrder, adminPanelUrl = 'https://www.alosh
     ${o.notes ? `<div style="font-size:12px;color:#555;margin-top:8px">توضیحات مشتری: ${esc(o.notes)}</div>` : ''}
     <div style="font-size:11px;color:#888;margin-top:16px;border-top:1px dashed #ddd;padding-top:10px">
       این فاکتور به‌صورت خودکار روی سرور الو شتاب ثبت و سازماندهی شده است.
-      مدیریت: <a href="${adminPanelUrl}" style="color:#177A67">پنل ادمین الو شتاب</a> — info@aloshetab.ir
+      مدیریت: <a href="${adminPanelUrl}" style="color:#177A67">پنل ادمین الو شتاب</a> — info@chizini.ir
     </div>
   </div>
 </div></body></html>`;
@@ -101,7 +101,7 @@ export interface SgMailResult {
 /** ارسال فاکتور به ایمیل شرکت (+ مشتری در صورت درج) — بدون شکستن جریان ثبت سفارش */
 export async function sendSgInvoiceEmail(o: SgMailOrder, customerCopy = true): Promise<SgMailResult> {
   const apiKey = process.env.RESEND_API_KEY ?? '';
-  const from = process.env.RESEND_FROM ?? 'AloShetab <orders@aloshetab.ir>';
+  const from = process.env.RESEND_FROM ?? 'ChiziNi <orders@chizini.ir>';
   let to: string[] = [];
   try {
     const s = await getSettings();

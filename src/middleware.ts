@@ -26,6 +26,13 @@ function clientIp(req: NextRequest): string {
 }
 
 export function middleware(req: NextRequest) {
+  // ─── مهاجرت دامنه: ریدایرکت ۳۰۱ دائمی aloshetab.ir ← chizini.ir (حفظ مسیر و کوئری) ───
+  const host = (req.headers.get('host') ?? '').toLowerCase();
+  if (host.endsWith('aloshetab.ir')) {
+    const dest = new URL(`https://www.chizini.ir${req.nextUrl.pathname}${req.nextUrl.search}`);
+    return NextResponse.redirect(dest, 301);
+  }
+
   const ip = clientIp(req);
   const { pathname } = req.nextUrl;
 

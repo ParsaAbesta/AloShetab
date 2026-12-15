@@ -12,7 +12,7 @@ import { Loader2, HandHeart, BadgeCheck, Send } from 'lucide-react';
 import { useAs } from './store';
 import { t } from './i18n';
 
-/** جذب همکار (PRD §8) — ثبت مستقیم درخواست در پنل ادمین الوشتاب */
+/** جذب همکار (PRD §8) — ثبت مستقیم درخواست در پنل ادمین چیزی‌نی */
 export default function Join() {
   const { lang } = useAs();
   const isFa = lang === 'fa';

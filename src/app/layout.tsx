@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 
-const BASE = "https://aloshetab.ir"; // تا انتقال DNS — پس از اتصال دومین، chizini.ir
+const BASE = "https://www.chizini.ir"; // تا انتقال DNS — پس از اتصال دومین، chizini.ir
 const TITLE = "چیزی‌نی | بازارگاه خدمات و کالا — ChiziNi v1.0";
 const DESCRIPTION =
   "بازارگاه خدمات و کالای چیزی‌نی — سفارش آنلاین خدمات فنی، خدماتی و تخصصی از راه دور یا در محل مشتری؛ میز کالا با قیمت روز و ۱٬۰۰۰ تومان ارزان‌تر از دیجی‌کالا، پرداخت امن شاپرک/شتاب، پیگیری با کد رهگیری و ترمینال بازار. هرچی واسه شما مسئله‌است...، واس ما چیزی‌نی.";

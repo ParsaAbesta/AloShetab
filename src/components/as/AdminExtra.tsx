@@ -1503,8 +1503,8 @@ export function AssistantTab({ lang }: { lang: 'fa' | 'en' }) {
   const isFa = lang === 'fa';
   const [msgs, setMsgs] = useState<ChatMsg[]>([
     { role: 'bot', text: isFa
-      ? 'سلام 👋 من دستیار هوشمند پنل الوشتاب هستم. دربارهٔ موجودی کالا، گزارش روزانهٔ قیمت، سفارش‌ها، مراحل فاکتور، هماهنگی‌ها، حسابدار هوشمند و صف تأییدها بپرسید.'
-      : 'Hi! I am the Alo Shetab panel assistant. Ask about inventory, daily price reports, orders, invoice stages, coordination, audit or approval queues.' },
+      ? 'سلام 👋 من دستیار هوشمند پنل چیزی‌نی هستم. دربارهٔ موجودی کالا، گزارش روزانهٔ قیمت، سفارش‌ها، مراحل فاکتور، هماهنگی‌ها، حسابدار هوشمند و صف تأییدها بپرسید.'
+      : 'Hi! I am the ChiziNi panel assistant. Ask about inventory, daily price reports, orders, invoice stages, coordination, audit or approval queues.' },
   ]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
