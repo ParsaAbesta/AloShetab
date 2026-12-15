@@ -24,7 +24,7 @@ build_one() {
   "version": "1.0.0",
   "edition": "$KIND",
   "engine": "WebView2 (Edge App Mode)",
-  "note": "ChiziNi v1.0 — شعار: هرچی واسه شما مسأله‌ است، واسه ما چیزی‌نی. پس از انتقال DNS دامنه، مقدار url را به آدرس chizini.ir تغییر دهید. فقط https مجاز است."
+  "note": "ChiziNi v1.0 — شعار: هرچی واسه شما مسئله‌است...، واس ما چیزی‌نی.. پس از انتقال DNS دامنه، مقدار url را به آدرس chizini.ir تغییر دهید. فقط https مجاز است."
 }
 EOF_CFG
 
@@ -83,7 +83,7 @@ Set lnk = shell.CreateShortcut(desk & "\" & appName & ".lnk")
 lnk.TargetPath = here & "\Start-ChiziNi.vbs"
 lnk.IconLocation = here & "\ChiziNi.ico,0"
 lnk.WorkingDirectory = here
-lnk.Description = "چیزی‌نی — هرچی واسه شما مسأله‌ است، واسه ما چیزی‌نی (v1.0)"
+lnk.Description = "چیزی‌نی — هرچی واسه شما مسئله‌است...، واس ما چیزی‌نی. (v1.0)"
 lnk.Save
 MsgBox "میان‌بر «" & appName & "» روی دسکتاپ ساخته شد.", vbInformation, "چیزی‌نی v1.0"
 EOF_SC
@@ -122,7 +122,7 @@ EOF_UTF16
 آدرس برنامه داخل config.json تنظیم می‌شود — فقط https مجاز است.
 این بسته نمایشگر وب‌اپ رسمی سایت چیزی‌نی است؛ هیچ داده‌ای روی دستگاه ذخیره نمی‌شود.
 
-ChiziNi v1.0 — شعار: هرچی واسه شما مسأله‌ است، واسه ما چیزی‌نی
+ChiziNi v1.0 — شعار: هرچی واسه شما مسئله‌است...، واس ما چیزی‌نی.
 • پالت رسمی سه‌رنگ برند: سبز + بنفش + نارنجی
 • پس از انتقال DNS به chizini.ir فقط مقدار url در config.json را عوض کنید و برنامه را دوباره باز کنید.
 EOF_DOC

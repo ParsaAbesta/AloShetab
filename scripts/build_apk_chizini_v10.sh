@@ -66,7 +66,7 @@ else
   "name": "چیزی‌نی",
   "edition": "$([ "$EDITION" = "IR" ] && echo IRAN || echo WORLD)",
   "version": "1.0.0",
-  "note": "ChiziNi v1.0 — شعار: هرچی واسه شما مسأله‌ است، واسه ما چیزی‌نی. پس از انتقال DNS دامنه، مقدار url را به https://www.chizini.ir تغییر و بازسازی کنید. فقط https مجاز است."
+  "note": "ChiziNi v1.0 — شعار: هرچی واسه شما مسئله‌است...، واس ما چیزی‌نی.. پس از انتقال DNS دامنه، مقدار url را به https://www.chizini.ir تغییر و بازسازی کنید. فقط https مجاز است."
 }
 EOF
 fi

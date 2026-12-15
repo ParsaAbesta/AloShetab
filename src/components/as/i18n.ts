@@ -5,7 +5,7 @@ export const DICT = {
   brand: { fa: 'چیزی‌نی', en: 'ChiziNi' },
   tagline: { fa: 'بازارگاه خدمات و کالای چیزی‌نی — هر خدمتی، از راه دور یا در محل شما', en: 'ChiziNi services & goods marketplace — any service, remote or on-site' },
   // ─── شعارهای رسمی برند چیزی‌نی v1.0 ───
-  slogan: { fa: 'هرچی واسه شما مسأله‌ است، واسه ما چیزی‌نی .. .', en: 'Whatever is a problem for you, is nothing to us .. .' },
+  slogan: { fa: 'هرچی واسه شما مسئله‌است...، واس ما چیزی‌نی.', en: 'Whatever is a problem for you, is nothing to us.' },
   installEarn: { fa: 'چیزی‌نی را نصب و کسب‌درآمد کنید', en: 'Install ChiziNi and earn income' },
   installEarnSub: { fa: 'با هر سفارش معرفی‌شده، پورسانت و پاداش دوره‌ای می‌گیرید — نصب فقط چند ثانیه طول می‌کشد.', en: 'Earn commission and periodic bonuses for every referred order — installing takes only seconds.' },
   navServices: { fa: 'خدمات', en: 'Services' },

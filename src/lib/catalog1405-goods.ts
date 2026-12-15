@@ -3,7 +3,7 @@
 // همهٔ مبالغ «تومان». basePrice = پایهٔ خرید/انبار (ارزان‌ترین وضعیت بازار تهران)؛
 // refPrice = مرجع فروش بالاتر (سقف بازار). تاریخ قیمت همه: ۱۴۰۵/۰۹/۲۴.
 // توجه: مبالغ «بازهٔ تخمینی بازار» هستند و پس از استعلام لحظه‌ای انبارها (پنل ادمین) بروز می‌شوند.
-// ─── افزودنی آکبند ۱۴۰۵/۹/۲۴ ─── کالاهای «نیازمند تعمیر و نگهداری» از میز خدمات، به‌صورت آکبند به میز کالا افزوده شد (~۲۱ قلم لوازم خانگی/سرمایش و گرمایش/تاسیسات/امنیت).
+// ─── افزودنی آکبند ۱۴۰۵/۹/۲۴ ─── کالاهای «نیازمند تعمیر و نگهداری» از میز خدمات، به‌صورت آکبند به میز کالا افزوده شد (~۲۲ قلم لوازم خانگی/سرمایش و گرمایش/تاسیسات/امنیت).
 // تأمین‌کنندگان تازه با دامنهٔ غیر ir. و فارسی‌زبان: digikala.com، basalam.com، modiseh.com، khanoumi.com + محور تاسیسات امیرکبیر و پاساژ امجد (فیزیکی).
 // مبنای قیمت افزودنی: کف/سقف لیستینگ‌های واقعی دیجی‌کالا در ۱۴۰۵/۹/۲۴؛ موردهای «تخمینی» پس از استعلام انبارها بروز می‌شوند.
 
@@ -43,7 +43,7 @@ export interface SupplierMapEntry {
   note: string;
 }
 
-/** کالا — ~۸۰ قلم: دیجیتال پرفروش + افزودنی آکبند خانگی/تاسیسات (۱۴۰۵/۹/۲۴) */
+/** کالا — ~۸۱ قلم: دیجیتال پرفروش + افزودنی آکبند خانگی/تاسیسات (۱۴۰۵/۹/۲۴) */
 export const PRODUCTS_1405: ProductSeed[] = [
   // ═══ موبایل ═══
   { key: 't1405-p001', nameFa: 'گوشی سامسونگ گلکسی A16 — 128 گیگ', nameEn: 'Samsung Galaxy A16 128GB', descFa: '4/128 — اقتصادی پرفروش بازار', descEn: 'Entry-level Samsung smartphone', icon: 'smartphone', category: 'موبایل', brand: 'Samsung', model: 'Galaxy A16', basePrice: 22000000, refPrice: 25000000, warranty: '۱۸ ماه گارانتی معتبر' },
@@ -157,6 +157,7 @@ export const PRODUCTS_1405: ProductSeed[] = [
   { key: 't1405-p078', nameFa: 'تلویزیون هوشمند ۵۵ اینچ 4K — آکبند', nameEn: 'Smart TV 55-inch 4K (New)', descFa: 'آکبند لیماک کف تا برند کره‌ای — سقف تخمینی؛ نصب روی دیوار و تعمیر در میز خدمات', descEn: 'Brand-new 55-inch 4K smart TV', icon: 'tv', category: 'صوتی‌تصویری', brand: 'لیماک و برندهای کره‌ای', model: '۵۵ اینچ', basePrice: 108900000, refPrice: 320000000, warranty: 'گارانتی رسمی برند' },
   { key: 't1405-p079', nameFa: 'کیت دوربین مداربسته ۴ دوربین + دستگاه — آکبند', nameEn: 'CCTV Kit 4-Cam (New)', descFa: 'آکبند جنریک AHD تا داهوا/هایلوک/تابا؛ نصب و راه‌اندازی در میز خدمات', descEn: 'Brand-new 4-camera CCTV kit', icon: 'cctv', category: 'امنیت و نظارت', brand: 'داهوا/تابا/نگاهبان', model: '۴ دوربین + دستگاه', basePrice: 18900000, refPrice: 67000000, warranty: 'گارانتی رسمی برند' },
   { key: 't1405-p080', nameFa: 'آمپلی‌فایر چندکاناله حرفه‌ای — آکبند', nameEn: 'Pro Multi-Channel Amplifier (New)', descFa: 'آکبند — سالن/میزبانی/صوتی خودرو تا پایونیر و کنوود؛ تعمیر اسپیکر و آمپلی‌فایر در میز خدمات', descEn: 'Brand-new pro multi-channel amplifier', icon: 'amp', category: 'صوتی‌تصویری', brand: 'پایونیر/کنوود و مشابه', model: '۴-۵ کانال', basePrice: 5400000, refPrice: 159000000, warranty: 'گارانتی رسمی برند' },
+  { key: 't1405-p081', nameFa: 'جک درب پارکینگ اتوماتیک + ریموت — آکبند', nameEn: 'Automatic Gate Opener Kit (New)', descFa: 'آکبند تک‌موتور/دوموتوره از موتوپارک/FAAC تا Nice و BFT — بازهٔ تخمینی؛ نصب، برنامه‌ریزی ریموت و تعمیر جک در میز خدمات', descEn: 'Brand-new automatic parking gate opener kit', icon: 'shield', category: 'امنیت و نظارت', brand: 'FAAC/Nice/موتوپارک', model: 'تک‌موتور/دوموتوره', basePrice: 32000000, refPrice: 95000000, warranty: 'گارانتی رسمی برند + نصب میز خدمات' },
 ];
 
 /** انبارها و تأمین‌کنندگان — «لیست ارزان‌ترین انبارها با آدرس و راه‌های ارتباطی» */
@@ -217,4 +218,5 @@ export const SUPPLIER_BY_PRODUCT: SupplierMapEntry[] = [
   { productKeys: ['t1405-p077'], warehouses: ['wh-amirkabir', 'wh-digikala', 'wh-torob'], note: 'کیت خورشیدی: قیمت تخمینی کیت آماده؛ استعلام تخصصی نصب' },
   { productKeys: ['t1405-p078'], warehouses: ['wh-digikala', 'wh-technolife', 'wh-baharestan', 'wh-torob'], note: 'تلویزیون ۵۵: لیماک کف آنلاین؛ سقف برند کره‌ای تخمینی؛ نصب روی دیوار در میز خدمات' },
   { productKeys: ['t1405-p079'], warehouses: ['wh-amjad', 'wh-digikala', 'wh-torob'], note: 'کیت مداربسته: عمدهٔ امجد؛ نصب و راه‌اندازی در میز خدمات' },
+  { productKeys: ['t1405-p081'], warehouses: ['wh-amjad', 'wh-digikala', 'wh-torob'], note: 'جک پارکینگ آکبند: استعلام برند/توان در امجد؛ قیمت بازهٔ تخمینی؛ نصب و برنامه‌ریزی ریموت در میز خدمات' },
 ];
