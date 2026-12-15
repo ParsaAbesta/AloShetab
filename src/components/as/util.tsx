@@ -3,7 +3,7 @@
 import { Monitor, Cctv, Network, Tv, Antenna, Refrigerator, Microwave, PaintRoller, Fingerprint, Scissors, Scale, Stethoscope, Car, Hammer, Globe, Smartphone, CircleHelp,
   GraduationCap, Music, Dumbbell, Languages, Calculator, Printer, Building2, Home, ShoppingBag, CarFront, ShieldCheck, Plane, Truck, PackageOpen, SprayCan,
   Wrench, Zap, AirVent, DoorClosed, GlassWater, Flower2, Shirt, Camera, UtensilsCrossed,
-  HardDrive, Router, Cable, Laptop, PlugZap, LockKeyhole, Lightbulb, BatteryCharging, Package, type LucideIcon } from 'lucide-react';
+  HardDrive, Router, Cable, Laptop, PlugZap, LockKeyhole, Lightbulb, BatteryCharging, WashingMachine, CookingPot, Wind, Flame, Droplets, Sun, Speaker, Tablet, Gamepad2, Headphones, Video, Watch, Wifi, Store, Keyboard, Mouse, Package, type LucideIcon } from 'lucide-react';
 import type { Lang } from './i18n';
 
 export const SERVICE_ICONS: Record<string, LucideIcon> = {
@@ -65,6 +65,35 @@ export const PRODUCT_ICONS: Record<string, LucideIcon> = {
   lightbulb: Lightbulb,
   battery: BatteryCharging,
   package: Package,
+  // ─── افزودنی کالاهای خانگی/تاسیسات (۱۴۰۵/۹/۲۴) ───
+  fridge: Refrigerator,
+  freezer: Refrigerator,
+  washer: WashingMachine,
+  dishwasher: UtensilsCrossed,
+  microwave: Microwave,
+  oven: CookingPot,
+  hood: Wind,
+  hvac: AirVent,
+  cooler: Wind,
+  boiler: Flame,
+  radiator: Flame,
+  waterheater: Flame,
+  fancoil: AirVent,
+  pump: Droplets,
+  filter: GlassWater,
+  solar: Sun,
+  tv: Tv,
+  amp: Speaker,
+  smartphone: Smartphone,
+  tablet: Tablet,
+  gamepad: Gamepad2,
+  headphones: Headphones,
+  video: Video,
+  watch: Watch,
+  wifi: Wifi,
+  store: Store,
+  keyboard: Keyboard,
+  mouse: Mouse,
 };
 
 export function ProductIconView({ k, className }: { k: string; className?: string }) {

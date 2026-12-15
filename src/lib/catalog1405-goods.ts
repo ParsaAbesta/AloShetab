@@ -3,6 +3,9 @@
 // همهٔ مبالغ «تومان». basePrice = پایهٔ خرید/انبار (ارزان‌ترین وضعیت بازار تهران)؛
 // refPrice = مرجع فروش بالاتر (سقف بازار). تاریخ قیمت همه: ۱۴۰۵/۰۹/۲۴.
 // توجه: مبالغ «بازهٔ تخمینی بازار» هستند و پس از استعلام لحظه‌ای انبارها (پنل ادمین) بروز می‌شوند.
+// ─── افزودنی آکبند ۱۴۰۵/۹/۲۴ ─── کالاهای «نیازمند تعمیر و نگهداری» از میز خدمات، به‌صورت آکبند به میز کالا افزوده شد (~۲۱ قلم لوازم خانگی/سرمایش و گرمایش/تاسیسات/امنیت).
+// تأمین‌کنندگان تازه با دامنهٔ غیر ir. و فارسی‌زبان: digikala.com، basalam.com، modiseh.com، khanoumi.com + محور تاسیسات امیرکبیر و پاساژ امجد (فیزیکی).
+// مبنای قیمت افزودنی: کف/سقف لیستینگ‌های واقعی دیجی‌کالا در ۱۴۰۵/۹/۲۴؛ موردهای «تخمینی» پس از استعلام انبارها بروز می‌شوند.
 
 export const CATALOG_TARIFF_DATE = '1405/09/24';
 export const CATALOG_BASE_SOURCE = 'بازار تهران — سقف/کف بازار ۱۴۰۵/۹/۲۴';
@@ -40,7 +43,7 @@ export interface SupplierMapEntry {
   note: string;
 }
 
-/** کالای دیجیتال — ~۵۰ قلم پرفروش بازار */
+/** کالا — ~۸۰ قلم: دیجیتال پرفروش + افزودنی آکبند خانگی/تاسیسات (۱۴۰۵/۹/۲۴) */
 export const PRODUCTS_1405: ProductSeed[] = [
   // ═══ موبایل ═══
   { key: 't1405-p001', nameFa: 'گوشی سامسونگ گلکسی A16 — 128 گیگ', nameEn: 'Samsung Galaxy A16 128GB', descFa: '4/128 — اقتصادی پرفروش بازار', descEn: 'Entry-level Samsung smartphone', icon: 'smartphone', category: 'موبایل', brand: 'Samsung', model: 'Galaxy A16', basePrice: 22000000, refPrice: 25000000, warranty: '۱۸ ماه گارانتی معتبر' },
@@ -124,6 +127,36 @@ export const PRODUCTS_1405: ProductSeed[] = [
   { key: 't1405-p057', nameFa: 'شارژر دیواری 65 وات GaN', nameEn: '65W GaN Charger', descFa: 'سه‌پورت USB-C PD — لپ‌تاپ و موبایل', descEn: '65W GaN 3-port charger', icon: 'battery', category: 'پاور و جانبی', brand: 'Baseus', model: 'GaN 65W', basePrice: 2000000, refPrice: 2500000, warranty: '۱۲ ماه گارانتی معتبر' },
   { key: 't1405-p058', nameFa: 'کیبورد گیمینگ مکانیکال RGB', nameEn: 'RGB Mechanical Keyboard', descFa: 'سوییچ آبی/قرمز — گیم‌نت', descEn: 'RGB mechanical gaming keyboard', icon: 'keyboard', category: 'پاور و جانبی', brand: 'Bloody', model: 'B820R', basePrice: 5000000, refPrice: 6000000, warranty: '۱۲ ماه گارانتی معتبر' },
   { key: 't1405-p059', nameFa: 'ماوس گیمینگ روی‌گیری 12000DPI', nameEn: '12000DPI Gaming Mouse', descFa: 'روی‌گیری حرفه‌ای سبک', descEn: 'Lightweight pro gaming mouse', icon: 'mouse', category: 'پاور و جانبی', brand: 'Logitech', model: 'G102 Prodigy', basePrice: 3000000, refPrice: 3500000, warranty: '۱۲ ماه گارانتی معتبر' },
+
+  // ═══ افزودنی آکبند — کالاهای نیازمند تعمیر و نگهداری در میز خدمات ═══
+  // ═══ لوازم خانگی ═══
+  { key: 't1405-p060', nameFa: 'یخچال فریزر ساید بای ساید — آکبند', nameEn: 'Side-by-Side Refrigerator (New)', descFa: '۳۲ تا ۳۶ فوت آکبند — از اسنوا/دوو/هایسنس تا ال‌جی اینورتر؛ نصب، سرویس و تعمیر در میز خدمات', descEn: 'Brand-new side-by-side fridge 32-36 ft', icon: 'fridge', category: 'لوازم خانگی', brand: 'برندهای متداول', model: '۳۲-۳۶ فوت', basePrice: 410000000, refPrice: 745000000, warranty: 'گارانتی رسمی برند + سرویس میز خدمات' },
+  { key: 't1405-p061', nameFa: 'یخچال فریزر دو درب ۱۷–۱۹ فوت — آکبند', nameEn: 'Two-Door Refrigerator 17-19ft (New)', descFa: 'آکبند نوسیلز/دوقلو — بازهٔ تخمینی؛ تعمیر و سرویس در میز خدمات', descEn: 'Brand-new two-door fridge 17-19ft', icon: 'fridge', category: 'لوازم خانگی', brand: 'برندهای متداول', model: '۱۷-۱۹ فوت', basePrice: 130000000, refPrice: 265000000, warranty: 'گارانتی رسمی برند + سرویس میز خدمات' },
+  { key: 't1405-p062', nameFa: 'فریزر صندوقی حدود ۳۰۰ لیتر — آکبند', nameEn: 'Chest Freezer ~300L (New)', descFa: 'آکبند برفاب/ایستکول — نصب و تعمیر فریزر در میز خدمات', descEn: 'Brand-new chest freezer ~300L', icon: 'freezer', category: 'لوازم خانگی', brand: 'برفاب/ایستکول', model: '~۳۰۰ لیتر', basePrice: 74000000, refPrice: 141000000, warranty: 'گارانتی رسمی برند' },
+  { key: 't1405-p063', nameFa: 'ماشین لباسشویی درب از جلو ۸–۹ کیلو — آکبند', nameEn: 'Front-Load Washer 8-9kg (New)', descFa: 'آکبند — از برند اقتصادی تا ال‌جی و بوش؛ تعمیر ماشین لباسشویی در میز خدمات', descEn: 'Brand-new front-load washer 8-9kg', icon: 'washer', category: 'لوازم خانگی', brand: 'برندهای متداول', model: '۸-۹ کیلوگرم', basePrice: 65000000, refPrice: 480000000, warranty: 'گارانتی موتور/رسمی برند' },
+  { key: 't1405-p064', nameFa: 'ماشین ظرفشویی ۱۴ نفره — آکبند', nameEn: 'Dishwasher 14-Place (New)', descFa: 'آکبند سپهر الکتریک تا ال‌جی و بوش؛ نصب و تعمیر در میز خدمات', descEn: 'Brand-new 14-place dishwasher', icon: 'dishwasher', category: 'لوازم خانگی', brand: 'برندهای متداول', model: '۱۴ نفره', basePrice: 114800000, refPrice: 320000000, warranty: 'گارانتی رسمی برند' },
+  { key: 't1405-p065', nameFa: 'مایکروویو ۲۰–۲۵ لیتری — آکبند', nameEn: 'Microwave 20-25L (New)', descFa: 'آکبند از پاورترک تا کنوود؛ تعمیر مایکروفر در میز خدمات', descEn: 'Brand-new 20-25L microwave', icon: 'microwave', category: 'لوازم خانگی', brand: 'برندهای متداول', model: '۲۰-۲۵ لیتر', basePrice: 16500000, refPrice: 38500000, warranty: 'گارانتی رسمی برند' },
+  { key: 't1405-p066', nameFa: 'فر توکار برقی/گازی — آکبند', nameEn: 'Built-in Oven (New)', descFa: 'آکبند اخوان تا بوش و مونوگرام؛ نصب و تعمیر در میز خدمات', descEn: 'Brand-new built-in oven', icon: 'oven', category: 'لوازم خانگی', brand: 'برندهای متداول', model: 'توکار', basePrice: 45500000, refPrice: 410000000, warranty: 'گارانتی رسمی برند' },
+  { key: 't1405-p067', nameFa: 'هود آشپزخانه مخفی/تی‌شکل — آکبند', nameEn: 'Kitchen Hood (New)', descFa: 'آکبند جنریک تا بیمکث؛ چربی‌گیری و سرویس دوره‌ای در میز خدمات', descEn: 'Brand-new kitchen hood', icon: 'hood', category: 'لوازم خانگی', brand: 'برندهای متداول', model: '۷۰ سانتی‌متر', basePrice: 6000000, refPrice: 71900000, warranty: 'گارانتی رسمی برند' },
+
+  // ═══ سرمایش و گرمایش ═══
+  { key: 't1405-p068', nameFa: 'کولر گازی اسپلیت اینورتر ۲۴۰۰۰ — آکبند', nameEn: 'Split Inverter AC 24000 (New)', descFa: 'آکبند — بازهٔ تخمینی؛ نصب، شارژ گاز و سرویس در میز خدمات', descEn: 'Brand-new 24000 inverter split AC', icon: 'hvac', category: 'سرمایش و گرمایش', brand: 'برندهای متداول', model: '۲۴۰۰۰ اینورتر', basePrice: 280000000, refPrice: 460000000, warranty: 'گارانتی کمپرسور رسمی برند' },
+  { key: 't1405-p069', nameFa: 'کولر گازی اسپلیت اینورتر ۱۲۰۰۰ — آکبند', nameEn: 'Split Inverter AC 12000 (New)', descFa: 'آکبند هایسنس کف بازار؛ سقف برند کره‌ای تخمینی؛ نصب و سرویس دوره‌ای در میز خدمات', descEn: 'Brand-new 12000 inverter split AC', icon: 'hvac', category: 'سرمایش و گرمایش', brand: 'Hisense و مشابه', model: '۱۲۰۰۰ اینورتر', basePrice: 99000000, refPrice: 170000000, warranty: 'گارانتی کمپرسور رسمی برند' },
+  { key: 't1405-p070', nameFa: 'کولر آبی سلولزی ۶۰۰۰–۹۰۰۰ — آکبند', nameEn: 'Cellulose Evaporative Cooler (New)', descFa: 'آکبند جنرال پویا تا ایرومکس؛ نصب، برزنت و سرویس در میز خدمات', descEn: 'Brand-new cellulose evaporative cooler', icon: 'cooler', category: 'سرمایش و گرمایش', brand: 'برندهای متداول', model: '۶۰۰۰-۹۰۰۰', basePrice: 120000000, refPrice: 155500000, warranty: 'گارانتی رسمی برند' },
+  { key: 't1405-p071', nameFa: 'پکیج دیواری — آکبند', nameEn: 'Wall-Mounted Gas Boiler (New)', descFa: 'آکبند بوتان بیتا تا Perla 24 و گرین؛ سرویس سالانه و تعمیر در میز خدمات', descEn: 'Brand-new wall-mounted gas boiler', icon: 'boiler', category: 'سرمایش و گرمایش', brand: 'بوتان/گرین', model: '۲۲-۲۴ هزار', basePrice: 102700000, refPrice: 208000000, warranty: 'گارانتی رسمی + سرویس سالانه' },
+  { key: 't1405-p072', nameFa: 'رادیاتور پنلی فولادی (هر پنل) — آکبند', nameEn: 'Steel Panel Radiator (New)', descFa: 'آکبند هاتیپس/ایرتورپن؛ نصب رادیاتور و شوفاژ در میز خدمات', descEn: 'Brand-new steel panel radiator', icon: 'radiator', category: 'سرمایش و گرمایش', brand: 'هاتیپس/ایرتورپن', model: '۸۰-۱۸۰ سانتی', basePrice: 41000000, refPrice: 87000000, warranty: 'گارانتی رسمی برند' },
+  { key: 't1405-p073', nameFa: 'آبگرمکن دیواری برقی/گازی توربینی — آکبند', nameEn: 'Water Heater (New)', descFa: 'آکبند از برقی ۱۵ لیتری تا توربینی بوتان؛ نصب و سرویس در میز خدمات', descEn: 'Brand-new wall water heater', icon: 'waterheater', category: 'سرمایش و گرمایش', brand: 'بوتان/ویتو', model: 'دیواری', basePrice: 7100000, refPrice: 55890000, warranty: 'گارانتی رسمی برند' },
+  { key: 't1405-p074', nameFa: 'فن‌کویل سقفی/ایستاده — آکبند', nameEn: 'Fan Coil Unit (New)', descFa: 'آکبند تهویه تا گرین — ظرفیت ۲۰۰ تا ۱۲۰۰ CFM؛ سرویس و نگهداری در میز خدمات', descEn: 'Brand-new fan coil unit', icon: 'fancoil', category: 'سرمایش و گرمایش', brand: 'تهویه/گرین', model: '۲۰۰-۱۲۰۰ CFM', basePrice: 54100000, refPrice: 153500000, warranty: 'گارانتی رسمی برند' },
+
+  // ═══ تاسیسات و انرژی ═══
+  { key: 't1405-p075', nameFa: 'پمپ آب خانگی/بوستر — آکبند', nameEn: 'Home Water Pump/Booster (New)', descFa: 'آکبند پمپ جت ادون تا بوستر خانگی — سقف تخمینی؛ نصب و نگهداری موتورخانه در میز خدمات', descEn: 'Brand-new home water pump', icon: 'pump', category: 'تاسیسات و انرژی', brand: 'ادون و مشابه', model: 'جت/بوستر', basePrice: 11500000, refPrice: 35000000, warranty: 'گارانتی رسمی برند' },
+  { key: 't1405-p076', nameFa: 'دستگاه تصفیه آب RO خانگی — آکبند', nameEn: 'RO Water Filter (New)', descFa: 'آکبند آکواپرمیوم/اس‌اس‌وی تا نیمه‌صنعتی؛ نصب و تعویض فیلتر در میز خدمات', descEn: 'Brand-new RO water filter', icon: 'filter', category: 'تاسیسات و انرژی', brand: 'آکواپرمیوم/اس‌اس‌وی', model: '۶-۷ مرحله‌ای', basePrice: 66400000, refPrice: 145000000, warranty: 'گارانتی رسمی برند' },
+  { key: 't1405-p077', nameFa: 'کیت پنل خورشیدی خانگی ~۳ کیلووات — آکبند', nameEn: 'Home Solar Kit ~3kW (New)', descFa: 'اینورتر + پنل + باتری — بازهٔ تخمینی؛ طراحی و نصب پنل خورشیدی در میز خدمات', descEn: 'Brand-new ~3kW home solar kit', icon: 'solar', category: 'تاسیسات و انرژی', brand: 'دینکس/پریسان و مشابه', model: '~۳ کیلووات', basePrice: 220000000, refPrice: 300000000, warranty: 'گارانتی اینورتر و پنل' },
+
+  // ═══ صوتی‌تصویری و امنیت ═══
+  { key: 't1405-p078', nameFa: 'تلویزیون هوشمند ۵۵ اینچ 4K — آکبند', nameEn: 'Smart TV 55-inch 4K (New)', descFa: 'آکبند لیماک کف تا برند کره‌ای — سقف تخمینی؛ نصب روی دیوار و تعمیر در میز خدمات', descEn: 'Brand-new 55-inch 4K smart TV', icon: 'tv', category: 'صوتی‌تصویری', brand: 'لیماک و برندهای کره‌ای', model: '۵۵ اینچ', basePrice: 108900000, refPrice: 320000000, warranty: 'گارانتی رسمی برند' },
+  { key: 't1405-p079', nameFa: 'کیت دوربین مداربسته ۴ دوربین + دستگاه — آکبند', nameEn: 'CCTV Kit 4-Cam (New)', descFa: 'آکبند جنریک AHD تا داهوا/هایلوک/تابا؛ نصب و راه‌اندازی در میز خدمات', descEn: 'Brand-new 4-camera CCTV kit', icon: 'cctv', category: 'امنیت و نظارت', brand: 'داهوا/تابا/نگاهبان', model: '۴ دوربین + دستگاه', basePrice: 18900000, refPrice: 67000000, warranty: 'گارانتی رسمی برند' },
+  { key: 't1405-p080', nameFa: 'آمپلی‌فایر چندکاناله حرفه‌ای — آکبند', nameEn: 'Pro Multi-Channel Amplifier (New)', descFa: 'آکبند — سالن/میزبانی/صوتی خودرو تا پایونیر و کنوود؛ تعمیر اسپیکر و آمپلی‌فایر در میز خدمات', descEn: 'Brand-new pro multi-channel amplifier', icon: 'amp', category: 'صوتی‌تصویری', brand: 'پایونیر/کنوود و مشابه', model: '۴-۵ کانال', basePrice: 5400000, refPrice: 159000000, warranty: 'گارانتی رسمی برند' },
 ];
 
 /** انبارها و تأمین‌کنندگان — «لیست ارزان‌ترین انبارها با آدرس و راه‌های ارتباطی» */
@@ -139,6 +172,13 @@ export const WAREHOUSES_1405: WarehouseSeed[] = [
   { key: 'wh-baharestan', nameFa: 'محور لوازم خانگی بهارستان', kind: 'APPLIANCE', website: '', phone: '', address: 'تهران، خیابان بهارستان — فروشگاه‌های لوازم خانگی و صوتی‌تصویری', city: 'تهران', verified: false, notes: 'یخچال، ماشین لباسشویی، ساندبار و صوتی‌تصویری؛ اطلاعات تماس واحد باید پس از استعلام تکمیل شود' },
   { key: 'wh-sound', nameFa: 'پاساژهای صوتی‌تصویری جمهوری', kind: 'PHYSICAL', website: '', phone: '', address: 'تهران، خیابان جمهوری — پاساژهای تخصصی صوتی‌تصویری و دوربین', city: 'تهران', verified: true, notes: 'اسپیکر، ساندبار، دوربین، پروژکتور، گوپرو و DJI' },
   { key: 'wh-gaming', nameFa: 'واحدهای تخصصی کنسول و گیمینگ — بازار رضا و علاءالدین', kind: 'PHYSICAL', website: '', phone: '', address: 'تهران، چهارراه ولیعصر بازار رضا + پاساژ علاءالدین جمهوری — واحد کنسول و دسته', city: 'تهران', verified: true, notes: 'PS5/Xbox/VR/دسته؛ خرید عمدهٔ گیم‌نت با تخفیف توافقی' },
+  // ─── افزودنی ۱۴۰۵/۹/۲۴ — سایت‌های فارسی‌زبان با دامنهٔ غیر ir. + بازارهای فیزیکی مکمل ───
+  { key: 'wh-digikala', nameFa: 'دیجی‌کالا — مارکت‌پلیس ملی (دامنهٔ com فارسی‌زبان)', kind: 'MARKETPLACE', website: 'https://www.digikala.com', phone: '021-61930000؛ 021-91000100 (پشتیبانی ۲۴ ساعته)', address: 'سرویس سراسری — فروشندهٔ رسمی با ضمانت اصالت کالا', city: 'تهران', verified: true, notes: 'افزودنی ۱۴۰۵/۹/۲۴: عرضهٔ گستردهٔ لوازم خانگی آکبند با گارانتی؛ کف/سقف لیستینگ مبنای قیمت افزودنی بود' },
+  { key: 'wh-basalam', nameFa: 'باسلام — بازار چندفروشندگی (دامنهٔ com فارسی‌زبان)', kind: 'MARKETPLACE', website: 'https://basalam.com', phone: '025-31075 (روزهای کاری ۹–۱۷)', address: 'info@basalam.com — پشتیبانی سراسری', city: 'قم', verified: true, notes: 'وسایل آشپزخانه و لوازم از هزاران فروشندهٔ مستقل؛ برای یافتن کف غیررسمی مقایسه شود' },
+  { key: 'wh-modiseh', nameFa: 'مدیسه — فروشگاه آنلاین (دامنهٔ com فارسی‌زبان)', kind: 'MARKETPLACE', website: 'https://modiseh.com', phone: '', address: 'تماس پس از استعلام تکمیل شود', city: 'تهران', verified: false, notes: 'لوازم خانگی و کالای دیجیتال؛ مکمل مقایسهٔ قیمت آنلاین' },
+  { key: 'wh-khanoumi', nameFa: 'خانومی — فروشگاه آنلاین (دامنهٔ com فارسی‌زبان)', kind: 'ONLINE', website: 'https://khanoumi.com', phone: '021-91200500', address: 'پشتیبانی آنلاین سراسری', city: 'تهران', verified: false, notes: 'مکمل دستهٔ لوازم برقی شخصی و کوچک' },
+  { key: 'wh-amirkabir', nameFa: 'محور تاسیسات امیرکبیر — پکیج/رادیاتور/آبگرمکن/پمپ (عمده)', kind: 'APPLIANCE', website: '', phone: '', address: 'تهران، خیابان امیرکبیر (ناصرخسرو سابق) — از توپخانه تا مولوی', city: 'تهران', verified: true, notes: 'افزودنی ۱۴۰۵/۹/۲۴: محور اصلی تاسیسات ساختمانی تهران؛ حداقل ۳ واحد استعلام شود' },
+  { key: 'wh-amjad', nameFa: 'پاساژ امجد — دوربین مداربسته و تجهیزات امنیتی', kind: 'PHYSICAL', website: '', phone: '', address: 'تهران، خیابان جمهوری اسلامی، پاساژ امجد', city: 'تهران', verified: true, notes: 'افزودنی ۱۴۰۵/۹/۲۴: عمدهٔ کیت مداربسته؛ نصب و راه‌اندازی در میز خدمات' },
 ];
 
 /** ترتیب تأمین ارزان‌ترین انبارها به‌تفکیک دسته (اولویت اول = ارزان‌ترین) */
@@ -148,13 +188,18 @@ export const SUPPLIER_BY_CATEGORY: Record<string, string[]> = {
   'تبلت': ['wh-valiasr-mobile', 'wh-reza', 'wh-technolife', 'wh-torob'],
   'مانیتور': ['wh-jomhouri', 'wh-paitakht', 'wh-alaeddin', 'wh-torob'],
   'کنسول و گیمینگ': ['wh-gaming', 'wh-alaeddin', 'wh-technolife', 'wh-torob'],
-  'صوتی‌تصویری': ['wh-sound', 'wh-jomhouri', 'wh-technolife', 'wh-torob'],
+  'صوتی‌تصویری': ['wh-sound', 'wh-digikala', 'wh-jomhouri', 'wh-technolife', 'wh-torob'],
   'ساعت هوشمند': ['wh-valiasr-mobile', 'wh-reza', 'wh-technolife', 'wh-torob'],
   'ذخیره‌سازی': ['wh-paitakht', 'wh-jomhouri', 'wh-alaeddin', 'wh-torob'],
   'شبکه و مودم': ['wh-paitakht', 'wh-jomhouri', 'wh-torob'],
   'دوربین': ['wh-sound', 'wh-technolife', 'wh-torob'],
   'اداری و فروشگاهی': ['wh-jomhouri', 'wh-paitakht', 'wh-torob'],
   'پاور و جانبی': ['wh-reza', 'wh-valiasr-mobile', 'wh-mobit', 'wh-torob'],
+  // ─── افزودنی ۱۴۰۵/۹/۲۴ — دسته‌های خانگی/تاسیسات ───
+  'لوازم خانگی': ['wh-baharestan', 'wh-digikala', 'wh-technolife', 'wh-modiseh', 'wh-torob'],
+  'سرمایش و گرمایش': ['wh-amirkabir', 'wh-digikala', 'wh-technolife', 'wh-torob'],
+  'تاسیسات و انرژی': ['wh-amirkabir', 'wh-digikala', 'wh-torob'],
+  'امنیت و نظارت': ['wh-amjad', 'wh-digikala', 'wh-torob'],
 };
 
 /** استثناهای سرانهٔ کالا — اگر کالا در این جدول بود، اولویت اینجا مقدم است */
@@ -165,4 +210,11 @@ export const SUPPLIER_BY_PRODUCT: SupplierMapEntry[] = [
   { productKeys: ['t1405-p032'], warehouses: ['wh-gaming', 'wh-technolife', 'wh-torob'], note: 'Meta Quest 3: نسخهٔ رجین — برای اسمارت لانچ' },
   { productKeys: ['t1405-p046'], warehouses: ['wh-paitakht', 'wh-technolife', 'wh-torob'], note: 'مودم TD-LTE: فعال‌سازی سیم‌کارت با اپراتور جداگانه است' },
   { productKeys: ['t1405-p055'], warehouses: ['wh-torob'], note: 'POS شاپرک: از طریق بانک/نمایندگی رسمی با قرارداد ملّی — قیمت توافقی' },
+  // ─── افزودنی ۱۴۰۵/۹/۲۴ — سرانهٔ کالاهای آکبند خانگی/تاسیسات ───
+  { productKeys: ['t1405-p060', 't1405-p061', 't1405-p062'], warehouses: ['wh-baharestan', 'wh-digikala', 'wh-technolife', 'wh-torob'], note: 'یخچال/فریزر آکبند: کف بهارستان/عمده، سقف لیستینگ آنلاین؛ نصب و تعمیر در میز خدمات' },
+  { productKeys: ['t1405-p063', 't1405-p064'], warehouses: ['wh-baharestan', 'wh-digikala', 'wh-technolife', 'wh-torob'], note: 'لباسشویی/ظرفشویی: برند ایرانی کف بازار؛ نصب و تعمیر در میز خدمات' },
+  { productKeys: ['t1405-p068', 't1405-p069', 't1405-p074'], warehouses: ['wh-amirkabir', 'wh-digikala', 'wh-torob'], note: 'اسپلیت/فن‌کویل: خرید آکبند + نصب و شارژ گاز میز خدمات؛ ۲۴۰۰۰ بازهٔ تخمینی است' },
+  { productKeys: ['t1405-p077'], warehouses: ['wh-amirkabir', 'wh-digikala', 'wh-torob'], note: 'کیت خورشیدی: قیمت تخمینی کیت آماده؛ استعلام تخصصی نصب' },
+  { productKeys: ['t1405-p078'], warehouses: ['wh-digikala', 'wh-technolife', 'wh-baharestan', 'wh-torob'], note: 'تلویزیون ۵۵: لیماک کف آنلاین؛ سقف برند کره‌ای تخمینی؛ نصب روی دیوار در میز خدمات' },
+  { productKeys: ['t1405-p079'], warehouses: ['wh-amjad', 'wh-digikala', 'wh-torob'], note: 'کیت مداربسته: عمدهٔ امجد؛ نصب و راه‌اندازی در میز خدمات' },
 ];
