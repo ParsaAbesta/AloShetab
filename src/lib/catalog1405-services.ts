@@ -230,7 +230,6 @@ export const SERVICES_1405: ServiceSeed[] = [
   { key: 't1405-s182', nameFa: 'آموزش کارگردانی و فیلم‌سازی', nameEn: 'Filmmaking Training', descFa: 'کارگاه فیلم‌سازی، فیلمنامه‌نویسی و تدوین عملی', descEn: 'Filmmaking and editing workshop', icon: 'video', baseRate: 2000000, remoteCapable: true, category: 'آموزش و تدریس', subcategory: 'تدریس' },
 
   // ═══ سلامت و زیبایی ═══
-  { key: 't1405-s183', nameFa: 'ماساژ درمانی در منزل', nameEn: 'Home Massage Therapy', descFa: 'ماساژ درمانی، سنگ داغ و اسپرت در محل شما', descEn: 'Home massage therapy service', icon: 'heart', baseRate: 1200000, remoteCapable: false, category: 'سلامت و زیبایی', subcategory: 'سلامت' },
   { key: 't1405-s184', nameFa: 'فیزیوتراپی در منزل', nameEn: 'Home Physiotherapy', descFa: 'فیزیوتراپی و توان‌بخشی پس از جراحی در منزل', descEn: 'Home physiotherapy and rehab', icon: 'heart', baseRate: 1500000, remoteCapable: false, category: 'سلامت و زیبایی', subcategory: 'سلامت' },
   { key: 't1405-s185', nameFa: 'پرستاری و مراقبت در منزل', nameEn: 'Home Nursing Care', descFa: 'پرستار سالمند و بیمار، شیفت شبانه‌روزی — از', descEn: 'Elderly and patient home nursing', icon: 'heart', baseRate: 1400000, remoteCapable: false, category: 'سلامت و زیبایی', subcategory: 'سلامت' },
   { key: 't1405-s186', nameFa: 'میکاپ عروس و خدمات زیبایی', nameEn: 'Bridal Makeup & Beauty', descFa: 'میکاپ عروس، شنیون و خدمات زیبایی در منزل — از', descEn: 'Bridal makeup and beauty services', icon: 'sparkles', baseRate: 6000000, remoteCapable: false, category: 'سلامت و زیبایی', subcategory: 'زیبایی' },
