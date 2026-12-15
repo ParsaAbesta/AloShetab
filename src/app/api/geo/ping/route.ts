@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     } catch {
       body = {};
     }
-    const g = geoFromHeaders(req);
+    const g = await geoFromHeaders(req);
     await db.geoLog.create({
       data: {
         ...g,
