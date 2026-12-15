@@ -17,6 +17,7 @@ import {
   InvoiceStagesTab, CoordinationTab, AuditTab, AssistantTab, ProposalsTab,
 } from './AdminExtra';
 import { SgTab } from './AdminSg'; // سفارش‌گیر (SG) v0.2
+import { FundsTab, PartnersTab, GeoTab } from './AdminV11'; // v1.0.1 — کیف پول/همکاران/موقعیت زنده
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -40,7 +41,7 @@ function patch<T = { ok: boolean }>(url: string, body: unknown) {
 }
 
 type Tab =
-  | 'dashboard' | 'orders' | 'payments' | 'productOrders' | 'referrals' | 'workers'
+  | 'dashboard' | 'orders' | 'payments' | 'funds' | 'productOrders' | 'referrals' | 'partners' | 'geo' | 'workers'
   | 'reports' | 'settings' | 'inventory' | 'stores' | 'warehouses' | 'daily'
   | 'proposals' | 'stages' | 'coordination' | 'audit' | 'assistant' | 'sg';
 
@@ -49,8 +50,11 @@ const TABS: { id: Tab; label: string; ownerOnly?: boolean }[] = [
   { id: 'orders', label: 'سفارش‌های خدمات' },
   { id: 'sg', label: 'سفارش‌گیر' }, // سفارش‌گیر (SG) v0.2
   { id: 'payments', label: 'پرداخت‌های در انتظار' },
+  { id: 'funds', label: 'کیف پول و تأیید نهایی' }, // v1.0.1
   { id: 'productOrders', label: 'سفارش‌های کالا' },
   { id: 'referrals', label: 'معرفی‌ها' },
+  { id: 'partners', label: 'معرفان و همکاران' }, // v1.0.1
+  { id: 'geo', label: 'موقعیت زنده (ضدکلاهبرداری)', ownerOnly: true }, // v1.0.1 — فقط مدیر
   { id: 'workers', label: 'همکاران' },
   { id: 'stages', label: 'مراحل فاکتور' },
   { id: 'coordination', label: 'هماهنگی‌ها' },
@@ -133,8 +137,11 @@ export default function Admin() {
         {tab === 'orders' && <OrdersTab />}
         {tab === 'sg' && <SgTab />}
         {tab === 'payments' && <PaymentsTab />}
+        {tab === 'funds' && <FundsTab />}
         {tab === 'productOrders' && <ProductOrdersTab />}
         {tab === 'referrals' && <ReferralsTab />}
+        {tab === 'partners' && <PartnersTab ownerRole={session.role === 'OWNER'} />}
+        {tab === 'geo' && session.role === 'OWNER' && <GeoTab />}
         {tab === 'workers' && <WorkersTab />}
         {tab === 'reports' && <ReportsTab />}
         {tab === 'settings' && session.role === 'OWNER' && <SettingsTab />}

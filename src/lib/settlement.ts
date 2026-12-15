@@ -11,7 +11,7 @@ import { applyPeriodicBonusAtSettlement } from '@/lib/bonus';
 import { queueReport, logActivity } from '@/lib/reports';
 import { formatJalaliTime } from '@/lib/jalali';
 
-export type SettleFailReason = 'ORDER_NOT_FOUND' | 'NOT_DONE' | 'NO_RATING' | 'ALREADY_SETTLED';
+export type SettleFailReason = 'ORDER_NOT_FOUND' | 'NOT_DONE' | 'NO_RATING' | 'ALREADY_SETTLED' | 'FUNDS_NOT_APPROVED';
 
 /** تسویهٔ سفارش خدمات — مالک/ادمین از پنل یا جریان خودکار پس از رضایت */
 export async function settleOrder(orderId: string): Promise<{ ok: boolean; reason?: SettleFailReason }> {
@@ -23,6 +23,10 @@ export async function settleOrder(orderId: string): Promise<{ ok: boolean; reaso
   if (order.status !== 'DONE') return { ok: false, reason: 'NOT_DONE' };
   if (!order.rating) return { ok: false, reason: 'NO_RATING' };
   if (order.settledAt) return { ok: false, reason: 'ALREADY_SETTLED' };
+  // v1.1: پول مشتری تا تائید نهایی مدیر/ادمین در کیف پول چیزی‌نی می‌ماند — تسویه فقط پس از تائید
+  if (order.fundsState !== 'APPROVED' && order.fundsState !== 'RELEASED') {
+    return { ok: false, reason: 'FUNDS_NOT_APPROVED' };
+  }
 
   const s = await getSettings();
   const plan18 = plan18SettingsFromRecord(s);
@@ -51,7 +55,7 @@ export async function settleOrder(orderId: string): Promise<{ ok: boolean; reaso
         },
       });
     }
-    await tx.order.update({ where: { id: order.id }, data: { settledAt: now } });
+    await tx.order.update({ where: { id: order.id }, data: { settledAt: now, fundsState: 'RELEASED' } });
     // رکورد معرف — پرداخت طبق فرایند داخلی (تب معرفی‌ها)
     if (referred && !order.referral && settle.referrer > 0) {
       await tx.referral.create({
@@ -95,6 +99,10 @@ export async function settleProductDelivery(productOrderId: string): Promise<{ o
   if (!po) return { ok: false, reason: 'NOT_FOUND' };
   if (po.status !== 'DELIVERED') return { ok: false, reason: 'NOT_DELIVERED' };
   if (po.referralPaid) return { ok: false, reason: 'ALREADY_PAID' };
+  // v1.1: پول مشتری تا تائید نهایی مدیر/ادمین در کیف پول چیزی‌نی می‌ماند — تسویه فقط پس از تائید
+  if (po.fundsState !== 'APPROVED' && po.fundsState !== 'RELEASED') {
+    return { ok: false, reason: 'FUNDS_NOT_APPROVED' };
+  }
   if (!po.referrerCode) return { ok: true }; // بدون معرف — پورسانتی وجود ندارد
 
   // خرید از ارزان‌ترین انبار در لحظهٔ ثبت سفارش ذخیره شده است؛ اگر ثبت نشده باشد،
@@ -131,7 +139,7 @@ export async function settleProductDelivery(productOrderId: string): Promise<{ o
   const now = new Date();
   await db.productOrder.update({
     where: { id: po.id },
-    data: { referralAmount: settle.referrer, referralPaid: true, referralPaidAt: now },
+    data: { referralAmount: settle.referrer, referralPaid: true, referralPaidAt: now, fundsState: 'RELEASED' },
   });
   const bonus = await applyPeriodicBonusAtSettlement(po.referrerCode, settle.company);
   await queueReport(

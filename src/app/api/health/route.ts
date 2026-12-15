@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getSettings } from '@/lib/settings';
 import { SG_VERSION } from '@/lib/sg';
+import { ensureBootstrap } from '@/lib/bootstrap';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,7 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const out: Record<string, unknown> = { ok: false, db: 'down', at: new Date().toISOString() };
   try {
+    await ensureBootstrap(); // v1.1: بوت‌استراپ ایدمپوتنت (مالک/ادمین + OwnerCode)
     const s = await getSettings();
     out.version = s.VERSION;
     const [services, products, orders, sgServices, sgOrders] = await Promise.all([

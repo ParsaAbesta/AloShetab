@@ -2,6 +2,6 @@
   "url": "https://www.chizini.ir/admin",
   "name": "چیزی‌نی — پنل مدیریت",
   "roles": "مالک (OWNER) / ادمین (ADMIN)",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "note": "ChiziNi Admin v1.0 — اپلیکیشن مجزای پنل مدیریت. اگر دامنه هنوز وصل نشده بود، url موقتاً https://chizini.chizini.workers.dev/admin بگذارید. فقط https مجاز است."
 }

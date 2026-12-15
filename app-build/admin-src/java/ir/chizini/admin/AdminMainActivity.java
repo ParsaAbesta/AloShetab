@@ -24,7 +24,7 @@ import org.json.JSONObject;
  */
 public class AdminMainActivity extends Activity {
 
-    private static final String FALLBACK_URL = "https://preview-chat-22c14f58-87b5-4b90-9644-cdda6c3f3645.space-z.ai/admin";
+    private static final String FALLBACK_URL = "https://www.chizini.ir/admin";
     private static final int REQ_FILE = 202;
 
     private WebView web;

@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { generateDailyReport } from '@/lib/inventory';
 import { runAudit, checkFreezeEscalation } from '@/lib/audit';
 import { getSettings } from '@/lib/settings';
+import { ensureBootstrap } from '@/lib/bootstrap';
 import { runFeedCycle } from '@/lib/pricefeed';
 import { autoSyncPrices } from '@/lib/priceEngine';
 
@@ -18,6 +19,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const key = searchParams.get('key') ?? '';
+  await ensureBootstrap(); // v1.1: کرن شبانه، بوت‌استراپ را هم تضمین می‌کند
   const s = await getSettings();
   // کلید کرن در تنظیمات نگهداری می‌شود؛ مقدار پیش‌فرض ثابت برای استقرار اولیه
   const expected = s.TICK_SECRET ?? 'AloShetab-Tick-1405';

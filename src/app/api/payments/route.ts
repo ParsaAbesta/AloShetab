@@ -4,6 +4,7 @@ import { db } from '@/lib/db';
 import { queueReport, logActivity } from '@/lib/reports';
 import { maskCard } from '@/lib/constants';
 import { ORDER_STATUS } from '@/lib/constants';
+import { logGeo } from '@/lib/geo';
 
 export const dynamic = 'force-dynamic';
 
@@ -85,7 +86,10 @@ export async function POST(req: Request) {
         },
       });
     });
-    await queueReport(
+    await // v1.0.1: ضدکلاهبرداری — ثبت موقعیت سطح شبکهٔ پرداخت
+  await logGeo('PAY', req, payment.order.code);
+
+  queueReport(
       'PAYMENT',
       `پرداخت موفق سفارش ${payment.order.code}`,
       [

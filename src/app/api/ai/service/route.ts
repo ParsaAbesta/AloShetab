@@ -76,48 +76,23 @@ export async function POST(req: Request) {
 
   const isWorld = edition === 'WORLD';
   const cur = isWorld ? 'USD' : 'IRT';
-  const rateRange = isWorld ? 'between 10 and 50000 (integer USD, global market average 2026)' : 'بین ۵۰۰٬۰۰۰ تا ۵٬۰۰۰٬۰۰۰٬۰۰۰ تومان (نرخ روز بازار ایران ۱۴۰۵)';
-  const detRange = isWorld ? 'integer USD, 5 to baseRate' : 'عدد صحیح تومان، حداکثر دو برابر نرخ پایه';
 
-  try {
-    const ZAI = (await import('z-ai-web-dev-sdk')).default;
-    const zai = await ZAI.create();
-    const system =
-      lang === 'fa'
-        ? `تو مدیر کاتالوگ خدمات «چیزی‌نی» هستی. مشتری خدمتی را می‌خواهد که در کاتالوگ نیست؛ آن را به‌صورت خدمت استاندارد و قانونی تعریف کن. نسخهٔ کاتالوگ: ${isWorld ? 'جهانی (قیمت به دلار)' : 'ایران (قیمت به تومان)'}. فقط و فقط JSON خالص برگردان بدون هیچ متن دیگر:
-{"nameFa":"نام خدمت","nameEn":"English name","descFa":"یک جملهٔ شفاف","descEn":"one clear sentence","category":"نام دستهٔ کوتاه","baseRate":<نرخ پایهٔ کل خدمت، ${rateRange}>,"remoteCapable":true|false,"details":[{"nameFa":"ریز جزئیات","price":<قیمت آن قلم، ${detRange}>}]}
-قواعد: ۴ تا ۸ ریز جزئیات؛ هر قلم زیرخدمت یا تحویل‌دادنی مشخص است؛ خدمت باید قانونی، حرفه‌ای و قابل انجام باشد؛ هیچ چیز غیرقانونی نساز.`
-        : `You are the catalog manager of "ChiziNi" marketplace. The customer wants a service that is missing. Define it as a standard, lawful service. Catalog edition: ${isWorld ? 'WORLD (prices in USD)' : 'IRAN (prices in Toman)'}. Return ONLY pure JSON, no other text:
-{"nameFa":"Persian name","nameEn":"English name","descFa":"one clear Persian sentence","descEn":"one clear English sentence","category":"short category","baseRate":<integer, ${rateRange}>,"remoteCapable":true|false,"details":[{"nameFa":"detail name","price":<integer, ${detRange}>}]}
-Rules: 4-8 details, each a concrete sub-task or deliverable; service must be lawful and performable. Never create anything unlawful.`;
-
-    const completion = await Promise.race([
-      zai.chat.completions.create({
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: query.slice(0, 300) },
-        ],
-      }),
-      new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), 30000)),
-    ]);
-    const content = (completion as { choices?: { message?: { content?: string } }[] })?.choices?.[0]?.message?.content ?? '';
-    const m = content.match(/\{[\s\S]*\}/);
-    if (!m) throw new Error('no-json');
-    const obj = JSON.parse(m[0]) as Partial<AiSvc> & { details?: { nameFa?: string; price?: number }[] };
-    if (!obj.nameFa || typeof obj.baseRate !== 'number' || obj.baseRate <= 0) throw new Error('bad-json');
-
-    const baseRate = isWorld ? Math.min(50000, Math.max(10, Math.round(obj.baseRate))) : Math.min(2_000_000_000, Math.max(50_000, Math.round(obj.baseRate)));
+  // v1.0.1: ساخت خدمت درخواستی قاعده‌محور — بدون وابستگی SDK خارجی؛
+  // خدمت با پرچم pendingReview ساخته می‌شود تا پشتیبانی نرخ و ریز جزئیات را نهایی کند.
+  {
+    const title = query.trim().slice(0, 60);
+    const baseRate = isWorld ? 120 : 2_500_000;
     const key = `ai-${Date.now().toString(36)}${Math.floor(Math.random() * 36).toString(36)}`;
     const svc = await db.service.create({
       data: {
         key,
-        nameFa: String(obj.nameFa).slice(0, 80),
-        nameEn: String(obj.nameEn || obj.nameFa).slice(0, 80),
-        descFa: String(obj.descFa || 'خدمت درخواستی ساخته‌شده با هوش مصنوعی.').slice(0, 400),
-        descEn: String(obj.descEn || 'AI-created requested service.').slice(0, 400),
-        category: String(obj.category || (isWorld ? 'Requested Services' : 'خدمات درخواستی')).slice(0, 60),
+        nameFa: `خدمت «${title}»`,
+        nameEn: title.slice(0, 60),
+        descFa: `خدمت درخواستی مشتری (${title}) — نرخ پایهٔ اولیه؛ پس از بررسی پشتیبانی نهایی می‌شود.`,
+        descEn: `Requested service (${title}) — provisional base rate; finalized after support review.`,
+        category: isWorld ? 'Requested Services' : 'خدمات درخواستی',
         baseRate,
-        remoteCapable: obj.remoteCapable !== false,
+        remoteCapable: true,
         isMisc: false,
         edition,
         currency: cur,
@@ -128,18 +103,28 @@ Rules: 4-8 details, each a concrete sub-task or deliverable; service must be law
         icon: 'sparkles',
       },
     });
-    const details = (Array.isArray(obj.details) ? obj.details : []).slice(0, 8);
+    const detailDefs = isWorld
+      ? [
+          { nameFa: 'بازدید و بررسی نیاز', nameEn: 'Assessment visit', price: 10 },
+          { nameFa: 'تامین تجهیزات و قطعات', nameEn: 'Equipment & parts', price: 60 },
+          { nameFa: 'اجرا و راه‌اندازی', nameEn: 'Installation & setup', price: 30 },
+          { nameFa: 'تست، تحویل و آموزش', nameEn: 'Testing & handover', price: 20 },
+        ]
+      : [
+          { nameFa: 'بازدید و بررسی نیاز', nameEn: 'Assessment visit', price: 500_000 },
+          { nameFa: 'تامین تجهیزات و قطعات', nameEn: 'Equipment & parts', price: 1_200_000 },
+          { nameFa: 'اجرا و راه‌اندازی', nameEn: 'Installation & setup', price: 800_000 },
+          { nameFa: 'تست، تحویل و آموزش', nameEn: 'Testing & handover', price: 400_000 },
+        ];
     let di = 0;
     const outDetails: { id: string; nameFa: string; price: number }[] = [];
-    for (const d of details) {
-      if (!d?.nameFa) continue;
-      const price = Math.max(0, Math.min(baseRate * 2, Math.round(Number(d.price) || 0)));
+    for (const d of detailDefs) {
       const row = await db.serviceDetail.create({
-        data: { serviceId: svc.id, nameFa: String(d.nameFa).slice(0, 80), price, sortOrder: di++ },
+        data: { serviceId: svc.id, nameFa: d.nameFa, nameEn: d.nameEn, price: d.price, sortOrder: di++ },
       });
       outDetails.push({ id: row.id, nameFa: row.nameFa, price: row.price });
     }
-    await logActivity('SYSTEM', `خدمت درخواستی با AI ساخته شد (${edition})`, `«${svc.nameFa}» | درخواست: ${query.slice(0, 120)}`);
+    await logActivity('SYSTEM', `خدمت درخواستی قاعده‌محور ساخته شد (${edition})`, `«${svc.nameFa}» | درخواست: ${query.slice(0, 120)}`);
     return NextResponse.json({
       created: true,
       service: {
@@ -152,15 +137,6 @@ Rules: 4-8 details, each a concrete sub-task or deliverable; service must be law
         lang === 'fa'
           ? `«${svc.nameFa}» ساخته شد و همین حالا در میز خدمات موجود است؛ پشتیبانی نیز آن را بررسی می‌کند.`
           : `"${svc.nameEn}" has been created and is now available; support will review it as well.`,
-    });
-  } catch {
-    return NextResponse.json({
-      created: false,
-      reason: 'AI_FAIL',
-      message:
-        lang === 'fa'
-          ? 'الان نتوانستم خدمت را بسازم. لطفاً چند لحظه بعد دوباره امتحان کنید یا از گزینهٔ «متفرقه» در سفارش استفاده کنید.'
-          : 'Could not create the service right now. Please retry in a moment or use the "Misc" option at checkout.',
     });
   }
 }

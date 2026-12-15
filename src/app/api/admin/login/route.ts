@@ -4,6 +4,7 @@ import { loginAdmin, logoutAdmin, getSession, hashPass, changePassword } from '@
 import { db } from '@/lib/db';
 import { logActivity } from '@/lib/reports';
 import { getSettings } from '@/lib/settings';
+import { ensureBootstrap } from '@/lib/bootstrap';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +20,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'INVALID_INPUT', message: 'نام کاربری و رمز عبور الزامی است' }, { status: 400 });
   }
   try {
+    // v1.0.1: بوت‌استراپ ایدمپوتنت — ساخت مالک (OWNER) و ادمین (ADMIN) + OwnerCode
+    await ensureBootstrap();
     // سازگاری: اگر هیچ کاربر پنلی وجود ندارد، مالک با رمز تنظیمات ساخته می‌شود
     const count = await db.adminUser.count();
     if (count === 0) {

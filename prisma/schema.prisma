@@ -84,6 +84,11 @@ model Order {
   scheduledAt    DateTime?
   doneAt         DateTime?
   settledAt      DateTime?
+  // ─── v1.1: پول مشتری تا تائید نهایی مدیر/ادمین در کیف پول چیزی‌نی می‌ماند ──
+  fundsState     String    @default("HELD") // HELD | APPROVED | RELEASED
+  approvedById   String? // مالک/ادمین تائیدکنندهٔ نهایی
+  approvedAt     DateTime?
+  partnerCode    String? // کد معرف همکار/معرف (CHIZINI-OWNER | HM-XXXXXX | MR-XXXXXX)
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
   items          OrderItem[]
@@ -385,6 +390,11 @@ model ProductOrder {
   referralAmount Int    @default(0) // پیام ۱۹ (V4.1): پورسانت معرف کالا — هنگام تسویهٔ تحویل ثبت می‌شود (محرمانه)
   referralPaid   Boolean @default(false) // پیام ۱۹ (V4.1): واریز به معرف (تب «معرفی‌ها»)
   referralPaidAt DateTime?
+  // ─── v1.1: پول مشتری تا تائید نهایی مدیر/ادمین در کیف پول چیزی‌نی می‌ماند ──
+  fundsState     String   @default("HELD") // HELD | APPROVED | RELEASED
+  approvedById   String?
+  approvedAt     DateTime?
+  partnerCode    String? // کد معرف همکار/معرف (v1.1)
   // ─── وفاداری v1.0: کد معرف یک‌بار؛ باقی تخفیف‌ها نسبت به خریدهای مشتری ──
   loyaltyTier    String? // NONE | CUSTOMER (≥۵۰۰م) | PARTNER (≥۳ میلیارد) — سطح لحظهٔ ثبت
   loyaltyPct     Float   @default(0) // درصد تخفیف وفاداری اعمال‌شده (۰ تا ۱۰۰)
@@ -684,4 +694,72 @@ model SgPayment {
   note        String    @default("")
   createdAt   DateTime  @default(now())
   confirmedAt DateTime?
+}
+
+// ─── v1.1: همکاران و معرفان — پنل همکار + کد معرف + کیف پول + پیام‌ها ──
+// kind: HAMKAR (همکار فنی/تعمیرکار — سقف ۵ میلیارد تومان) | MOAREF (معرف — سقف ۱ میلیارد تومان) | OWNER (کد معرف مدیر)
+// پورسانت حجمی: همکار هر ۵٬۰۰۰٬۰۰۰٬۰۰۰ تومان خریدِ معرفی‌شده‌ها → ۱۰٬۰۰۰٬۰۰۰ تومان
+//                معرف هر ۱٬۰۰۰٬۰۰۰٬۰۰۰ تومان خریدِ معرفی‌شده‌ها → ۱٬۰۰۰٬۰۰۰ تومان
+model Partner {
+  id             String   @id @default(cuid())
+  code           String   @unique // کد معرف یکتا — CHIZINI-OWNER | HM-XXXXXX | MR-XXXXXX
+  kind           String   @default("MOAREF") // HAMKAR | MOAREF | OWNER
+  fullName       String
+  mobile         String   @unique
+  nationalId     String?  @unique
+  passHash       String // sha256(salt + password) — همان الگوریتم پنل مدیریت
+  city           String?
+  field          String? // رشتهٔ تخصصی (همکار فنی)
+  linkedWorkerId String? // اتصال به کارشناس میز خدمات (همکار فنی) — سفارش‌های همان کارشناس در پنل می‌آید
+  active         Boolean  @default(true)
+  balance        Int      @default(0) // موجودی قابل برداشت کیف پول (تومان)
+  totalEarned    Int      @default(0) // جمع درآمدها تا امروز
+  commissionPaid Int      @default(0) // جمع پورسانت حجمی پرداخت‌شده — برای محاسبهٔ پلکانی و ضدتکرار
+  lastLoginAt    DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  txns           PartnerTxn[]
+  messages       PartnerMessage[]
+}
+
+model PartnerTxn {
+  id        String   @id @default(cuid())
+  partnerId String
+  partner   Partner  @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  kind      String // COMMISSION | WITHDRAW_REQ | WITHDRAW | ADJUST
+  amount    Int // + درآمد | − برداشت
+  note      String?
+  orderCode String? // سفارش مبدأ پورسانت
+  createdAt DateTime @default(now())
+}
+
+model PartnerMessage {
+  id        String   @id @default(cuid())
+  partnerId String
+  partner   Partner  @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  fromSide  String   @default("PARTNER") // PARTNER | ADMIN
+  subject   String
+  body      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+// ─── v1.0.1: ضدکلاهبرداری — ثبت موقعیت زندهٔ کاربران (سطح شبکه، بدون مکث/مجوز) ──
+// منبع داده: هدرهای Cloudflare (cf-ipcity / cf-ipregion / cf-ipcountry / cf-iplatitude / cf-iplongitude)
+// حریم خصوصی: IP خام ذخیره نمی‌شود — فقط هش یک‌طرفه ۱۲ کاراکتری؛ موقعیت، شهر تقریبی است.
+// مشاهده فقط در پنل مدیر (OWNER) — تب «موقعیت زنده».
+model GeoLog {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  sid       String? // شناسهٔ ناشناس نشست مرورگر (localStorage)
+  ipHash    String? // هش یک‌طرفهٔ IP — بدون ذخیرهٔ IP خام
+  city      String?
+  region    String?
+  country   String?
+  lat       Float?
+  lon       Float?
+  path      String? // صفحهٔ فعال کاربر
+  kind      String   @default("PING") // PING | ORDER | PAY
+  orderCode String?
+  ua        String?
 }

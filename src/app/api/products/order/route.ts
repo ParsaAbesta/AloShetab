@@ -9,6 +9,7 @@ import { loyaltyFor, pickDiscount, LOYALTY_LABELS } from '@/lib/loyalty';
 import { queueReport, logActivity } from '@/lib/reports';
 import { formatJalaliTime } from '@/lib/jalali';
 import { HEAVY_GOODS_CATEGORIES } from '@/lib/constants';
+import { logGeo } from '@/lib/geo';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +32,7 @@ const schema = z.object({
     qty: z.number().int().min(1).max(9),
   })).max(8).optional(),
   notes: z.string().trim().max(2000).optional().nullable(),
-  referrerCode: z.string().trim().regex(/^\d{10}$/).optional().nullable(),
+  referrerCode: z.string().trim().min(4).max(40).optional().nullable(), // کد ملی معرف یا کد معرف همکار/معرف (v1.1)
 });
 
 const toThousands = (v: number) => Math.round(v / 1000) * 1000;
@@ -92,15 +93,27 @@ export async function POST(req: Request) {
   const loyalty = await loyaltyFor({ mobile: d.mobile });
   let referrerPct = 0;
   let referrerCode: string | null = null;
+  let partnerCode: string | null = null;
   let firstInvoice = false;
   if (d.referrerCode) {
-    const ref = await db.customer.findUnique({ where: { nationalId: d.referrerCode }, select: { nationalId: true, fullName: true } });
-    if (!ref) {
-      return NextResponse.json({ error: 'REFERRAL_INVALID', message: 'کد ملی معرف در سامانه ثبت نشده است' }, { status: 400 });
+    if (/^\d{10}$/.test(d.referrerCode)) {
+      const ref = await db.customer.findUnique({ where: { nationalId: d.referrerCode }, select: { nationalId: true, fullName: true } });
+      if (!ref) {
+        return NextResponse.json({ error: 'REFERRAL_INVALID', message: 'کد ملی معرف در سامانه ثبت نشده است' }, { status: 400 });
+      }
+      referrerCode = d.referrerCode;
+      firstInvoice = await isFirstInvoiceAnyDesk({ mobile: d.mobile });
+      if (firstInvoice) referrerPct = Math.min(Math.max(parseFloat(s.FIRST_INVOICE_DISCOUNT_PCT || '10') || 10, 0), 100);
+    } else {
+      // v1.1 — کد معرف همکار/معرف/مدیر (OwnerCode)
+      const p = await db.partner.findUnique({ where: { code: d.referrerCode.toUpperCase() }, select: { code: true, active: true } });
+      if (!p || !p.active) {
+        return NextResponse.json({ error: 'REFERRAL_INVALID', message: 'کد معرف معتبر نیست یا غیرفعال است' }, { status: 400 });
+      }
+      partnerCode = p.code;
+      firstInvoice = await isFirstInvoiceAnyDesk({ mobile: d.mobile });
+      if (firstInvoice) referrerPct = Math.min(Math.max(parseFloat(s.PARTNER_FIRST_DISCOUNT_PCT || '10') || 10, 0), 100);
     }
-    referrerCode = d.referrerCode;
-    firstInvoice = await isFirstInvoiceAnyDesk({ mobile: d.mobile });
-    if (firstInvoice) referrerPct = Math.min(Math.max(parseFloat(s.FIRST_INVOICE_DISCOUNT_PCT || '10') || 10, 0), 100);
   }
   const pick = pickDiscount({ referralPct: referrerPct, loyaltyPct: loyalty.pct, loyaltyTier: loyalty.tier });
   const discountBase = goodsTotal + markupAmount;
@@ -148,7 +161,9 @@ export async function POST(req: Request) {
       leadTimeDays: product.section === 'SOFTWARE' || product.section === 'OWN' ? '1-3' : '3-7',
       paySheba,
       referrerCode,
+      partnerCode, // v1.1: کد معرف همکار/معرف/مدیر
       firstInvoice,
+      fundsState: 'HELD', // v1.1: پول مشتری تا تائید نهایی در کیف پول چیزی‌نی
       loyaltyTier: loyalty.tier,
       loyaltyPct: pick.pct,
       loyaltyAmount,
@@ -159,6 +174,9 @@ export async function POST(req: Request) {
     include: { services: true },
   });
 
+  // v1.0.1: ضدکلاهبرداری — ثبت موقعیت سطح شبکهٔ سفارش کالا (بدون ذخیرهٔ IP خام)
+  await logGeo('ORDER', req, code);
+
   await queueReport(
     'PRODUCT',
     `سفارش کالای جدید ${code} ثبت شد`,
@@ -168,7 +186,7 @@ export async function POST(req: Request) {
       `آدرس دقیق: ${d.address} — پلاک ${d.plaque}، طبقه ${d.floor}، واحد ${d.unit}${d.postalCode ? `، کدپستی ${d.postalCode}` : ''}`,
       `مبلغ نهایی: ${total.toLocaleString('fa-IR')} تومان${minInvoiceAdj > 0 ? ` (تعدیل حداقل فاکتور +${minInvoiceAdj.toLocaleString('fa-IR')})` : ''}${loyaltyAmount > 0 ? ` — تخفیف وفاداری ${pick.pct.toLocaleString('fa-IR')}٪ (سطح ${LOYALTY_LABELS[loyalty.tier].fa}) −${loyaltyAmount.toLocaleString('fa-IR')}` : ''}`,
       `دریافت: ${paySheba ? 'شبای حساب دریافت (بانک مهر ایران)' : 'درگاه/کارت'}`,
-      referrerCode ? `معرف: ${referrerCode} — ${firstInvoice ? 'فاکتور اول (تخفیف معرف فقط همین یک‌بار و به‌شرط بزرگ‌تر بودن از وفاداری)' : 'قبلاً فاکتور داشته (بدون تخفیف/پورسانت معرف)'}` : 'بدون معرف',
+      referrerCode ? `معرف: ${partnerCode ?? referrerCode} — ${firstInvoice ? 'فاکتور اول (تخفیف معرف فقط همین یک‌بار و به‌شرط بزرگ‌تر بودن از وفاداری)' : 'قبلاً فاکتور داشته (بدون تخفیف/پورسانت معرف)'}` : 'بدون معرف',
       po.services.length ? `خدمات کنار خرید: ${po.services.map((x) => x.title).join('، ')}` : '',
       d.notes ? `یادداشت مشتری: ${d.notes}` : '',
       `زمان: ${formatJalaliTime(new Date())}`,

@@ -120,47 +120,10 @@ function rulesAnswer(q: string, st: Record<string, unknown>): string {
 export async function adminAssistant(question: string): Promise<AssistantAnswer> {
   const stats = await gatherStats();
   const q = (question || '').trim();
-  let answer = rulesAnswer(q, stats);
-  let engine: 'LLM' | 'RULES' = 'RULES';
+  const answer = rulesAnswer(q, stats);
+  const engine: 'LLM' | 'RULES' = 'RULES';
 
-  // در صورت در دسترس بودن مدل زبانی، پاسخ نهایی با دادهٔ زندهٔ پنل بازنویسی می‌شود
-  try {
-    const mod = await import('z-ai-web-dev-sdk');
-    const candidate = (mod as { default?: unknown }).default as {
-      create?: () => Promise<{
-        chat: {
-          completions: {
-            create: (args: unknown) => Promise<{ choices?: { message?: { content?: string } }[] }>;
-          };
-        };
-      }>;
-    };
-    if (candidate?.create) {
-      const zai = await candidate.create();
-      const sys = [
-        'تو دستیار فوق‌هوشمند پنل مدیریتی سامانه الوشتاب هستی.',
-        'فقط فارسی روان و کوتاه پاسخ بده؛ از آمار زندهٔ زیر استفاده کن؛ عدد جدید از خودت نساز.',
-        'دربارهٔ سهم‌بندی مالی داخلی (سهم مجری/معرف/شرکت) هرگز جزئیات نده — محرمانه است.',
-        'آمار زندهٔ پنل:',
-        JSON.stringify(stats),
-      ].join('\n');
-      const res = await zai.chat.completions.create({
-        messages: [
-          { role: 'system', content: sys },
-          { role: 'user', content: q || 'وضعیت امروز پنل را خلاصه کن' },
-        ],
-        temperature: 0.3,
-        max_tokens: 700,
-      });
-      const txt = res?.choices?.[0]?.message?.content?.trim();
-      if (txt) {
-        answer = txt;
-        engine = 'LLM';
-      }
-    }
-  } catch {
-    // SDK در دسترس نیست — پاسخ قاعده‌محور می‌ماند
-  }
+  // v1.0.1: پاسخ دستیار قاعده‌محور است — بدون وابستگی SDK خارجی (محرمانگی سهم‌ها حفظ می‌شود)
 
   return { answer, engine, stats };
 }

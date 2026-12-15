@@ -28,7 +28,7 @@ import org.json.JSONObject;
  */
 public class MainActivity extends Activity {
 
-    private static final String FALLBACK_URL = "https://preview-chat-22c14f58-87b5-4b90-9644-cdda6c3f3645.space-z.ai/";
+    private static final String FALLBACK_URL = "https://www.chizini.ir/";
     private static final int REQ_LOC = 101;
     private static final int REQ_FILE = 102;
 

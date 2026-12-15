@@ -72,7 +72,7 @@ export interface QuoteParams {
 
 export interface QuoteResult {
   quote: OrderQuote;
-  referral: { ok: boolean; state: 'OK' | 'NOT_FOUND' | 'SELF' | 'NONE'; message?: string };
+  referral: { ok: boolean; state: 'OK' | 'NOT_FOUND' | 'SELF' | 'NONE'; message?: string; partnerCode?: string | null };
   loyalty: { tier: 'NONE' | 'CUSTOMER' | 'PARTNER'; tierFa: string; tierEn: string; pct: number; spend: number; remaining: number; nextTierFa: string | null };
 }
 
@@ -137,21 +137,39 @@ export async function computeQuote(params: QuoteParams): Promise<QuoteResult> {
   const serviceMarkup = Math.round((grossTotal + warrantyFee) * SERVICE_MARKUP_PCT);
 
   // اعتبارسنجی معرف — گاردها: معرف باید ثبت باشد؛ مشتری ≠ معرف؛ تخفیف معرف فقط یک‌بار (فاکتور اول)
+  // v1.1: دو فضای‌نام کد معرف — کد ملی معرف (۱۰ رقم) و کد معرف همکار/معرف/مدیر (CHIZINI-OWNER | HM-XXXXXX | MR-XXXXXX)
   let referral: QuoteResult['referral'] = { ok: false, state: 'NONE' };
   let referralPct = 0;
   const code = (params.referralCode ?? '').trim();
   if (code) {
-    const referrer = await db.customer.findUnique({ where: { nationalId: code }, select: { nationalId: true, fullName: true } });
-    if (!referrer) {
-      referral = { ok: false, state: 'NOT_FOUND' };
-    } else if (params.customerNationalId && params.customerNationalId.trim() === code) {
-      referral = { ok: false, state: 'SELF' };
+    if (/^\d{10}$/.test(code)) {
+      // فضای‌نام قدیم — معرفِ مشتری با کد ملی
+      const referrer = await db.customer.findUnique({ where: { nationalId: code }, select: { nationalId: true, fullName: true } });
+      if (!referrer) {
+        referral = { ok: false, state: 'NOT_FOUND' };
+      } else if (params.customerNationalId && params.customerNationalId.trim() === code) {
+        referral = { ok: false, state: 'SELF' };
+      } else {
+        const isFirst = await isFirstInvoiceAnyDesk({ nationalId: params.customerNationalId ?? undefined, mobile: undefined });
+        referral = { ok: isFirst, state: isFirst ? 'OK' : 'NOT_FOUND' };
+        // تخفیف فقط فاکتور اول (V4.1: تشخیص یکپارچه بین دو میز) — هم‌زمان همان فاکتورِ پورسانت معرف
+        if (isFirst && params.applyReferralDiscount) {
+          referralPct = discountPctMax;
+        }
+      }
     } else {
-      const isFirst = await isFirstInvoiceAnyDesk({ nationalId: params.customerNationalId ?? undefined, mobile: undefined });
-      referral = { ok: isFirst, state: isFirst ? 'OK' : 'NOT_FOUND' };
-      // تخفیف فقط فاکتور اول (V4.1: تشخیص یکپارچه بین دو میز) — هم‌زمان همان فاکتورِ پورسانت معرف
-      if (isFirst && params.applyReferralDiscount) {
-        referralPct = discountPctMax;
+      // فضای‌نام v1.1 — کد معرف همکار/معرف/مدیر (OwnerCode)
+      const partner = await db.partner.findUnique({ where: { code: code.toUpperCase() }, select: { code: true, kind: true, active: true, nationalId: true } });
+      if (!partner || !partner.active) {
+        referral = { ok: false, state: 'NOT_FOUND' };
+      } else if (partner.nationalId && params.customerNationalId && partner.nationalId === params.customerNationalId.trim()) {
+        referral = { ok: false, state: 'SELF' };
+      } else {
+        const isFirst = await isFirstInvoiceAnyDesk({ nationalId: params.customerNationalId ?? undefined, mobile: undefined });
+        referral = { ok: isFirst, state: isFirst ? 'OK' : 'NOT_FOUND', partnerCode: partner.code };
+        if (isFirst && params.applyReferralDiscount) {
+          referralPct = Math.min(Math.max(parseFloat(s.PARTNER_FIRST_DISCOUNT_PCT || '10') || 10, 0), 100) / 100;
+        }
       }
     }
   }

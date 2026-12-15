@@ -80,7 +80,7 @@ export const MIZKALA_PUBLIC_ENABLE = true; // پیام ۲۳: میز کالا ف�
 export const OWN_PUBLIC_ENABLE = false;
 
 export const DEFAULT_SETTING_VALUES = {
-  ACCOUNT_NAME: 'الوشتاب',
+  ACCOUNT_NAME: 'چیزی‌نی',
   CARD_1: '6037998140974550', // کارت تقسیم‌بندی (ملی) — محرمانه/داخلی
   CARD_2: '6063731121468624', // کارت سهم شرکت (مهر ایران) — محرمانه/داخلی
   SUPPORT_PHONE: '09014700109',
@@ -89,8 +89,9 @@ export const DEFAULT_SETTING_VALUES = {
   EMAIL_2: 'support@chizini.ir',
   REFERRAL_PERCENT: '5',
   REMOTE_FACTOR: '0.7',
-  ADMIN_PASSWORD: 'AloShetab1404',
-  VERSION: 'v1.0', // رونمایی عمومی چیزی‌نی v1.0 — تغییرات داخلی v1.1 تا v1.3 همگی در همین رونمایی ادغام شدند
+  ADMIN_PASSWORD: 'ChiziNiOwner1405', // رمز مالک پنل مدیریت — v1.1 (قابل تغییر از پنل؛ با تغییر، رمز جدید مرجع می‌شود)
+  ADMIN_PASSWORD_2: 'ChiziNiAdmin1405', // رمز حساب ادمین (ADMIN) — v1.1
+  VERSION: 'v1.0.1', // چیزی‌نی v1.0.1 — پنل همکار/معرف + کیف پول + تأیید نهایی + جذب همکار
   // پیام ۱۹/۲۰ (V4.1→V5.0): قفل «سود بلاصاحب → بانک ملی» + پاداش سقف‌دار دوره‌ای معرف
   // پیام ۲۰ (V5.0): هر ۵ فاکتور قطعی‌شده از جانب هر معرف → ۵۰۰٬۰۰۰ تومان پاداش ثابت
   PERIODIC_BONUS_ENABLE: '1', // فعال/غیرفعال پاداش دوره‌ای
@@ -123,6 +124,15 @@ export const DEFAULT_SETTING_VALUES = {
   LOYALTY_CUSTOMER_PCT: '5', // تخفیف سطح مشتری (٪)
   LOYALTY_PARTNER_PCT: '10', // تخفیف سطح مشتری همکار (٪) — با تخفیف معرف جمع نمی‌شود؛ فقط بزرگ‌تر اعمال می‌شود
   TICK_SECRET: 'AloShetab-Tick-1405', // کلید کرن شبانه /api/tick
+  // ─── v1.1: پنل همکار و معرف — کد معرف، کیف پول، پورسانت حجمی ──
+  PARTNER_COMMISSION_ENABLE: '1', // فعال/غیرفعال پورسانت حجمی
+  HAMKAR_VOLUME_THRESHOLD: '5000000000', // مشتری همکار: هر ۵٬۰۰۰٬۰۰۰٬۰۰۰ تومان خرید معرفی‌شده‌ها
+  HAMKAR_VOLUME_REWARD: '10000000', // ← ۱۰٬۰۰۰٬۰۰۰ تومان پورسانت
+  MOAREF_VOLUME_THRESHOLD: '1000000000', // مشتری معرف: هر ۱٬۰۰۰٬۰۰۰٬۰۰۰ تومان خرید معرفی‌شده‌ها
+  MOAREF_VOLUME_REWARD: '1000000', // ← ۱٬۰۰۰٬۰۰۰ تومان پورسانت
+  PARTNER_FIRST_DISCOUNT_PCT: '10', // تخفیف ۱۰٪ خرید اول مشتریِ معرفی‌شده با کد معرف
+  OWNER_REFERRAL_CODE: 'CHIZINI-OWNER', // کد معرف مدیر (OwnerCode) — لینک: https://www.chizini.ir/join?ref=CHIZINI-OWNER
+  PARTNER_WALLET_NOTE: 'تا تائید نهایی مدیر یا ادمین، مبلغ پرداختی مشتری در کیف پول چیزی‌نی می‌ماند.',
   // پیام ۱۲ (اصلاح ۱۴۰۵/۰۸/۲۶):
   MIN_INVOICE_AMOUNT: MIN_INVOICE_DEFAULT, // حداقل مبلغ دریافتی هر فاکتور (تومان)
   PRICE_FRESH_FROM: PRICE_FRESH_FROM_DEFAULT, // فقط قیمت‌های بعد از این تاریخ معتبرند

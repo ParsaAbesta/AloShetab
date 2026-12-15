@@ -6,6 +6,7 @@ import { orderCode } from '@/lib/constants';
 import { queueReport, logActivity } from '@/lib/reports';
 import { formatJalaliTime } from '@/lib/jalali';
 import { ORDER_STATUS } from '@/lib/constants';
+import { logGeo } from '@/lib/geo';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +29,7 @@ const schema = z.object({
   plaque: z.string().trim().max(20).optional().nullable(),
   floor: z.string().trim().max(20).optional().nullable(),
   unit: z.string().trim().max(20).optional().nullable(),
-  referralCode: z.string().trim().regex(/^\d{10}$/).optional().nullable(),
+  referralCode: z.string().trim().min(4).max(40).optional().nullable(), // کد ملی معرف (۱۰ رقم) یا کد معرف همکار/معرف (v1.1)
 });
 
 /** POST /api/orders → { code, total, needsExpertise, … } */
@@ -53,6 +54,13 @@ export async function POST(req: Request) {
   }
   if (d.referralCode && !referral.ok) {
     return NextResponse.json({ error: 'REFERRAL_INVALID', message: referral.state === 'SELF' ? 'مشتری و معرف نمی‌توانند یک نفر باشند' : 'کد معرف معتبر نیست یا این مشتری قبلاً فاکتور داشته است' }, { status: 400 });
+  }
+  // v1.1: کد معرف همکار/معرف باید فعال باشد
+  if (referral.ok && referral.partnerCode) {
+    const p = await db.partner.findUnique({ where: { code: referral.partnerCode }, select: { active: true } });
+    if (!p || !p.active) {
+      return NextResponse.json({ error: 'REFERRAL_INVALID', message: 'این کد معرف غیرفعال است' }, { status: 400 });
+    }
   }
 
   // مشتری — هر کد ملی = یک مشتری یکتا (و یک کد معرف یکتا)
@@ -115,8 +123,10 @@ export async function POST(req: Request) {
       discount: quote.discount,
       total: quote.total,
       minInvoiceAdj: quote.minInvoiceAdj,
-      referralCode: referral.ok ? d.referralCode : null,
+      referralCode: referral.ok && !referral.partnerCode ? d.referralCode : null, // کد ملی معرف (فضای‌نام قدیم)
       referrerId: referrerCustomerId, // معرف واقعی (مشتری≠معرف در computeQuote تضمین شده)
+      partnerCode: referral.ok && referral.partnerCode ? referral.partnerCode : null, // کد معرف همکار/معرف/مدیر (v1.1)
+      fundsState: 'HELD', // v1.1: پول مشتری تا تائید نهایی در کیف پول چیزی‌نی
       needsExpertise: quote.needsExpertise,
       miscNotes: d.miscNotes ?? null,
       items: {
@@ -147,6 +157,9 @@ export async function POST(req: Request) {
     include: { items: true },
   });
 
+  // v1.0.1: ضدکلاهبرداری — ثبت موقعیت سطح شبکهٔ سفارش (بدون ذخیرهٔ IP خام)
+  await logGeo('ORDER', req, code);
+
   await queueReport(
     'ORDER',
     `سفارش جدید ${code} ثبت شد`,
@@ -155,7 +168,7 @@ export async function POST(req: Request) {
       `خدمات: ${quote.items.map((i) => `${d.mode === 'REMOTE' ? '' : ''}${i.nameFa} ×${i.qty}`).join('، ')}`,
       `حالت انجام: ${d.mode === 'ONSITE' ? 'در محل مشتری' : 'از راه دور'}`,
       `مبلغ نهایی: ${quote.total.toLocaleString('fa-IR')} تومان${quote.discount > 0 ? ` (تخفیف ${quote.discountSrc === 'REFERRAL' ? 'فاکتور اول معرفی — فقط همین یک‌بار' : `وفاداری — سطح ${loyalty.tierFa}`} ${quote.discount.toLocaleString('fa-IR')} تومان)` : ''}`,
-      d.referralCode && referral.ok ? `معرف: ${d.referralCode}` : '',
+      d.referralCode && referral.ok ? `معرف: ${referral.partnerCode ?? d.referralCode}` : '',
       quote.needsExpertise ? 'نیاز به کارشناسی — تا قیمت قطعی، پرداخت باز نمی‌شود' : 'در انتظار پرداخت',
       d.miscNotes ? `توضیحات متفرقه: ${d.miscNotes}` : '',
       `آدرس: ${d.address}${d.plaque ? ` — پلاک ${d.plaque}` : ''}${d.floor ? ` طبقه ${d.floor}` : ''}${d.unit ? ` واحد ${d.unit}` : ''}`,

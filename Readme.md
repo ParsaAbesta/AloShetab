@@ -1,4 +1,4 @@
-# چیزی‌نی (ChiziNi.ir) — v1.0
+# چیزی‌نی (ChiziNi.ir) — v1.0.1 — ChiziNi team
 
 **هرچی واسه شما مسئله‌است...، واس ما چیزی‌نی.**
 
@@ -13,8 +13,9 @@
   - `AUDIT-SG-v0.2-fa.md` — ممیزی فنی؛ بخش ۱۰ = تغییرات v1.3، بخش ۱۱ = رونمایی v1.0
   - `DEPLOYMENT.md` — دیپلوی محلی/ورکر
 - **بیلدها:**
-  - APK: `bash scripts/build_apk_chizini_v10.sh IR|WORLD|ADMIN` (نیاز به ANDROID_HOME)
-  - ویندوز: `bash scripts/build_win_chizini_v10.sh`
+  - APK: `bash scripts/build_apk_chizini_v101.sh IR|WORLD|ADMIN|HAMKAR|GATEWAYTEST` (نیاز به ANDROID_HOME)
+  - ویندوز: `bash scripts/build_win_v101.sh` (مشتری + پنل همکار ChiziNiHamkar + مدیریت)
   - آیکون‌ها: `python3 scripts/gen_chizini_icons.py`
   - بسته‌بندی سورس/کلیدها: `bash scripts/package_chizini_v10.sh`
-- **امنیت:** هیچ keystore/logins/env وارد مخزن نمی‌شود؛ زیپ `ChiziNi-v1.0-Locks.zip` رمزدار و فقط توزیع خصوصی است.
+- **امنیت:** هیچ keystore/logins/env وارد مخزن نمی‌شود؛ زیپ `ChiziNiLocks.zip` فقط توزیع خصوصی است.
+- **v1.0.1:** پنل همکار/معرف (/hamkar) + کد معرف و QR + پورسانت حجمی (هر ۵ میلیارد → ۱۰ میلیون | هر ۱ میلیارد → ۱ میلیون) + کیف پول نگهداشت تا تائید نهایی + تب موقعیت زندهٔ ضدکلاهبرداری (فقط مدیر) + بخش جذب همکار با OwnerCode (`CHIZINI-OWNER`).

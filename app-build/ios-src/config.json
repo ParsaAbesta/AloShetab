@@ -2,6 +2,6 @@
   "url": "https://www.chizini.ir/?lang=fa&edition=IRAN",
   "name": "چیزی‌نی",
   "edition": "IRAN",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "note": "ChiziNi v1.0 — پس از انتقال DNS دامنه، مقدار url را به https://www.chizini.ir تغییر دهید. فقط https مجاز است."
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useSyncExternalStore, useCallback } from 'react';
-import { Copy, Check, Share2, Smartphone, QrCode, Download, Loader2, Apple, Monitor, MonitorDown, Sparkles } from 'lucide-react';
+import { Copy, Check, Share2, Smartphone, QrCode, Download, Loader2, Apple, Monitor, MonitorDown, Sparkles, Users } from 'lucide-react';
 import { useAs } from './store';
 import { t } from './i18n';
 import { Button } from '@/components/ui/button';
@@ -21,9 +21,15 @@ function useAppUrl(): string {
 // بسته‌ها در GitHub Releases منتشر می‌شوند؛ لینکِ releases/latest همیشه
 // آخرین نسخه را می‌دهد. نصب اصلی روی هر سه پلتفرم همان PWA رسمی است.
 const RELEASES = 'https://github.com/ParsaAbesta/Aloshetab/releases';
-const APK_IR = `${RELEASES}/latest/download/ChiziNi-v1.0.apk`; // پیام ۲۵: رونمایی با نام ChiziNi v1.0 — بدون پسوند IR
-const APK_WORLD = `${RELEASES}/latest/download/ChiziNi-World.apk`;
-const WIN_PKG = `${RELEASES}/latest/download/ChiziNi-Windows-x64.zip`;
+const VER = 'v1.0.1'; // v1.0.1 — نسخهٔ فعلی بسته‌ها (مشتری + پنل همکار ChiziNiHamkar)
+const APK_IR = `${RELEASES}/latest/download/ChiziNi-${VER}.apk`;
+const APK_WORLD = `${RELEASES}/latest/download/ChiziNi-World-${VER}.apk`;
+const WIN_PKG = `${RELEASES}/latest/download/ChiziNi-Windows-x64-${VER}.zip`;
+// پنل همکار و معرف (ChiziNiHamkar) — v1.0.1
+const APK_HAMKAR = `${RELEASES}/latest/download/ChiziNi-Hamkar-${VER}.apk`;
+const WIN_HAMKAR = `${RELEASES}/latest/download/ChiziNi-Hamkar-Windows-x64-${VER}.zip`;
+const APK_ADMIN = `${RELEASES}/latest/download/ChiziNi-Admin-${VER}.apk`;
+const APK_PAYTEST = `${RELEASES}/latest/download/ChiziNi-GatewayTest-${VER}.apk`;
 
 type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -199,8 +205,8 @@ export function GetAppContent({ compact = false }: { compact?: boolean }) {
         </div>
         <p className="rounded-lg bg-secondary/50 p-2.5 text-xs leading-5 text-muted-foreground">{t('getAppInstall', lang)}</p>
 
-        {/* نصب اپلیکیشن — سه پلتفرم (پیام ۲۲) */}
-        <div className="grid gap-2 sm:grid-cols-3">
+        {/* نصب اپلیکیشن — سه پلتفرم (پیام ۲۲) + پنل همکار (v1.0.1) */}
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {/* اندروید */}
           <div className="rounded-xl border p-3 flex flex-col gap-2">
             <p className="flex items-center gap-1.5 text-xs font-extrabold">
@@ -223,6 +229,12 @@ export function GetAppContent({ compact = false }: { compact?: boolean }) {
                 </Button>
               </a>
               )}
+              <a href={APK_PAYTEST} download className="block">
+                <Button size="sm" variant="ghost" className="w-full gap-1 text-[11px]">
+                  <Download className="h-3.5 w-3.5" />
+                  {fa ? 'APK تست درگاه (۱۰۰۰ تومان)' : 'Gateway-test APK (1000 T)'}
+                </Button>
+              </a>
             </div>
           </div>
           {/* iOS */}
@@ -248,8 +260,38 @@ export function GetAppContent({ compact = false }: { compact?: boolean }) {
                   {t('appWinPkg', lang)}
                 </Button>
               </a>
+              <a href={APK_ADMIN} download className="block">
+                <Button size="sm" variant="ghost" className="w-full gap-1 text-[11px]">
+                  <MonitorDown className="h-3.5 w-3.5" />
+                  {fa ? 'APK پنل مدیریت' : 'Admin APK'}
+                </Button>
+              </a>
               <a href={RELEASES} target="_blank" rel="noreferrer" className="text-center text-[10px] font-semibold text-primary hover:underline">
                 {t('appDownloadsPage', lang)}
+              </a>
+            </div>
+          </div>
+          {/* پنل همکار و معرف (ChiziNiHamkar) — v1.0.1 */}
+          <div className="rounded-xl border border-primary/40 bg-primary/5 p-3 flex flex-col gap-2">
+            <p className="flex items-center gap-1.5 text-xs font-extrabold">
+              <Users className="h-4 w-4 text-primary" />
+              {fa ? 'پنل همکار — ChiziNiHamkar' : 'Partner panel — ChiziNiHamkar'}
+            </p>
+            <p className="text-[10px] leading-4 text-muted-foreground">
+              {fa ? 'اپ مجزای همکار/معرف: درآمد کد معرف + سفارش‌ها + پیام‌ها + کیف پول. ورود با کد معرف و رمز.' : 'Dedicated partner/referrer app: referral income, orders, messages, wallet.'}
+            </p>
+            <div className="mt-auto flex flex-col gap-1.5">
+              <a href={APK_HAMKAR} download className="block">
+                <Button size="sm" variant="outline" className="w-full gap-1 text-[11px]">
+                  <Download className="h-3.5 w-3.5" />
+                  APK {fa ? 'پنل همکار' : 'Partner APK'}
+                </Button>
+              </a>
+              <a href={WIN_HAMKAR} download className="block">
+                <Button size="sm" variant="ghost" className="w-full gap-1 text-[11px]">
+                  <MonitorDown className="h-3.5 w-3.5" />
+                  {fa ? 'ویندوز پنل همکار' : 'Partner Windows'}
+                </Button>
               </a>
             </div>
           </div>

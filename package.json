@@ -1,8 +1,8 @@
 {
-  "name": "aloshetab",
-  "version": "1.0.0",
+  "name": "chizini",
+  "version": "1.0.1",
   "private": true,
-  "description": "AloShetab — services & goods ordering platform + market terminal (v1.0)",
+  "description": "ChiziNi — services & goods ordering platform + partner/referral panels (v1.0.1) — ChiziNi team",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -50,5 +50,6 @@
     "tw-animate-css": "^1.2.0",
     "typescript": "^5.7.2",
     "wrangler": "^4.166.0"
-  }
+  },
+  "author": "ChiziNi team"
 }

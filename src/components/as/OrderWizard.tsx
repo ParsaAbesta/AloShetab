@@ -57,6 +57,15 @@ export default function OrderWizard() {
   const [info, setInfo] = useState({ fullName: '', nationalId: '', mobile: '', landline: '', address: '', plaque: '', floor: '', unit: '' });
   const [quote, setQuote] = useState<Quote | null>(null);
   const [referralCode, setReferralCode] = useState('');
+  // v1.0.1: کد معرف از لندینگ لینک معرف (?ref=CODE در /join) — ذخیره‌شده در localStorage
+  useEffect(() => {
+    try {
+      const urlRef = new URLSearchParams(window.location.search).get('ref');
+      const saved = localStorage.getItem('chizini-ref');
+      const ref = (urlRef ?? saved ?? '').trim().toUpperCase();
+      if (ref) setReferralCode(ref);
+    } catch { /* noop */ }
+  }, []);
   const [referral, setReferral] = useState<ReferralState | null>(null);
   const [loyalty, setLoyalty] = useState<LoyaltyState | null>(null);
   const [payMethod, setPayMethod] = useState<'GATEWAY' | 'CARD_TRANSFER'>('GATEWAY');
@@ -444,8 +453,8 @@ export default function OrderWizard() {
             <div className="rounded-xl border border-primary/30 bg-primary/[0.04] p-3">
               <Label className="flex items-center gap-1.5"><Sparkles className="h-4 w-4 text-primary" /> {t('referralTitle', lang)}</Label>
               <div className="mt-2 flex gap-2">
-                <Input className="ltr-num text-start" dir="ltr" inputMode="numeric" maxLength={10} placeholder={t('referralHint', lang)} value={referralCode} onChange={(e) => { setReferralCode(e.target.value.replace(/\D/g, '')); setReferral(null); }} />
-                <Button variant="outline" disabled={busy || referralCode.trim().length !== 10} onClick={() => fetchQuote(true).then(() => toast.success(t('quoteUpdated', lang)))}>
+                <Input className="text-start" dir="ltr" maxLength={40} placeholder={t('referralHint', lang)} value={referralCode} onChange={(e) => { setReferralCode(e.target.value.trim().toUpperCase()); setReferral(null); }} />
+                <Button variant="outline" disabled={busy || referralCode.trim().length < 4 || referralCode.trim().length > 40} onClick={() => fetchQuote(true).then(() => toast.success(t('quoteUpdated', lang)))}>
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                   اعمال
                 </Button>

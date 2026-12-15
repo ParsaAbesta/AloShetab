@@ -20,5 +20,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'daily',
       priority: 0.9,
     },
+    {
+      // جذب همکار — کد معرف و پورسانت (v1.0.1)
+      url: `${BASE}/join`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly',
+      priority: 0.7,
+    },
+    {
+      // پنل همکار و معرف — v1.0.1
+      url: `${BASE}/hamkar`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly',
+      priority: 0.6,
+    },
   ];
 }

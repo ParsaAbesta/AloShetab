@@ -101,7 +101,7 @@ def write_notes(ws, start_row, notes, last_col):
         r += 1
 
 wb = Workbook()
-wb.properties.creator = "Z.ai"
+wb.properties.creator = "ChiziNi team"
 
 # ═══════════════ برگهٔ ۱: میز کالا — قابل فروش ═══════════════
 ws1 = wb.active

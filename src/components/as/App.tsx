@@ -19,6 +19,7 @@ import Help from './Help';
 import Contact from './Contact';
 import Join from './Join';
 import Admin from './Admin';
+import Hamkar from './Hamkar'; // v1.0.1 — پنل همکار/معرف
 import ChatBot from './ChatBot';
 import GetAppButton from './GetApp';
 import { MIZKALA_PUBLIC_ENABLE, OWN_PUBLIC_ENABLE } from '@/lib/constants';
@@ -48,6 +49,7 @@ function NavButtons({ lang, view, setView, onPick, className }: { lang: 'fa' | '
     { key: 'track', label: t('navTrack', lang) },
     { key: 'help', label: t('navHelp', lang) },
     { key: 'join', label: t('navJoin', lang) },
+    { key: 'hamkar', label: lang === 'fa' ? 'پنل همکار' : 'Partner panel' }, // v1.0.1
     { key: 'contact', label: t('navContact', lang) },
     // پیام ۲۶: ورود ادمین/مالک از برنامهٔ مشتری حذف شد — پنل فقط از مسیر مستقیم /admin (خارج از اپ مشتری)
   ];
@@ -308,6 +310,43 @@ function Footer() {
 export default function AsApp({ initialView }: { initialView?: View } = {}) {
   const { view, edition, setEdition, setLang, setView } = useAs();
 
+  // v1.0.1: ضدکلاهبرداری — نبض موقعیت زنده (سطح شبکه؛ بدون GPS و بدون مزاحمت کاربر)
+  // هر ۶۰ ثانیه + تغییر نمای صفحه؛ شناسهٔ ناشناس نشست در localStorage
+  useEffect(() => {
+    const SID_KEY = 'chizini-geo-sid';
+    let sid = '';
+    try {
+      sid = localStorage.getItem(SID_KEY) ?? '';
+      if (!sid) {
+        sid = (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`).slice(0, 36);
+        localStorage.setItem(SID_KEY, sid);
+      }
+    } catch { sid = 'anon'; }
+    const ping = (path: string) => {
+      try {
+        const body = JSON.stringify({ sid, path, kind: 'PING' });
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon('/api/geo/ping', new Blob([body], { type: 'text/plain' }));
+        } else {
+          fetch('/api/geo/ping', { method: 'POST', body, keepalive: true }).catch(() => {});
+        }
+      } catch { /* noop */ }
+    };
+    ping(window.location.pathname + window.location.search);
+    const t = setInterval(() => ping(window.location.pathname + window.location.search), 60000);
+    return () => clearInterval(t);
+  }, []);
+
+  // نبض روی تغییر نمای صفحه (فرهنگ مکانی «صفحهٔ فعلی» برای ضدکلاهبرداری)
+  useEffect(() => {
+    try {
+      const sid = localStorage.getItem('chizini-geo-sid') ?? '';
+      if (sid && navigator.sendBeacon) {
+        navigator.sendBeacon('/api/geo/ping', new Blob([JSON.stringify({ sid, path: `view:${view}` })], { type: 'text/plain' }));
+      }
+    } catch { /* noop */ }
+  }, [view]);
+
   // نمای اولیهٔ اختصاصی (مثلاً مسیر مستقل پنل مدیریت /admin — پیام ۱۴)
   useEffect(() => {
     if (initialView) setView(initialView);
@@ -353,6 +392,7 @@ export default function AsApp({ initialView }: { initialView?: View } = {}) {
           {view === 'track' && <Track />}
           {view === 'help' && <Help />}
           {view === 'join' && <Join />}
+          {view === 'hamkar' && <Hamkar />}
           {view === 'contact' && <Contact />}
           {view === 'admin' && <Admin />}
         </main>

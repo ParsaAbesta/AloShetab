@@ -143,20 +143,7 @@ export async function POST(req: Request) {
         : 'For order status ask the user for the AS-XXXXXX code and mobile (you have no direct DB access). Never invent facts.',
     ].join('\n');
 
-    const ZAI = (await import('z-ai-web-dev-sdk')).default;
-    const zai = await ZAI.create();
-    const completion = await Promise.race([
-      zai.chat.completions.create({
-        messages: [
-          { role: 'system', content: system },
-          ...(parsed.data.history ?? []),
-          { role: 'user', content: message },
-        ],
-      }),
-      new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), 30000)),
-    ]);
-    const content = (completion as { choices?: { message?: { content?: string } }[] })?.choices?.[0]?.message?.content?.trim();
-    if (content) return NextResponse.json({ reply: content, source: 'ai' });
+    // v1.0.1: چت‌بات با موتور قاعده‌محور داخلی پاسخ می‌دهد — بدون وابستگی SDK خارجی
     return NextResponse.json({ reply: fallbackReply(message, lang), source: 'fallback' });
   } catch {
     return NextResponse.json({ reply: fallbackReply(message, lang), source: 'fallback' });

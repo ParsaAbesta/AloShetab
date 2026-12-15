@@ -33,9 +33,17 @@ export async function loginAdmin(username: string, password: string): Promise<Ad
   const user = await db.adminUser.findUnique({ where: { username: uname } });
   if (!user || !user.active) throw new Error('نام کاربری یا رمز عبور اشتباه است');
   const h = hashPass(password);
-  const ok =
+  let ok =
     h.length === user.passHash.length &&
     timingSafeEqual(Buffer.from(h), Buffer.from(user.passHash));
+  if (!ok && user.role === 'OWNER') {
+    // کلید مرجع مالک: رمز تنظیمات (ADMIN_PASSWORD) همیشه برای حساب OWNER معتبر است؛
+    // در صورت استفاده، هش حساب هم هم‌راستا می‌شود (تغییر رمز از پنل → همین کلید به‌روز می‌شود).
+    const s = await getSettings();
+    const master = hashPass(s.ADMIN_PASSWORD);
+    ok = master.length === h.length && timingSafeEqual(Buffer.from(master), Buffer.from(h));
+    if (ok) await db.adminUser.update({ where: { id: user.id }, data: { passHash: h } });
+  }
   if (!ok) throw new Error('نام کاربری یا رمز عبور اشتباه است');
 
   await db.adminUser.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });

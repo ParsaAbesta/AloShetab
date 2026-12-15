@@ -1,0 +1,8 @@
+{
+  "url": "https://www.chizini.ir/hamkar",
+  "name": "چیزی‌نی — پنل همکار",
+  "version": "1.0.1",
+  "edition": "HAMKAR",
+  "engine": "WebView2 (Edge App Mode)",
+  "note": "ChiziNi v1.1 — پنل همکار و معرف (همکار HAMKAR / معرف MOAREF). پس از انتقال DNS دامنه، مقدار url را به https://www.chizini.ir/hamkar تغییر و بازسازی کنید. فقط https مجاز است."
+}
