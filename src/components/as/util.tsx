@@ -62,6 +62,7 @@ export const PRODUCT_ICONS: Record<string, LucideIcon> = {
   printer: Printer,
   plugzap: PlugZap,
   lock: LockKeyhole,
+  shield: ShieldCheck,
   lightbulb: Lightbulb,
   battery: BatteryCharging,
   package: Package,
