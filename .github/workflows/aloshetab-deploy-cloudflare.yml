@@ -208,7 +208,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: node scripts/seed_p26_goods_ofogh_14050918.mjs
 
-      - name: Apply v1.2 version
+      - name: Apply v1.0.1 version
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
@@ -217,10 +217,10 @@ jobs:
           const p = new PrismaClient();
           await p.setting.upsert({
             where: { key: 'VERSION' },
-            update: { value: 'v1.2' },
-            create: { key: 'VERSION', value: 'v1.2' },
+            update: { value: 'v1.0.1' },
+            create: { key: 'VERSION', value: 'v1.0.1' },
           });
-          console.log('VERSION = v1.2');
+          console.log('VERSION = v1.0.1');
           await p.$disconnect();
           EOF_FIX
           node fix_version.mjs
