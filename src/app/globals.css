@@ -475,3 +475,147 @@ body::after {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   لایهٔ Glassy Neon v1 — شیشهٔ تیرهٔ حرفه‌ای + هالهٔ نئون برند
+   ─────────────────────────────────────────────────────────────────────
+   سه‌رنگ نئون رسمی: سبز #39FF14 | بنفش #A855F7 | نارنجی #FF7A00
+   قاعدهٔ مهندسی: این لایه برای سطوح تیرهٔ ویژه است (هیرو، دیالوگ، CTA).
+   در حالت روشن، به‌جای نئونِ خام روی سفید، رنگ‌های خوانای همان سه‌رنگ
+   بدون هاله نشان داده می‌شود تا خوانایی و حرفه‌بودن حفظ شود.
+   هیچ‌کدام از توکن‌های shadcn بالا بازتعریف نمی‌شوند.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ─── ۱) glass — سطح شیشه‌ای تیره (بلور + مرز شفاف + هایلایت داخلی) ─── */
+.glass {
+  background: rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+/* حالت روشن: شیشهٔ سفید ملایم با مرز برند — خوانا و شیک، نه تیرهٔ بی‌جا */
+:root:not(.dark) .glass {
+  background: rgba(255, 255, 255, 0.66);
+  border-color: rgba(11, 61, 52, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+/* ─── ۲) glass-card — کارت شیشه‌ای با گردی هماهنگ کارت‌ها و سایهٔ نرم ── */
+.glass-card {
+  border-radius: 1rem; /* هماهنگ با rounded-2xl کارت‌های موجود */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 10px 32px -12px rgba(0, 0, 0, 0.45);
+}
+:root:not(.dark) .glass-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 10px 28px -14px rgba(11, 61, 52, 0.25);
+}
+
+/* ─── ۳) نئون متن — سه‌رنگ با هالهٔ text-shadow (فقط در حالت تیره) ──── */
+.neon-green {
+  color: #39ff14;
+  text-shadow: 0 0 7px rgba(57, 255, 20, 0.55), 0 0 20px rgba(57, 255, 20, 0.28);
+}
+.neon-purple {
+  color: #a855f7;
+  text-shadow: 0 0 7px rgba(168, 85, 247, 0.55), 0 0 20px rgba(168, 85, 247, 0.30);
+}
+.neon-orange {
+  color: #ff7a00;
+  text-shadow: 0 0 7px rgba(255, 122, 0, 0.55), 0 0 20px rgba(255, 122, 0, 0.30);
+}
+/* حالت روشن: رنگ خوانای همان خانواده، بدون هاله */
+:root:not(.dark) .neon-green  { color: #15803d; text-shadow: none; }
+:root:not(.dark) .neon-purple { color: #7c3aed; text-shadow: none; }
+:root:not(.dark) .neon-orange { color: #ea580c; text-shadow: none; }
+
+/* ─── ۴) مرزهای نئونی ۱px با هالهٔ ملایم ───────────────────────────── */
+.neon-border-green {
+  border: 1px solid rgba(57, 255, 20, 0.55);
+  box-shadow: 0 0 10px -2px rgba(57, 255, 20, 0.35);
+}
+.neon-border-purple {
+  border: 1px solid rgba(168, 85, 247, 0.55);
+  box-shadow: 0 0 10px -2px rgba(168, 85, 247, 0.35);
+}
+.neon-border-orange {
+  border: 1px solid rgba(255, 122, 0, 0.55);
+  box-shadow: 0 0 10px -2px rgba(255, 122, 0, 0.35);
+}
+:root:not(.dark) .neon-border-green   { border-color: rgba(21, 128, 61, 0.5);  box-shadow: none; }
+:root:not(.dark) .neon-border-purple  { border-color: rgba(124, 58, 237, 0.5); box-shadow: none; }
+:root:not(.dark) .neon-border-orange  { border-color: rgba(234, 88, 12, 0.5);  box-shadow: none; }
+
+/* ─── ۵) neon-btn — دکمهٔ شیشه‌ای با هالهٔ سبز روی هاور (۲۰۰ms) ─────────
+   ترنزیشن نرم؛ هیچ keyframe پایداری ندارد و در prefers-reduced-motion
+   ترنزیشن و هالهٔ پویا کامل خاموش می‌شود. */
+.neon-btn {
+  background: rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(57, 255, 20, 0.40);
+  color: #39ff14;
+  transition: box-shadow 200ms ease, background-color 200ms ease, border-color 200ms ease, transform 200ms ease;
+}
+.neon-btn:hover:not(:disabled) {
+  background: rgba(57, 255, 20, 0.12);
+  border-color: rgba(57, 255, 20, 0.75);
+  box-shadow: 0 0 16px -2px rgba(57, 255, 20, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+.neon-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.neon-btn:focus-visible {
+  outline: 2px solid rgba(57, 255, 20, 0.8);
+  outline-offset: 2px;
+  box-shadow: 0 0 16px -2px rgba(57, 255, 20, 0.45);
+}
+/* حالت روشن: دکمهٔ سبز برند خوانا با هاور ملایم */
+:root:not(.dark) .neon-btn {
+  background: rgba(21, 128, 61, 0.08);
+  border-color: rgba(21, 128, 61, 0.55);
+  color: #15803d;
+}
+:root:not(.dark) .neon-btn:hover:not(:disabled) {
+  background: rgba(21, 128, 61, 0.16);
+  border-color: rgba(21, 128, 61, 0.8);
+  box-shadow: 0 6px 18px -8px rgba(21, 128, 61, 0.5);
+}
+@media (prefers-reduced-motion: reduce) {
+  .neon-btn,
+  .neon-btn:hover:not(:disabled),
+  .neon-btn:active:not(:disabled) {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* ─── ۶) رینگ فوکوس نئونی ورودی جستجوی فوق‌پیشرفته ─────────────────── */
+.neon-search:focus-visible,
+.neon-search:focus {
+  outline: none;
+  border-color: rgba(57, 255, 20, 0.65);
+  box-shadow: 0 0 0 3px rgba(57, 255, 20, 0.22), 0 0 18px -4px rgba(57, 255, 20, 0.35);
+}
+:root:not(.dark) .neon-search:focus-visible,
+:root:not(.dark) .neon-search:focus {
+  border-color: rgba(21, 128, 61, 0.65);
+  box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.18);
+}
+
+/* ─── ۷) هایلایت عبارت منطبق در نتایج جستجو (بولد + نئون سبز) ───────── */
+mark.neon-hit {
+  background: transparent;
+  color: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-color: rgba(57, 255, 20, 0.65);
+  text-underline-offset: 3px;
+}
+.dark mark.neon-hit {
+  color: #39ff14;
+  text-shadow: 0 0 8px rgba(57, 255, 20, 0.5);
+}

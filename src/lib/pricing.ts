@@ -13,6 +13,9 @@ import { tehranDateKey } from '@/lib/jalali';
 /** پلن ۳۳٪ میز خدمات — فقط خدمات (میز کالا پلن v3 دارد) — مسیر ادمین هم از همین ثابت می‌خواند */
 export const SERVICE_MARKUP_PCT = 0.33;
 
+/** هزینهٔ گارانتی خدمت — درخواست مالک (۱۴۰۵/۰۹/۲۵): روی مبلغ افزوده می‌شود (۴٪ برآورد خام، گرد هزارتومانی) */
+export const SERVICE_WARRANTY_PCT = 0.04;
+
 export interface QuoteItemLine {
   key: string;
   nameFa: string;
@@ -38,6 +41,7 @@ export interface OrderQuote {
   discountSrc: 'REFERRAL' | 'LOYALTY_CUSTOMER' | 'LOYALTY_PARTNER' | 'NONE'; // منبع تخفیف — وفاداری v1.0
   minInvoiceAdj: number;
   minInvoice: number;
+  warranty: { pct: number; amount: number }; // هزینهٔ گارانتی خدمت — روی مبلغ
   total: number; // مبلغ نهایی
   needsExpertise: boolean;
   mode: 'ONSITE' | 'REMOTE';
@@ -129,7 +133,8 @@ export async function computeQuote(params: QuoteParams): Promise<QuoteResult> {
 
   const subtotal = lines.reduce((sum, l) => sum + l.lineTotal + l.detailsExtra, 0);
   const grossTotal = Math.round(subtotal * factors);
-  const serviceMarkup = Math.round(grossTotal * SERVICE_MARKUP_PCT);
+  const warrantyFee = Math.round((grossTotal * SERVICE_WARRANTY_PCT) / 1000) * 1000; // گارانتی — قبل از پورسانت
+  const serviceMarkup = Math.round((grossTotal + warrantyFee) * SERVICE_MARKUP_PCT);
 
   // اعتبارسنجی معرف — گاردها: معرف باید ثبت باشد؛ مشتری ≠ معرف؛ تخفیف معرف فقط یک‌بار (فاکتور اول)
   let referral: QuoteResult['referral'] = { ok: false, state: 'NONE' };
@@ -162,7 +167,7 @@ export async function computeQuote(params: QuoteParams): Promise<QuoteResult> {
   const discountPct = pick.pct / 100;
   const discount = Math.round((grossTotal + serviceMarkup) * discountPct);
 
-  let total = grossTotal + serviceMarkup - discount;
+  let total = grossTotal + warrantyFee + serviceMarkup - discount;
   const minInvoiceAdj = Math.max(0, minInvoice - total);
   total += minInvoiceAdj;
 
@@ -178,6 +183,7 @@ export async function computeQuote(params: QuoteParams): Promise<QuoteResult> {
       discountSrc: pick.src,
       minInvoiceAdj,
       minInvoice,
+      warranty: { pct: SERVICE_WARRANTY_PCT * 100, amount: warrantyFee },
       total,
       needsExpertise,
       mode: params.mode,

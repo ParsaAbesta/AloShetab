@@ -195,7 +195,7 @@ function OrderDialog({ p, lang, minInvoice, onClose }: { p: ProductLite; lang: '
           <p className="text-xs text-muted-foreground">{t('poCode', lang)}:</p>
           <p className="rounded-lg bg-secondary px-4 py-2 text-lg font-extrabold tracking-wider" dir="ltr">{done.code}</p>
           <div className="w-full rounded-xl bg-secondary/60 p-3 text-xs leading-6 text-start">
-            <p className="flex justify-between"><span>{fa ? 'پایهٔ فروش (گران‌ترین فروشگاه) × تعداد' : 'Sell base (priciest store) × qty'}</span><b className="ltr-num" dir="ltr">{money(done.goodsTotal, lang)}</b></p>
+            <p className="flex justify-between"><span>{fa ? 'قیمت کالا × تعداد' : 'Goods price × qty'}</span><b className="ltr-num" dir="ltr">{money(done.goodsTotal, lang)}</b></p>
             <p className="flex justify-between"><span>{fa ? `سهم کارشناس +${toFa(String(Math.round(done.expertSharePct * 100)))}٪` : `Expert share +${Math.round(done.expertSharePct * 100)}%`}</span><b className="ltr-num" dir="ltr">{money(done.expertShareAmount, lang)}</b></p>
             <p className="flex justify-between"><span>{fa ? `افزایش قیمت پلتفرم +${toFa(String(Math.round(done.platformMarginPct * 100)))}٪` : `Platform margin +${Math.round(done.platformMarginPct * 100)}%`}</span><b className="ltr-num" dir="ltr">{money(done.platformMarginAmount, lang)}</b></p>
             {done.courierFee > 0 && (
@@ -258,7 +258,7 @@ function OrderDialog({ p, lang, minInvoice, onClose }: { p: ProductLite; lang: '
           {/* ریزدیسکی صفحهٔ پرداخت — پلن v3: پایهٔ فروش گران‌ترین فروشگاه + کارشناس + پلتفرم + پیک */}
           <div className="rounded-xl border border-primary/20 bg-primary/[0.04] p-3 text-xs leading-6">
             <p className="mb-1 font-bold">{fa ? 'ریزدیسکی پرداخت — پلن v3' : 'Checkout breakdown — Plan v3'}</p>
-            <p className="flex justify-between"><span>{fa ? 'پایهٔ فروش (گران‌ترین فروشگاه) × تعداد' : 'Sell base (priciest store) × qty'}</span><b className="ltr-num" dir="ltr">{money(listTotal, lang)}</b></p>
+            <p className="flex justify-between"><span>{fa ? 'قیمت کالا × تعداد' : 'Goods price × qty'}</span><b className="ltr-num" dir="ltr">{money(listTotal, lang)}</b></p>
             <p className="flex justify-between"><span>{fa ? `سهم کارشناس +${expertFa}٪` : `Expert share +${Math.round(p.expertSharePct * 100)}%`}</span><b className="ltr-num" dir="ltr">{money(estExpert, lang)}</b></p>
             <p className="flex justify-between"><span>{fa ? `افزایش قیمت پلتفرم +${platformFa}٪` : `Platform margin +${Math.round(p.platformMarginPct * 100)}%`}</span><b className="ltr-num" dir="ltr">{money(estPlatform, lang)}</b></p>
             <p className="flex justify-between"><span>{fa ? 'هزینهٔ ارسال و بسته‌بندی (پیک)' : 'Shipping & packaging (courier)'}</span><b className="ltr-num" dir="ltr">{estCourier === 0 ? (fa ? 'ارسال دیجیتال' : 'digital delivery') : money(estCourier, lang)}</b></p>
@@ -269,7 +269,7 @@ function OrderDialog({ p, lang, minInvoice, onClose }: { p: ProductLite; lang: '
               <p className="flex justify-between text-amber-700 dark:text-amber-400"><span>{fa ? `تعدیل به حداقل فاکتور (${money(minInvoice, lang)})` : `Min-invoice adjustment`}</span><b className="ltr-num" dir="ltr">+ {money(minAdj, lang)}</b></p>
             )}
             <p className="flex justify-between border-t pt-1.5 mt-1"><span className="font-bold">{fa ? 'مبلغ قابل پرداخت' : 'Payable'}</span><b className="ltr-num text-primary" dir="ltr">{money(total, lang)}</b></p>
-            <p className="mt-1 text-[10px] text-muted-foreground">{fa ? 'پایهٔ فروش = قیمت گران‌ترین فروشگاه؛ افزودنی = سهم کارشناس (۱۶٫۵ تا ۲۰٪ یا بیشتر) + افزایش قیمت پلتفرم (۱۰ تا ۱۶٫۵٪). محاسبهٔ قطعی هنگام ثبت سمت سرور انجام می‌شود.' : 'Sell base = priciest store; markup = expert share (16.5–20%+) + platform margin (10–16.5%). Server computes the authoritative amount.'}</p>
+            <p className="mt-1 text-[10px] text-muted-foreground">{fa ? 'افزودنی پرداخت = سهم کارشناس (۱۶٫۵ تا ۲۰٪ یا بیشتر) + افزایش قیمت پلتفرم (۱۰ تا ۱۶٫۵٪). محاسبهٔ قطعی هنگام ثبت سمت سرور انجام می‌شود.' : 'Checkout markup = expert share (16.5–20%+) + platform margin (10–16.5%). Server computes the authoritative amount.'}</p>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
@@ -360,7 +360,7 @@ function OrderDialog({ p, lang, minInvoice, onClose }: { p: ProductLite; lang: '
 function ProductCard({ p, lang, onOrder }: { p: ProductLite; lang: 'fa' | 'en'; onOrder: (p: ProductLite) => void }) {
   const fa = lang === 'fa';
   const isGoods = p.section === 'GOODS';
-  const whList = (p.warehousePrices ?? []).slice(0, 4); // لیست بروزترین قیمت انبارها (ارزان‌ترین اول)
+  // دادهٔ انبار/تدارکات فقط داخلی است — هیچ منبع خریدی به مشتری نمایش داده نمی‌شود
   return (
     <Card className="cn-glass cn-tilt3d cn-enter group relative">
       <CardContent className="flex h-full flex-col gap-3 p-4">
@@ -376,11 +376,10 @@ function ProductCard({ p, lang, onOrder }: { p: ProductLite; lang: 'fa' | 'en'; 
                 </Badge>
               )}
               {isGoods && p.brand && <Badge variant="outline" className="text-[10px]">{p.brand}</Badge>}
-              {isGoods && (p.stock > 0 || p.stockSource) ? (
-                <Badge variant="outline" className="text-[10px] gap-1" title={p.stockSource ?? ''}>
+              {isGoods && p.stock > 0 ? (
+                <Badge variant="outline" className="text-[10px] gap-1">
                   <Cpu className="h-3 w-3" />
                   {fa ? `موجودی: ${faDigits(p.stock)}` : `Stock: ${p.stock}`}
-                  {p.stockSource ? ` · ${p.stockSource}` : ''}
                 </Badge>
               ) : (
                 <Badge variant="outline" className="text-[10px] text-amber-600">{fa ? 'سفارشی' : 'On request'}</Badge>
@@ -389,33 +388,7 @@ function ProductCard({ p, lang, onOrder }: { p: ProductLite; lang: 'fa' | 'en'; 
           </div>
         </div>
         <p className="flex-1 text-xs leading-5 text-muted-foreground line-clamp-3">{fa ? p.descFa : p.descEn}</p>
-        {/* پلن v3: لیست بروزترین قیمت بروزترین انبارها — ارزان‌ترین اول */}
-        {isGoods && whList.length > 0 && (
-          <div className="rounded-lg border border-primary/20 bg-primary/[0.03] p-2">
-            <p className="mb-1 text-[10px] font-bold text-primary">
-              {fa ? 'بروزترین قیمت انبارها (ارزان‌ترین اول — خرید از ارزان‌ترین):' : 'Latest warehouse prices (cheapest first):'}
-            </p>
-            <div className="space-y-0.5">
-              {whList.map((w, i) => (
-                <p key={`${w.name}-${w.shamsi}-${i}`} className="flex items-center justify-between gap-2 text-[10px] leading-4">
-                  <span className="min-w-0 truncate" title={w.name}>
-                    {i === 0 && <Badge className="me-1 px-1 py-0 text-[8px]" variant="default">{fa ? 'خرید' : 'buy'}</Badge>}
-                    {w.name}
-                  </span>
-                  <span className="shrink-0 ltr-num" dir="ltr">{money(w.price, lang)}{w.stockQty != null ? ` · ${fa ? `موجودی ${faDigits(w.stockQty)}` : `stock ${w.stockQty}`}` : ''}</span>
-                </p>
-              ))}
-            </div>
-          </div>
-        )}
-        {isGoods && (p.sellBaseStore || p.priceDate) && (
-          <p className="text-[10px] leading-4 text-muted-foreground/80">
-            {fa ? 'پایهٔ فروش — گران‌ترین فروشگاه' : 'Sell base — priciest store'}: {p.sellBaseStore ?? p.baseSource ?? '—'}
-            {p.priceDate ? ` · ${faDigits(p.priceDate)}` : ''}
-            {p.offersCount ? ` · ${fa ? `مقایسهٔ ${faDigits(p.offersCount)} مجموعه` : `${p.offersCount} sources compared`}` : ''}
-            <span className="text-emerald-600 dark:text-emerald-400"> · {fa ? 'قیمت بروز ✓' : 'fresh ✓'}</span>
-          </p>
-        )}
+        {/* پلن v3: فهرست قیمت انبارها — دادهٔ داخلی تدارکات است و به مشتری نمایش داده نمی‌شود */}
         {!isGoods && (
           <p className="text-[10px] leading-4 text-muted-foreground/80">
             {fa ? 'قیمت نهایی — ارسال و نصب دیجیتال؛ افزودنی پرداخت در صفحهٔ پرداخت لحاظ می‌شود' : 'Final price — digital delivery; checkout markup applies at payment'}
@@ -427,17 +400,9 @@ function ProductCard({ p, lang, onOrder }: { p: ProductLite; lang: 'fa' | 'en'; 
             <p className="text-base font-extrabold text-brand-orange ltr-num" dir="ltr">{p.price === 0 ? (fa ? 'رایگان' : 'Free') : money(p.price, lang)}</p>
             <p className="text-[10px] text-muted-foreground">
               {isGoods
-                ? (fa ? `پایهٔ فروش · کارشناس +${faDigits(String(Math.round(p.expertSharePct * 100)))}٪ و پلتفرم +${faDigits(String(Math.round(p.platformMarginPct * 100)))}٪ و پیک در پرداخت` : `Sell base · expert +${Math.round(p.expertSharePct * 100)}% & platform +${Math.round(p.platformMarginPct * 100)}% & courier at checkout`)
+                ? (fa ? `در پرداخت: کارشناس +${faDigits(String(Math.round(p.expertSharePct * 100)))}٪ و پلتفرم +${faDigits(String(Math.round(p.platformMarginPct * 100)))}٪ و پیک` : `At checkout: expert +${Math.round(p.expertSharePct * 100)}% & platform +${Math.round(p.platformMarginPct * 100)}% & courier`)
                 : moneyLabel(lang)}
             </p>
-            {/* پیام ۲۲: اختلاف قیمت خرید انبار و فروش مرجع — شفاف در کارت کالا */}
-            {isGoods && !!p.basePrice && p.price > p.basePrice && (
-              <p className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                {fa
-                  ? `حاشیهٔ خرید→فروش: ${money(p.price - p.basePrice, lang)} (+${faDigits(String(Math.round(((p.price - p.basePrice) / p.basePrice) * 100)))}٪)`
-                  : `Buy→sell margin: ${money(p.price - p.basePrice, lang)} (+${Math.round(((p.price - p.basePrice) / p.basePrice) * 100)}%)`}
-              </p>
-            )}
           </div>
           {p.section === 'OWN' && p.sourceUrl && (
             <a href={p.sourceUrl} target="_blank" rel="noreferrer" download>

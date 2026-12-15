@@ -95,7 +95,7 @@ function GlobalSearchBar({ lang }: { lang: 'fa' | 'en' }) {
           onFocus={() => hits && setOpen(true)}
           placeholder={fa ? 'جستجوی خدمات، کالا و نرم‌افزار — مثلاً: نصب ویندوز، لپ‌تاپ، یخچال…' : 'Search services, goods and software — e.g. Windows install, laptop, fridge…'}
           aria-label={fa ? 'جستجوی سراسری' : 'Global search'}
-          className="w-full rounded-2xl border bg-background/95 py-3.5 ps-12 pe-12 text-sm shadow-md outline-none ring-primary/30 transition focus:ring-2"
+          className="neon-search w-full rounded-2xl border bg-background/95 py-3.5 ps-12 pe-12 text-sm shadow-md outline-none ring-primary/30 transition"
         />
         {busy && <Loader2 className="absolute top-1/2 end-4 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />}
       </div>
@@ -166,7 +166,7 @@ export default function Holding() {
             <span className="rounded-full bg-white/15 px-3 py-1.5 backdrop-blur flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5" /> {fa ? 'پرداخت امن شاپرک/شتاب' : 'Secure Shaparak/Shetab payment'}
             </span>
-            <span className="rounded-full bg-[#F97316]/25 px-3 py-1.5 backdrop-blur border border-[#F97316]/40 flex items-center gap-1.5">
+            <span className="neon-border-orange rounded-full bg-[#F97316]/25 px-3 py-1.5 backdrop-blur flex items-center gap-1.5">
               {fa ? 'تخفیف وفاداری تا ۱۰٪ برای مشتریان همکار' : 'Loyalty discount up to 10% for partner customers'}
             </span>
           </div>
@@ -186,7 +186,7 @@ export default function Holding() {
       <section className={`mt-8 grid gap-3 sm:grid-cols-2 ${MIZKALA_PUBLIC_ENABLE ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
         {PILLARS.filter((p) => MIZKALA_PUBLIC_ENABLE || p.view !== 'products').map((p, i) => (
           <motion.div key={p.view} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}>
-            <Card className="group h-full cursor-pointer transition-all hover:shadow-lg hover:-translate-y-1" onClick={() => setView(p.view)}>
+            <Card className="glass-card group h-full cursor-pointer transition-all hover:shadow-lg hover:-translate-y-1" onClick={() => setView(p.view)}>
               <CardContent className="flex h-full flex-col gap-3 p-5">
                 <span className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${p.accent} text-white shadow-sm`}>
                   <p.icon className="h-6 w-6" />

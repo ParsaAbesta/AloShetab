@@ -9,8 +9,8 @@
 set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WIN_SRC="$REPO_ROOT/app-build/win-src"
-CUST_URL="https://www.aloshetab.ir/?lang=fa&edition=IRAN"
-ADMIN_URL="https://www.aloshetab.ir/admin"
+CUST_URL="https://www.chizini.ir/?lang=fa&edition=IRAN"
+ADMIN_URL="https://www.chizini.ir/admin"
 
 build_one() {
   local KIND="$1" APP_URL="$2" APP_NAME="$3" OUT="$4" W="$5"

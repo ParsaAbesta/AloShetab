@@ -1,7 +1,7 @@
 {
-  "url": "https://www.aloshetab.ir/admin",
-  "name": "الو شتاب — پنل مدیریت",
+  "url": "https://www.chizini.ir/admin",
+  "name": "چیزی‌نی — پنل مدیریت",
   "roles": "مالک (OWNER) / ادمین (ADMIN)",
-  "version": "3.0.0",
-  "note": "اپلیکیشن مجزای پنل مدیریت (پیام ۱۴). در صورت عدم فعال بودن DNS دامنه، مقدار url را با آدرس پیش‌نمایش + /admin جایگزین و بازسازی کنید. فقط https مجاز است."
+  "version": "1.0.0",
+  "note": "ChiziNi Admin v1.0 — اپلیکیشن مجزای پنل مدیریت. اگر دامنه هنوز وصل نشده بود، url موقتاً https://chizini.chizini.workers.dev/admin بگذارید. فقط https مجاز است."
 }

@@ -33,6 +33,8 @@ interface Quote {
   discount: number;
   discountPct: number;
   discountSrc?: 'REFERRAL' | 'LOYALTY_CUSTOMER' | 'LOYALTY_PARTNER' | 'NONE';
+  /** هزینهٔ گارانتی خدمت (تسک ۸) — فقط اگر سرویس قیمت‌گذاری آن را برگرداند */
+  warranty?: { pct: number; amount: number };
   minInvoiceAdj: number;
   minInvoice: number;
   total: number;
@@ -306,7 +308,7 @@ export default function OrderWizard() {
 
       {/* گام ۱ — خدمات و سبد */}
       {step === 0 && catalog === 'base' && (
-        <Card className="relative mt-4 overflow-hidden">
+        <Card className="glass-card relative mt-4 overflow-hidden">
           <ArtWatermark subject={wmSubject} className="rounded-xl" />
           <CardContent className="relative p-4 space-y-3">
             {cartItems.length === 0 ? (
@@ -353,7 +355,7 @@ export default function OrderWizard() {
 
       {/* گام ۲ — اطلاعات مشتری */}
       {step === 1 && catalog === 'base' && (
-        <Card className="relative mt-4 overflow-hidden">
+        <Card className="glass-card relative mt-4 overflow-hidden">
           <ArtWatermark subject={wmSubject} className="rounded-xl" />
           <CardContent className="relative p-4 space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -402,7 +404,7 @@ export default function OrderWizard() {
 
       {/* گام ۳ — حالت انجام */}
       {step === 2 && catalog === 'base' && (
-        <Card className="relative mt-4 overflow-hidden">
+        <Card className="glass-card relative mt-4 overflow-hidden">
           <ArtWatermark subject={wmSubject} className="rounded-xl" />
           <CardContent className="relative p-4 space-y-3">
             <p className="text-sm font-bold">{t('modeTitle', lang)}</p>
@@ -436,7 +438,7 @@ export default function OrderWizard() {
 
       {/* گام ۴ — پیش‌فاکتور + کد معرف */}
       {step === 3 && catalog === 'base' && (
-        <Card className="relative mt-4 overflow-hidden">
+        <Card className="glass-card relative mt-4 overflow-hidden">
           <ArtWatermark subject={wmSubject} className="rounded-xl" />
           <CardContent className="relative p-4 space-y-3">
             <div className="rounded-xl border border-primary/30 bg-primary/[0.04] p-3">
@@ -475,6 +477,13 @@ export default function OrderWizard() {
                   {quote.factors.day !== 1 && <p className="flex justify-between"><span>{t('fDay', lang)}</span><b className="ltr-num" dir="ltr">×{quote.factors.day}</b></p>}
                   {quote.factors.mode !== 1 && <p className="flex justify-between"><span>{t('fMode', lang)}</span><b className="ltr-num" dir="ltr">×{quote.factors.mode}</b></p>}
                   <p className="flex justify-between"><span>{t('fGross', lang)}</span><b className="ltr-num" dir="ltr">{money(quote.grossTotal, lang)}</b></p>
+                  {/* هزینهٔ گارانتی خدمت — فقط وقتی سرویس مقدار مثبت برگردانده باشد */}
+                  {!!quote.warranty && quote.warranty.amount > 0 && (
+                    <p className="flex justify-between">
+                      <span>{fa ? `هزینهٔ گارانتی خدمت (${faDigits(quote.warranty.pct)}٪)` : `Service warranty (${quote.warranty.pct}%)`}</span>
+                      <b className="ltr-num" dir="ltr">+{money(quote.warranty.amount, lang)}</b>
+                    </p>
+                  )}
                   <p className="flex justify-between"><span>{t('fServiceMarkup', lang)}</span><b className="ltr-num" dir="ltr">{money(quote.serviceMarkup, lang)}</b></p>
                   {quote.discount > 0 && quote.discountSrc === 'REFERRAL' && <p className="flex justify-between text-emerald-600"><span>{t('fDiscount', lang)}</span><b className="ltr-num" dir="ltr">−{money(quote.discount, lang)}</b></p>}
                   {quote.discount > 0 && (quote.discountSrc === 'LOYALTY_CUSTOMER' || quote.discountSrc === 'LOYALTY_PARTNER') && <p className="flex justify-between text-brand-purple"><span>{t('loyaltyDiscountLine', lang)}</span><b className="ltr-num" dir="ltr">−{money(quote.discount, lang)}</b></p>}
@@ -508,7 +517,7 @@ export default function OrderWizard() {
 
       {/* گام ۵ — پرداخت */}
       {step === 4 && quote && catalog === 'base' && (
-        <Card className="relative mt-4 overflow-hidden">
+        <Card className="glass-card relative mt-4 overflow-hidden">
           <ArtWatermark subject={wmSubject} className="rounded-xl" />
           <CardContent className="relative p-4 space-y-3">
             {quote.needsExpertise ? (

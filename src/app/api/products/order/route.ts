@@ -80,7 +80,9 @@ export async function POST(req: Request) {
   const goodsTotal = sellBase * d.qty;
   const expertShareAmount = toThousands(goodsTotal * expertPct);
   const platformMarginAmount = toThousands(goodsTotal * platformPct);
-  const markupAmount = expertShareAmount + platformMarginAmount;
+  // ─── هزینهٔ گارانتی کالا — درخواست مالک (۱۴۰۵/۰۹/۲۵): ۳٪ پایهٔ فروش، هزارتومانی — روی مبلغ افزوده می‌شود ───
+  const warrantyFee = toThousands(goodsTotal * 0.03);
+  const markupAmount = expertShareAmount + platformMarginAmount + warrantyFee;
   const courierFee = courierFeeFor(product.category, product.section, courierSmall, courierHeavy);
   const servicesTotal = (d.serviceItems ?? []).reduce((sum, i) => sum + i.price * i.qty, 0);
 
@@ -185,6 +187,7 @@ export async function POST(req: Request) {
     markupPct: expertPct + platformPct,
     expertShareAmount,
     platformMarginAmount,
+    warrantyFee,
     markupAmount,
     courierFee,
     servicesTotal,

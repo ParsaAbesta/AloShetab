@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ThemeProvider } from 'next-themes';
-import { Zap, Moon, Sun, Languages, Menu, X, MoreHorizontal, Globe2, ShoppingBag, Sparkles } from 'lucide-react';
+import { Zap, Moon, Sun, Languages, Menu, X, MoreHorizontal, Globe2, ShoppingBag, Sparkles, FileText } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useAs, type View } from './store';
 import { t } from './i18n';
@@ -283,6 +283,16 @@ function Footer() {
         <div>
           <p className="font-bold mb-1.5">{t('rules', lang)}</p>
           <p className="text-muted-foreground leading-6">{t('footerRules', lang)}</p>
+          {/* راهنمای پلن — معرفی و تخفیف (تسک ۸) — PDF در /docs/ */}
+          <a
+            href="/docs/ChiziNi-Plan-Guide-v1.0-fa.pdf"
+            target="_blank"
+            rel="noreferrer"
+            className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
+          >
+            <FileText className="h-3.5 w-3.5" />
+            راهنمای پلن — معرفی و تخفیف
+          </a>
         </div>
         <div>
           <p className="font-bold mb-1.5">{t('support', lang)}</p>

@@ -297,13 +297,34 @@ jobs:
           git commit -m "deploy-debug log run ${{ github.run_id }}" || true
           git push -f origin "HEAD:refs/heads/ci-debug-logs"
 
+      # ─── اتصال خودکار دامنه‌های chizini.ir و www.chizini.ir به Worker «chizini» ───
+      # بهترین‌تلاش (best-effort): اگر توکن اجازهٔ Workers Custom Domains نداشته باشد،
+      # دیپلوی اصلی خراب نمی‌شود و اتصال از پنل Cloudflare انجام می‌شود.
+      - name: Attach custom domains (chizini.ir + www) — best effort
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          API="https://api.cloudflare.com/client/v4"
+          for H in chizini.ir www.chizini.ir; do
+            echo "--- attach custom domain: $H"
+            RESP=$(curl -s -m 30 \
+              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              -H "Content-Type: application/json" \
+              -X PUT "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains" \
+              --data "{\"zone_name\":\"chizini.ir\",\"hostname\":\"$H\",\"service\":\"chizini\",\"environment\":\"production\"}")
+            echo "$RESP"
+            echo "$RESP" | grep -q '"success":true' && echo "OK: $H attached" || echo "NOTE: $H not attached — attach from dashboard"
+          done
+
       - name: Done
         run: |
           echo "=============================================="
           echo "  Worker «chizini» deployed."
           echo "  Test URL: https://chizini.chizini.workers.dev"
-          echo "  Next: attach custom domain aloshetab.ir in"
-          echo "  Cloudflare Dashboard → Workers & Pages → chizini → Settings → Domains & Routes"
+          echo "  Custom domains: chizini.ir + www.chizini.ir (step above, best effort)"
+          echo "  Manual path: Cloudflare Dashboard → Workers & Pages → chizini → Settings → Domains & Routes"
           echo "  Acceptance test: python3 deploy/post_deploy_check.py"
           echo "=============================================="
 # ─── پایان فایل v5.2 ─── اگر بعد از این خط خط دیگری وجود داشت (مثل run: یا - name: Done) یعنی در پیست چیزی اضافه چسبیده؛ آن اضافه‌ها را کامل حذف کنید ───

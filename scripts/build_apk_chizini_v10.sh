@@ -25,24 +25,37 @@ case "$EDITION" in
     SRC="$REPO_ROOT/app-build/android-src"
     KS="$SRC/aloshetab.keystore"
     OUT="$REPO_ROOT/download/ChiziNi-v1.0.apk"
-    APP_URL="https://www.aloshetab.ir/?lang=fa&edition=IRAN"
+    APP_URL="https://www.chizini.ir/?lang=fa&edition=IRAN"
     PKG="ir.chizini.app"
     ;;
   WORLD)
     SRC="$REPO_ROOT/app-build/android-src"
     KS="$SRC/aloshetab.keystore"
     OUT="$REPO_ROOT/download/ChiziNi-World.apk"
-    APP_URL="https://www.aloshetab.ir/?lang=en&edition=WORLD"
+    APP_URL="https://www.chizini.ir/?lang=en&edition=WORLD"
     PKG="ir.chizini.app"
     ;;
   ADMIN)
     SRC="$REPO_ROOT/app-build/admin-src"
     KS="$SRC/aloshetab.keystore"
     OUT="$REPO_ROOT/download/ChiziNi-Admin-v1.0.apk"
-    APP_URL="https://www.aloshetab.ir/admin"
+    APP_URL="https://www.chizini.ir/admin"
     PKG="ir.chizini.admin"
     ;;
-  *) echo "ورودی نامعتبر — IR | WORLD | ADMIN"; exit 1;;
+  GATEWAYTEST)
+    SRC0="$REPO_ROOT/app-build/android-src"
+    SRC="$W/gwsrc"
+    mkdir -p "$SRC"
+    cp -r "$SRC0"/. "$SRC"/
+    sed -i 's/package="ir.chizini.app"/package="ir.chizini.paytest"/' "$SRC/AndroidManifest.xml"
+    sed -i 's/package ir.chizini.app/package ir.chizini.paytest/' "$SRC/java/ir/chizini/app/MainActivity.java"
+    sed -i 's/>چیزی‌نی</>چیزی‌نی — تست درگاه</' "$SRC/res/values/styles.xml"
+    KS="$SRC/aloshetab.keystore"
+    OUT="$REPO_ROOT/download/ChiziNi-GatewayTest-v1.0.apk"
+    APP_URL="https://chizini.chizini.workers.dev/pay-test"
+    PKG="ir.chizini.paytest"
+    ;;
+  *) echo "ورودی نامعتبر — IR | WORLD | ADMIN | GATEWAYTEST"; exit 1;;
 esac
 
 cd "$SRC"

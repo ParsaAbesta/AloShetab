@@ -80,6 +80,7 @@ export function GetAppContent({ compact = false }: { compact?: boolean }) {
   const url = useAppUrl();
   const [copied, setCopied] = useState(false);
   const [imgOk, setImgOk] = useState(true);
+  const [siteQrOk, setSiteQrOk] = useState(true); // تصویر QR ثابت سایت /brand/qr-site.png
   const { canInstall, promptInstall, installed } = useInstallPrompt();
   const platform = usePlatform();
   const fa = lang === 'fa';
@@ -150,6 +151,25 @@ export function GetAppContent({ compact = false }: { compact?: boolean }) {
           )}
         </div>
         <p className="text-[11px] text-muted-foreground">{t('getAppScan', lang)}</p>
+        {/* QR ثابت سایت — /brand/qr-site.png (تسک ۸) — fallback نرم اگر فایل هنوز نبود */}
+        <div className="mt-1.5 rounded-2xl border-2 border-primary/20 bg-white p-2.5 shadow-sm">
+          {siteQrOk ? (
+            <img
+              src="/brand/qr-site.png"
+              alt={fa ? 'کد QR سایت چیزی‌نی' : 'ChiziNi website QR code'}
+              width={112}
+              height={112}
+              loading="lazy"
+              className="h-28 w-28 rounded-lg"
+              onError={() => setSiteQrOk(false)}
+            />
+          ) : (
+            <div className="flex h-28 w-28 items-center justify-center rounded-lg bg-secondary">
+              <QrCode className="h-10 w-10 text-muted-foreground" />
+            </div>
+          )}
+        </div>
+        <p className="text-[11px] font-semibold text-muted-foreground">{fa ? 'اسکن کنید — سایت چیزی‌نی' : 'Scan — ChiziNi website'}</p>
       </div>
 
       {/* لینک + اکشن‌ها */}
