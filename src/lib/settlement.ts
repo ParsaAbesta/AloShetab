@@ -72,7 +72,7 @@ export async function settleOrder(orderId: string): Promise<{ ok: boolean; reaso
   const routingNote = [
     `بانک مهر (دستمزد کارشناس): ${settle.expert.toLocaleString('fa-IR')} تومان`,
     referred ? `حق معرف (فقط فاکتور اول): ${settle.referrer.toLocaleString('fa-IR')} تومان` : 'بدون معرف',
-    `سهم خالص الوشتاب → بانک ملی: ${Math.max(0, bonus.melliAmount).toLocaleString('fa-IR')} تومان`,
+    `سهم خالص چیزی‌نی → بانک ملی: ${Math.max(0, bonus.melliAmount).toLocaleString('fa-IR')} تومان`,
     bonus.triggered ? `⚡ پاداش دوره‌ای معرف در همین تسویه تریگر شد (${bonus.bonusDue.toLocaleString('fa-IR')} تومان)` : '',
     bonus.debtLeft > 0 ? `بدهی پاداش تأمین‌نشدهٔ شرکت: ${bonus.debtLeft.toLocaleString('fa-IR')} تومان` : '',
   ].filter(Boolean).join('\n');
@@ -149,7 +149,7 @@ export async function settleProductDelivery(productOrderId: string): Promise<{ o
       `سفارش کالا: ${po.code} | معرف: ${po.referrerCode}`,
       `سود کالا: ${settle.profit.toLocaleString('fa-IR')} تومان`,
       `پورسانت معرف (${po.firstInvoice ? 'فاکتور اول' : 'بدون فاکتور اول — صفر'}): ${settle.referrer.toLocaleString('fa-IR')} تومان`,
-      `سهم خالص الوشتاب → بانک ملی: ${Math.max(0, bonus.melliAmount).toLocaleString('fa-IR')} تومان`,
+      `سهم خالص چیزی‌نی → بانک ملی: ${Math.max(0, bonus.melliAmount).toLocaleString('fa-IR')} تومان`,
       bonus.debtLeft > 0 ? `بدهی پاداش تأمین‌نشده: ${bonus.debtLeft.toLocaleString('fa-IR')} تومان` : '',
       `زمان: ${formatJalaliTime(now)}`,
     ].filter(Boolean).join('\n')

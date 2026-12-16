@@ -474,7 +474,7 @@ export const DICT = {
   grandTotal: { fa: 'مبلغ نهایی (خدمات + قطعات)', en: 'Grand total (services + parts)' },
   fParts: { fa: 'قطعات (قیمت روز)', en: 'Parts (today’s rate)' },
   emptyProducts: { fa: 'میز محصولات هلدینگ فعلاً خالی است — به‌زودی محصولات خانوادهٔ هلدینگ همین‌جا عرضه می‌شود.', en: 'The holding products showcase is empty for now — holding family products are coming soon.' },
-  versionDomain: { fa: 'نسخهٔ {v} — AloShetab.ir', en: 'Version {v} — AloShetab.ir' },
+  versionDomain: { fa: 'نسخهٔ {v} — ChiziNi.ir', en: 'Version {v} — ChiziNi.ir' },
   // ─── پیام ۱۰: پنل مدیریت ──
   adminTabDetailReq: { fa: 'ریز جزئیات درخواستی', en: 'Detail requests' },
   adminTabPriceReq: { fa: 'اصلاح قیمت‌ها', en: 'Price fixes' },

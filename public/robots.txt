@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /api/
 
-Sitemap: https://aloshetab.ir/sitemap.xml
+Sitemap: https://www.chizini.ir/sitemap.xml

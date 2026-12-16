@@ -97,6 +97,7 @@ model Order {
   referral       Referral?
   events         OrderEvent[]
   parts          OrderPart[]
+  payTokens      PayToken[] @relation("PayTokenOrder")
 }
 
 model OrderItem {
@@ -142,6 +143,21 @@ model Payment {
   rrn         String? // شماره پیگیری/رسید
   createdAt   DateTime  @default(now())
   confirmedAt DateTime?
+}
+
+
+// ─── توکن لینک پرداخت مستقیم (/pay/<token> — ساخت/حذف از API) ──
+model PayToken {
+  id        String    @id @default(cuid())
+  token     String    @unique // رشتهٔ تصادفی ۳۲ نویسه‌ای داخل URL
+  orderId   String
+  order     Order     @relation("PayTokenOrder", fields: [orderId], references: [id], onDelete: Cascade)
+  gateway   String    @default("shaparak") // shaparak | zarinpal | idpay
+  createdBy String    @default("API") // API | ADMIN
+  revokedAt DateTime?
+  usedAt    DateTime? // آخرین ورود موفق به صفحهٔ پرداخت
+  expiresAt DateTime // انقضای لینک (پیش‌فرض ۳۰ دقیقه — حداکثر ۲۴ ساعت)
+  createdAt DateTime  @default(now())
 }
 
 // ─── همکار / انجام‌دهنده ───────────────────────────────────

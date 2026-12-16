@@ -10,7 +10,7 @@ import { autoSyncPrices } from '@/lib/priceEngine';
 export const dynamic = 'force-dynamic';
 
 /** 🕐 کرن داخلی — برای زمان‌بندی خارجی (Task Scheduler / cron / uptime-monitor):
- *   GET /api/tick?key=ALOSHETAB_TICK_SECRET
+ *   GET /api/tick?key=CHIZINI_TICK_SECRET
  *  هر فراخوانی:
  *   ۱) اگر امروز گزارش روزانهٔ قیمت تولید نشده → تولید و ارسال به پنل + ایمیل ادمین
  *   ۲) اگر گزارش حسابرسی «شبانهٔ» امروز ثبت نشده (پس از ۲۱:۰۰ تهران) → اجرای حسابدار هوشمند

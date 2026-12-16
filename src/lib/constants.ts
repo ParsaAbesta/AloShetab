@@ -18,7 +18,7 @@ export const ORDER_STATUS_FLOW: OrderStatus[] = [
 // سهم‌بندی جدید (مجموعاً ۷/۷):
 export const WORKER_SHARE = 4 / 7; // سهم انجام‌دهنده — ۴/۷ مبلغ کل
 export const REFERRAL_SHARE = 1 / 7; // سهم معرف مشتری — ۱/۷ مبلغ کل
-export const COMPANY_SHARE = 2 / 7; // سهم الوشتاب — ۲/۷ مبلغ کل (در سفارش بدون معرف، ۳/۷)
+export const COMPANY_SHARE = 2 / 7; // سهم چیزی‌نی — ۲/۷ مبلغ کل (در سفارش بدون معرف، ۳/۷)
 
 export const PAYMENT_METHOD = { GATEWAY: 'GATEWAY', CARD_TRANSFER: 'CARD_TRANSFER' } as const;
 export const PAYMENT_STATUS = { PENDING: 'PENDING', SUCCESS: 'SUCCESS', FAILED: 'FAILED', AWAITING_ADMIN: 'AWAITING_ADMIN' } as const;

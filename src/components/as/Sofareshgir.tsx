@@ -630,7 +630,7 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
           <p className="text-sm font-extrabold">{L('میز محصولات چیزینی — نمونه‌کارها و دانلود برنامه‌ها', 'ChiziNi products desk — portfolio & app downloads')}</p>
           <div className="mt-2 grid gap-2 text-xs leading-6 text-muted-foreground">
             <p>• {L('حسابدارت (موتور حسابداری شخصی‌ساز) و برنامهٔ حسابداری سفارشی چیزینی — اشتراک و خدمت نصب از میز محصولات سایت.', 'HesabDarat engine and the custom ChiziNi accounting app — subscription and installation via the site products desk.')}</p>
-            <p>• {L('ألوشتاب (AlūShetab.ir) — پلتفرم سفارش‌گیری خدمات و بسته‌های پستی با متخصصین تأییدشده.', 'AlūShetab (AlūShetab.ir) — services & postal-parcel ordering platform with verified experts.')}</p>
+            <p>• {L('چیزی‌نی (ChiziNi.ir) — پلتفرم سفارش‌گیری خدمات و بسته‌های پستی با متخصصین تأییدشده.', 'ChiziNi (ChiziNi.ir) — services & postal-parcel ordering platform with verified experts.')}</p>
             <p>• {L('ChiziNi Order — همین برنامهٔ ثبت سفارش؛ نسخهٔ اندروید، ویندوز و iOS دارد.', 'ChiziNi Order — this very order app; Android, Windows and iOS builds are available.')}</p>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
