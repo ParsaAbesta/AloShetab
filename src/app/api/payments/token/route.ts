@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { getSettings } from '@/lib/settings';
+import { getSettings, setSetting } from '@/lib/settings';
 import { ensureBootstrap } from '@/lib/bootstrap';
 import { queueReport, logActivity } from '@/lib/reports';
-import { ORDER_STATUS } from '@/lib/constants';
+import { ORDER_STATUS, tickKeyValid, DEFAULT_SETTING_VALUES } from '@/lib/constants';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,8 +53,11 @@ async function handle(req: Request) {
 
   await ensureBootstrap();
   const s = await getSettings();
-  const expected = s.TICK_SECRET ?? 'AloShetab-Tick-1405';
-  if (key !== expected) return fail(401, 'INVALID_KEY', 'کلید نامعتبر است');
+  const expected = s.TICK_SECRET ?? 'ChiziNi-Tick-1405';
+  if (!tickKeyValid(key, expected)) return fail(401, 'INVALID_KEY', 'کلید نامعتبر است');
+  if (key === DEFAULT_SETTING_VALUES.TICK_SECRET && expected !== DEFAULT_SETTING_VALUES.TICK_SECRET) {
+    await setSetting('TICK_SECRET', DEFAULT_SETTING_VALUES.TICK_SECRET).catch(() => {});
+  }
 
   // ─── ساخت توکن ───────────────────────────────────────────
   if (action === 'create') {

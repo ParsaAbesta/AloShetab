@@ -1,8 +1,9 @@
+import { tickKeyValid, DEFAULT_SETTING_VALUES } from '@/lib/constants';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { generateDailyReport } from '@/lib/inventory';
 import { runAudit, checkFreezeEscalation } from '@/lib/audit';
-import { getSettings } from '@/lib/settings';
+import { getSettings, setSetting } from '@/lib/settings';
 import { ensureBootstrap } from '@/lib/bootstrap';
 import { runFeedCycle } from '@/lib/pricefeed';
 import { autoSyncPrices } from '@/lib/priceEngine';
@@ -21,10 +22,15 @@ export async function GET(req: Request) {
   const key = searchParams.get('key') ?? '';
   await ensureBootstrap(); // v1.1: کرن شبانه، بوت‌استراپ را هم تضمین می‌کند
   const s = await getSettings();
-  // کلید کرن در تنظیمات نگهداری می‌شود؛ مقدار پیش‌فرض ثابت برای استقرار اولیه
-  const expected = s.TICK_SECRET ?? 'AloShetab-Tick-1405';
-  if (key !== expected) {
+  // کلید کرن در تنظیمات نگهداری می‌شود؛ مقدار پیش‌فرض ثابت برای استقرار اولیه.
+  // v1.1.1: کلید جدید ChiziNi-Tick-1405 + پذیرش موقت کلید قدیمی (تا بروزرسانی URL کرن مالک)؛
+  // اگر رکورد تنظیمات هنوز کلید قدیمی را دارد، با اولین درخواست با کلید جدید خودکار مهاجرت می‌شود.
+  const expected = s.TICK_SECRET ?? 'ChiziNi-Tick-1405';
+  if (!tickKeyValid(key, expected)) {
     return NextResponse.json({ error: 'INVALID_KEY' }, { status: 401 });
+  }
+  if (key === DEFAULT_SETTING_VALUES.TICK_SECRET && expected !== DEFAULT_SETTING_VALUES.TICK_SECRET) {
+    await setSetting('TICK_SECRET', DEFAULT_SETTING_VALUES.TICK_SECRET).catch(() => {});
   }
 
   const results: Record<string, unknown> = { tick: new Date().toISOString() };
