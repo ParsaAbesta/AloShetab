@@ -91,6 +91,47 @@ export async function ensureBootstrap(): Promise<void> {
       }).catch(() => undefined);
     }
 
+    // ۵) پلن ۱۹ (۱۴۰۵/۰۹/۲۷) — هم‌ترازسازی یک‌بارمصرف قیمت کالا با قاعدهٔ اصلی مالک:
+    //    «قیمت هر کالا فقط ۱٬۰۰۰ تومان زیر مرجع بازار» — این هم‌ترازسازی یک‌بارِ آغازین است
+    //    (حتی اگر قیمت قبلی بالاتر از مرجع فعلی باشد — رفع وضعیت‌های کهنه‌ای که با
+    //    قاعدهٔ «فقط افزایش» بالا مانده بودند و با وعدهٔ برند «۱٬۰۰۰ تومان زیر دیجی‌کالا»
+    //    نمی‌خواندند). پس از این مرحله، اتوماسیون ترمینال بازار با گوهٔ به بالا ادامه می‌دهد:
+    //    افزایش‌ها اعمال، کاهش‌ها نادیده گرفته می‌شوند.
+    if (s.PLAN19_PRICE_ALIGN !== '1') {
+      const cutoff = freshCutoffJalaliKey(s.PRICE_FRESH_FROM || PRICE_FRESH_FROM_DEFAULT);
+      const undercut = Math.max(0, parseInt(s.GOODS_MARKET_UNDERCUT || '1000', 10) || 1000);
+      const goods2 = await db.product.findMany({
+        where: { active: true, section: 'GOODS', priceStatus: 'ACTIVE' },
+        select: { id: true, price: true, refPrice: true, priceDate: true, priceRule: true },
+      });
+      const today2 = priceStamp();
+      let fixed = 0, flagged = 0;
+      for (const p of goods2) {
+        if (!p.refPrice || p.refPrice <= 0) continue;
+        if (!isPriceFresh(p.priceDate, cutoff)) continue;
+        const target = Math.max(1000, Math.round((p.refPrice - undercut) / 1000) * 1000);
+        if (target !== p.price) {
+          await db.product.update({
+            where: { id: p.id },
+            data: { price: target, priceRule: 'PLAN19-MARKET-UNDERCUT', priceDate: today2, priceUpdatedAt: new Date() },
+          });
+          fixed += 1;
+        } else if (p.priceRule !== 'PLAN19-MARKET-UNDERCUT') {
+          await db.product.update({ where: { id: p.id }, data: { priceRule: 'PLAN19-MARKET-UNDERCUT' } });
+          flagged += 1;
+        }
+      }
+      await setSetting('VERSION', 'v1.3.1');
+      await setSetting('PLAN19_PRICE_ALIGN', '1');
+      await db.activityLog.create({
+        data: {
+          actor: 'SYSTEM',
+          action: 'هم‌ترازسازی قیمت میز کالا با قاعدهٔ «مرجع بازار − ۱٬۰۰۰ تومان»',
+          detail: `قیمت ${fixed} کالا هم‌تراز شد (از جمله موارد بالاتر از مرجع بازار) | ${flagged} قلم فقط قاعده‌دار شد | از این پس اتوماسیون: فقط افزایش لحاظ می‌شود`,
+        },
+      }).catch(() => undefined);
+    }
+
     done = true;
   } catch {
     // در محیط بدون دیتابیس (توسعهٔ محلی) بی‌صدا رد می‌شود
