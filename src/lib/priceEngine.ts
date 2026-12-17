@@ -1,13 +1,15 @@
-// ─── پیام ۲۳: موتور قیمت بروز — تلفیق با ترمینال بازار ایران (tgju.org) ───
-// «لیست قیمت‌های برنامه را با موتور برنامه (ترمینال بازار ایران) تلفیق کن، جوری که
-//  نسبت به تغییر قیمت‌های بازار، قیمت‌ها را بروز کند»
+// ─── پلن ۱۹ (۱۴۰۵/۰۹/۲۷): موتور قیمت بروز — تلفیق با ترمینال بازار ایران (tgju.org) ───
+// «افزایش قیمت ها بصورت اتومات بوسیله ابزاری مانند ترمینال بازار انجام شود (جوری که دیگر
+//  نیاز به تغییر قیمت دستی نباشد)؛ افزایش قیمت ها لحاظ شود، کاهش قیمت ها لحاظ نشود.»
 //
 // سازوکار:
 //  ۱) runFeedCycle (pricefeed.ts) نرخ‌های لحظه‌ای tgju.org را در LiveQuote می‌نویسد.
 //  ۲) این موتور دلارِ لحظه‌ای را با «لنگر» آخرین اعمال قیمت (تنظیمات PRICE_ANCHOR_DOLLAR)
 //     می‌سنجد؛ اگر اختلاف از آستانه (PRICE_SYNC_THRESHOLD_PCT، پیش‌فرض ۲٪) گذشت:
-//       • نرخ ثابت خدمات نسخهٔ ایران ضریب می‌خورد (گرد به ۵٬۰۰۰ تومان)
-//       • قیمت خرید/فروش/مرجع کالاهای فعال ضریب می‌خورد (گرد به ۱٬۰۰۰ تومان)
+//       • نرخ ثابت خدمات نسخهٔ ایران فقط اگر افزایش باشد ضریب می‌خورد (گرد به ۵٬۰۰۰ تومان)
+//       • قیمت مرجع کالا (refPrice) با ضریب بازار بروز می‌شود (آینهٔ بازار)
+//       • قیمت فروش کالا = حداکثرِ (قیمت فعلی، مرجع جدید − ۱٬۰۰۰ تومان) — فقط افزایش،
+//         کاهش هرگز (گرد به ۱٬۰۰۰ تومان) — قاعدهٔ پلن ۱۹
 //       • قیمت مرجع = تاریخ امروز شمسی ثبت می‌شود (تازگی حفظ می‌ماند)
 //  ۳) لنگر به نرخ امروز به‌روز می‌شود — پس اجرای مکرر تعدیل انباشتهٔ اشتباه ندارد.
 //  هیچ عدد ساختگی نوشته نمی‌شود؛ تعدیل فقط نسبت ریاضی نرخ واقعی بازار است.
@@ -58,20 +60,30 @@ export async function autoSyncPrices(actor = 'SYSTEM'): Promise<PriceSyncResult>
     return { ...base, dollarNow: dollar.price, anchorBefore: anchor, factor, pctChange, reason: `نوسان ${pctChange}٪ زیر آستانهٔ ${thresholdPct}٪ — بدون تغییر` };
   }
 
-  // ۱) خدمات ایران — نرخ ثابت (خدمات درصدی و نسخهٔ جهانی دست‌نخورده)
+  // ۱) خدمات ایران — نرخ ثابت؛ فقط افزایش (پلن ۱۹: کاهش قیمت‌ها لحاظ نمی‌شود)
+  //    GREATEST(baseRate, …) تضمین می‌کند نرخ هرگز کم نشود؛ لنگر همچنان به‌روز می‌ماند
+  //    تا افزایش بعدی نسبت به نرخِ روزِ بازار سنجیده شود.
+  // SQLite توسعه: NOW() ندارد — اما در پروداکشن (Postgres) اجرا می‌شود؛ برای dev محلی همین خطا بی‌ضرر است
   const svc = await db.$executeRaw`
     UPDATE "Service"
-    SET "baseRate" = GREATEST(${SERVICE_ROUND}, (ROUND("baseRate" * ${factor} / ${SERVICE_ROUND}) * ${SERVICE_ROUND})::int),
+    SET "baseRate" = GREATEST("baseRate", ${SERVICE_ROUND}, (ROUND("baseRate" * ${factor} / ${SERVICE_ROUND}) * ${SERVICE_ROUND})::int),
         "updatedAt" = NOW()
     WHERE "edition" = 'IRAN' AND "baseRate" > 0`;
-  // SQLite توسعه: NOW() ندارد — اما در پروداکشن (Postgres) اجرا می‌شود؛ برای dev محلی همین خطا بی‌ضرر است
 
-  // ۲) کالاهای فعال (GOODS/SOFTWARE) — خرید/فروش/مرجع + تاریخ تازگی امروز
+  // ۲) کالاهای فعال (GOODS/SOFTWARE) — پلن ۱۹:
+  //    • refPrice (مرجع بازار) آینهٔ بازار می‌شود (هر دو جهت — فقط ثبت بازار)
+  //    • basePrice (خرید انبار برآوردی) آینهٔ بازار می‌شود (داخلی)
+  //    • قیمت فروش = GREATEST(price, refPrice جدید − undercut) — فقط افزایش، کاهش هرگز
+  //      برای کالاهای بدون refPrice: GREATEST(price, price×factor) — فقط افزایش
+  const undercut = Math.max(0, parseInt(s.GOODS_MARKET_UNDERCUT || '1000', 10) || 1000);
   const prod = await db.$executeRaw`
     UPDATE "Product"
-    SET "price" = GREATEST(${PRODUCT_ROUND}, (ROUND("price" * ${factor} / ${PRODUCT_ROUND}) * ${PRODUCT_ROUND})::int),
+    SET "refPrice" = CASE WHEN "refPrice" IS NOT NULL THEN GREATEST(${PRODUCT_ROUND}, (ROUND("refPrice" * ${factor} / ${PRODUCT_ROUND}) * ${PRODUCT_ROUND})::int) ELSE NULL END,
         "basePrice" = GREATEST(${PRODUCT_ROUND}, (ROUND("basePrice" * ${factor} / ${PRODUCT_ROUND}) * ${PRODUCT_ROUND})::int),
-        "refPrice" = CASE WHEN "refPrice" IS NOT NULL THEN GREATEST(${PRODUCT_ROUND}, (ROUND("refPrice" * ${factor} / ${PRODUCT_ROUND}) * ${PRODUCT_ROUND})::int) ELSE NULL END,
+        "price" = CASE
+          WHEN "refPrice" IS NOT NULL THEN GREATEST("price", ${PRODUCT_ROUND}, GREATEST(${PRODUCT_ROUND}, (ROUND("refPrice" * ${factor} / ${PRODUCT_ROUND}) * ${PRODUCT_ROUND})::int) - ${undercut})
+          ELSE GREATEST("price", ${PRODUCT_ROUND}, (ROUND("price" * ${factor} / ${PRODUCT_ROUND}) * ${PRODUCT_ROUND})::int)
+        END,
         "priceDate" = ${date},
         "priceUpdatedAt" = NOW(),
         "priceStatus" = 'ACTIVE'
@@ -87,8 +99,8 @@ export async function autoSyncPrices(actor = 'SYSTEM'): Promise<PriceSyncResult>
   }));
 
   return {
-    ran: true, reason: `تعدیل ${(factor - 1) >= 0 ? '+' : ''}${pctChange}٪ اعمال شد`,
-    dollarNow: dollar.price, anchorBefore: anchor, factor, pctChange,
+    ran: true, reason: `تعدیل ${(factor - 1) >= 0 ? '+' : ''}${pctChange}٪ اعمال شد — فقط افزایش‌ها لحاظ شد (پلن ۱۹)`,
+    dollarNow: dollar.price, anchorBefore: anchor, factor, pctChange, thresholdPct,
     servicesUpdated: svc, productsUpdated: prod, date,
   };
 }

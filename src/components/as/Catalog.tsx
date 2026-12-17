@@ -44,6 +44,9 @@ function priceLabel(s: ServiceLite, lang: Lang): string {
 // قواعد: همهٔ مقایسه‌ها روی رشتهٔ نرمال‌شده انجام می‌شود؛ داده فقط سمت کلاینت
 // روی آرایهٔ بارگذاری‌شده جستجو می‌شود (جریان بارگذاری خدمات دست‌نخورده می‌ماند).
 
+/** مرتب‌سازی الفبایی فارسی — Collator فارسی (مقاوم به ي/ی و ك/ك و ه/ة) */
+const FA_COLLATOR = new Intl.Collator('fa', { sensitivity: 'base', numeric: true });
+
 /** نرمال‌سازی فارسی: ي/ی و ك/ک عربی → فارسی، أ/إ/آ → ا، ة → ه، نیم‌فاصله → فاصله،
  *  حذف اعراب و کشیده، فشرده‌سازی فاصله‌ها، lowercase برای لاتین. */
 export function normalizeFa(s: string): string {
@@ -498,6 +501,7 @@ function ServiceCard({ s, lang, hlQuery = '' }: { s: ServiceLite; lang: Lang; hl
 
 export default function Catalog() {
   const { lang, edition, setEdition, cart, setView } = useAs();
+  const fa = lang === 'fa'; // تعریف جاافتاده — رفع باگ مرتب‌سازی دسته‌ها و چیپ‌های جستجو (۱۴۰۵/۰۹/۲۷)
   const [services, setServices] = useState<ServiceLite[] | null>(null);
   const [cat, setCat] = useState<string | null>(null);
   const [sub, setSub] = useState<string | null>(null); // پیام ۲۳: زیرشاخه فعال
@@ -522,19 +526,20 @@ export default function Catalog() {
     fetchServices(edition);
   }, [edition, fetchServices]);
 
+  // مرتب‌سازی دسته‌بندی‌ها (درخواست مالک ۱۴۰۵/۰۹/۲۷) — ترتیب الفبایی فارسی (Collator فارسی، مقاوم به ی/ي و ک/ك)
   const categories = useMemo(() => {
     if (!services) return [];
     const seen: string[] = [];
     for (const s of services) if (s.category && !seen.includes(s.category)) seen.push(s.category);
-    return seen;
+    return seen.sort(FA_COLLATOR.compare);
   }, [services]);
 
-  // پیام ۲۳: زیرشاخه‌های دستهٔ فعال (الگوی آچاره/خدمت‌ازما)
+  // پیام ۲۳: زیرشاخه‌های دستهٔ فعال (الگوی آچاره/خدمت‌ازما) — مرتب الفبایی
   const subCats = useMemo(() => {
     if (!services || !cat) return [];
     const seen: string[] = [];
     for (const s of services) if (s.category === cat && s.subcategory && !seen.includes(s.subcategory)) seen.push(s.subcategory);
-    return seen;
+    return seen.sort(FA_COLLATOR.compare);
   }, [services, cat]);
 
   // جستجوی امتیازدهی‌شده: نرمال‌سازی فارسی + مترادف دوسویه + فازی ≤۲ — مرتب‌شده بر اساس امتیاز
@@ -551,7 +556,7 @@ export default function Catalog() {
       .map((x) => x.s);
   }, [services, cat, sub, dq]);
 
-  // دسته‌های منطبق با پرس‌وجوی جاری — چیپ‌های فیلتر زیر جستجو
+  // دسته‌های منطبق با پرس‌وجوی جاری — چیپ‌های فیلتر زیر جستجو (مرتب الفبایی)
   const matchedCats = useMemo(() => {
     if (!services) return [];
     const nq = normalizeFa(dq);
@@ -561,7 +566,7 @@ export default function Catalog() {
     for (const s of services) {
       if (s.category && !out.includes(s.category) && scoreService(s, nq, tokens) > 0) out.push(s.category);
     }
-    return out;
+    return out.sort(FA_COLLATOR.compare);
   }, [services, dq]);
 
   /** پاک‌کردن کامل جستجو (Escape یا دکمهٔ ×) */

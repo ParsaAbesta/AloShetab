@@ -15,10 +15,20 @@ export const ORDER_STATUS_FLOW: OrderStatus[] = [
   'PENDING_PAYMENT', 'PAID', 'SCHEDULED', 'IN_PROGRESS', 'DONE',
 ];
 
-// سهم‌بندی جدید (مجموعاً ۷/۷):
-export const WORKER_SHARE = 4 / 7; // سهم انجام‌دهنده — ۴/۷ مبلغ کل
-export const REFERRAL_SHARE = 1 / 7; // سهم معرف مشتری — ۱/۷ مبلغ کل
-export const COMPANY_SHARE = 2 / 7; // سهم چیزی‌نی — ۲/۷ مبلغ کل (در سفارش بدون معرف، ۳/۷)
+// ─── پلن ۱۹ (۱۴۰۵/۰۹/۲۷) — پلن جدید تقسیم سهم مالک (جایگزین سهم‌بندی ۷/۷) ────
+// سهم همکار انجام‌دهنده = ۶۶٪ مبلغ کل دریافتی اجرت | سود خالص چیزی‌نی از خدمات = ۳۴٪
+// حق معرف = ۵۰٪ سود خالص چیزی‌نی (در هر خرید معرفی‌شده، نه فقط فاکتور اول)
+// سود خالص چیزی‌نی از کالا = اختلاف قیمت فروش و قیمت خرید از انبار
+// موتور: src/lib/plan19.ts — این ثابت‌ها فقط برای نمایش/گزارش‌اند
+export const PERFORMER_SHARE = 0.66; // سهم همکار انجام‌دهنده — ۶۶٪ مبلغ کل دریافتی
+export const SERVICES_NET_SHARE = 0.34; // سود خالص چیزی‌نی از خدمات — ۳۴٪ مبلغ کل
+export const REFERRER_OF_NET_SHARE = 0.5; // حق معرف — ۵۰٪ سود خالص چیزی‌نی
+export const GOODS_MARKET_UNDERCUT_DEFAULT = 1000; // فروش کالا = مرجع بازار (دیجی‌کالا و…) − ۱٬۰۰۰ تومان
+export const FIRST_INVOICE_DISCOUNT_AMT_DEFAULT = 200000; // تخفیف ثابت خرید اول با کد معرف (تومان)
+// منسوخ (پلن ۷/۷ قدیمی) — فقط برای سازگاری نگه داشته شده؛ در هیچ جریان فعلی خوانده نمی‌شود:
+export const WORKER_SHARE = PERFORMER_SHARE; // (قبلاً ۴/۷)
+export const REFERRAL_SHARE = 0.17; // معادل ۵۰٪×۳۴٪ در خدمات (قبلاً ۱/۷)
+export const COMPANY_SHARE = SERVICES_NET_SHARE; // (قبلاً ۲/۷)
 
 export const PAYMENT_METHOD = { GATEWAY: 'GATEWAY', CARD_TRANSFER: 'CARD_TRANSFER' } as const;
 export const PAYMENT_STATUS = { PENDING: 'PENDING', SUCCESS: 'SUCCESS', FAILED: 'FAILED', AWAITING_ADMIN: 'AWAITING_ADMIN' } as const;
@@ -110,13 +120,20 @@ export const DEFAULT_SETTING_VALUES = {
   EXPERT_SHARE_PCT: EXPERT_SHARE_PCT_DEFAULT, // سهم کارشناس ۱۶٫۵ تا ۲۰+ درصد — فقط میز کالا
   PLATFORM_MARGIN_PCT: PLATFORM_MARGIN_PCT_DEFAULT, // افزایش قیمت پلتفرم ۱۰ تا ۱۶٫۵ درصد — فقط میز کالا
   SERVICE_MARKUP_PCT: '33', // پلن ۳۳٪ — فقط در میز خدمات باقی می‌ماند (اصلاح مالک)
-  // پیام ۱۸ (V4.0): پلن مالی — سهم‌ها درون اجرت، بدون افزودنی؛ پورسانت معرف فقط فاکتور اول
-  SERVICES_EXPERT_PCT: '67', // دستمزد کارشناس خدمات = ۶۷٪ اجرت → بانک مهر
-  SERVICES_REFERRER_PCT_NORMAL: '0', // منسوخ در V4.0 — پورسانت معرف مستمر حذف شد (کلید فقط برای سازگاری)
-  SERVICES_REFERRER_PCT_FIRST: '10', // پورسانت معرف خدمات — فقط فاکتور اول معرفی‌شده
-  GOODS_REFERRER_PCT_NORMAL: '0', // منسوخ در V4.0 — پورسانت معرف مستمر حذف شد (کلید فقط برای سازگاری)
-  GOODS_REFERRER_PCT_FIRST: '20', // پورسانت معرف کالا — فقط فاکتور اول (از سود کالا)
-  FIRST_INVOICE_DISCOUNT_PCT: '10', // تخفیف فقط فاکتور اول مشتری معرفی‌شده — و فقط یک‌بار در کل عمر مشتری
+  // ─── پلن ۱۹ (۱۴۰۵/۰۹/۲۷): پلن جدید تقسیم سهم مالک (جایگزین کامل V4.0) ──
+  // سهم همکار = ۶۶٪ مبلغ کل دریافتی | سود خالص چیزی‌نی = ۳۴٪ (خدمات) / اختلاف خرید−فروش (کالا)
+  // حق معرف = ۵۰٪ سود خالص چیزی‌نی در هر خرید معرفی‌شده | تخفیف معرف = ۲۰۰٬۰۰۰ تومان فقط خرید اول
+  SERVICES_EXPERT_PCT: '66', // سهم همکار انجام‌دهنده خدمات = ۶۶٪ مبلغ کل دریافتی → بانک مهر (پلن ۱۹)
+  REFERRER_OF_NET_PCT: '50', // حق معرف = ۵۰٪ سود خالص چیزی‌نی (پلن ۱۹)
+  GOODS_MARKET_UNDERCUT: String(GOODS_MARKET_UNDERCUT_DEFAULT), // فروش کالا = مرجع بازار − ۱٬۰۰۰ تومان (پلن ۱۹)
+  FIRST_INVOICE_DISCOUNT_AMT: String(FIRST_INVOICE_DISCOUNT_AMT_DEFAULT), // تخفیف ثابت ۲۰۰٬۰۰۰ تومانی خرید اول با کد معرف (پلن ۱۹)
+  // کلیدهای منسوخ پلن ۱۸ — فقط برای سازگاری پنل تنظیمات؛ در هیچ جریان فعلی خوانده نمی‌شوند:
+  SERVICES_REFERRER_PCT_NORMAL: '0',
+  SERVICES_REFERRER_PCT_FIRST: '0',
+  GOODS_REFERRER_PCT_NORMAL: '0',
+  GOODS_REFERRER_PCT_FIRST: '0',
+  FIRST_INVOICE_DISCOUNT_PCT: '0',
+  PARTNER_FIRST_DISCOUNT_PCT: '0',
   // ─── وفاداری v1.0: کد معرف یک‌بار؛ باقی تخفیف‌ها نسبت به خریدهای مشتری ───
   LOYALTY_ENABLE: '1',
   LOYALTY_CUSTOMER_MIN: '500000000', // سطح «مشتری»: جمع خرید ≥ ۵۰۰٬۰۰۰٬۰۰۰ تومان
@@ -132,7 +149,7 @@ export const DEFAULT_SETTING_VALUES = {
   HAMKAR_VOLUME_REWARD: '10000000', // ← ۱۰٬۰۰۰٬۰۰۰ تومان پورسانت
   MOAREF_VOLUME_THRESHOLD: '1000000000', // مشتری معرف: هر ۱٬۰۰۰٬۰۰۰٬۰۰۰ تومان خرید معرفی‌شده‌ها
   MOAREF_VOLUME_REWARD: '1000000', // ← ۱٬۰۰۰٬۰۰۰ تومان پورسانت
-  PARTNER_FIRST_DISCOUNT_PCT: '10', // تخفیف ۱۰٪ خرید اول مشتریِ معرفی‌شده با کد معرف
+  // تخفیف خرید اول کد معرف همکار/معرف/مدیر = همان FIRST_INVOICE_DISCOUNT_AMT پلن ۱۹ (۲۰۰٬۰۰۰ تومان)
   OWNER_REFERRAL_CODE: 'CHIZINI-OWNER', // کد معرف مدیر (OwnerCode) — لینک: https://www.chizini.ir/join?ref=CHIZINI-OWNER
   PARTNER_WALLET_NOTE: 'تا تائید نهایی مدیر یا ادمین، مبلغ پرداختی مشتری در کیف پول چیزی‌نی می‌ماند.',
   // پیام ۱۲ (اصلاح ۱۴۰۵/۰۸/۲۶):
@@ -143,6 +160,7 @@ export const DEFAULT_SETTING_VALUES = {
   // پیام ۱۳ — اتصال لحظه‌ای:
   LIVE_FEED_STATUS: '', // وضعیت آخرین چرخهٔ اتصال (JSON داخلی)
   DIGIKALA_COOKIE: '', // کوکی معتبر api.digikala.com — برای عبور از چالش CDN (اختیاری، توسط مالک ثبت می‌شود)
+  PLAN19_MIGRATED: '0', // پلن ۱۹ — مهاجرت یک‌بارمصرف نرخ‌ها + قاعدهٔ «مرجع بازار − ۱٬۰۰۰ تومان» (bootstrap)
 } as const;
 
 export function orderCode(): string {

@@ -3,9 +3,9 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 
 const BASE = "https://www.chizini.ir"; // تا انتقال DNS — پس از اتصال دومین، chizini.ir
-const TITLE = "چیزی‌نی | بازارگاه خدمات و کالا — ChiziNi v1.0.1";
+const TITLE = "چیزی‌نی | بازارگاه خدمات و کالا — ChiziNi v1.3";
 const DESCRIPTION =
-  "بازارگاه خدمات و کالای چیزی‌نی — سفارش آنلاین خدمات فنی، خدماتی و تخصصی از راه دور یا در محل مشتری؛ میز کالا با قیمت روز و ۱٬۰۰۰ تومان ارزان‌تر از دیجی‌کالا، پرداخت امن شاپرک/شتاب، پیگیری با کد رهگیری و ترمینال بازار. هرچی واسه شما مسئله‌است...، واس ما چیزی‌نی.";
+  "بازارگاه خدمات و کالای چیزی‌نی — سفارش آنلاین خدمات فنی، خدماتی و تخصصی از راه دور یا در محل مشتری؛ میز کالا با قیمت روز، همیشه ۱٬۰۰۰ تومان ارزان‌تر از دیجی‌کالا و فروشگاه‌های مرجع (فقط افزایش قیمت، بدون کاهش)، ۲۰۰٬۰۰۰ تومان تخفیف خرید اول با کد معرف و ۵۰٪ سود خالص برای معرف، پرداخت امن شاپرک/شتاب، پیگیری با کد رهگیری و ترمینال بازار. هرچی واسه شما مسئله‌است...، واس ما چیزی‌نی.";
 
 // پیام ۲۲ (سئو): دادهٔ ساختاریافته برای گوگل — Organization + WebSite + LocalBusiness
 const jsonLd = {
@@ -42,6 +42,45 @@ const jsonLd = {
       currenciesAccepted: "IRR",
       paymentAccepted: "Cash, Shetab/Shaparak",
     },
+    // سئو (پلن ۱۹، ۱۴۰۵/۰۹/۲۷): دادهٔ ساختاریافتهٔ پرسش‌های متداول + جبران خدمات
+    {
+      "@type": "FAQPage",
+      "@id": `${BASE}/#faq`,
+      mainEntity: [
+        {
+          "@type": "Question",
+          name: "تخفیف کد معرف چیزی‌نی چقدر است؟",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "با کد معرف (کد ملی معرف یا کد همکار/معرف)، ۲۰۰٬۰۰۰ تومان تخفیف روی اولین خرید اعمال می‌شود؛ تخفیف‌های بعدی برحسب سقف‌های وفاداری (مشتری و مشتری همکار) است.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "معرف در چیزی‌نی چقدر درآمد می‌گیرد؟",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "حق معرف = ۵۰٪ سود خالص چیزی‌نی از هر خرید معرفی‌شده (خدمات یا کالا)، به‌علاوه پورسانت حجمی و پاداش دوره‌ای هر ۵ فاکتور؛ در کیف پول پنل معرف ثبت و پس از تائید واریز می‌شود.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "قیمت کالاها در میز کالا چگونه تعیین می‌شود؟",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "قیمت فروش هر کالا همیشه ۱٬۰۰۰ تومان زیر مرجع بازار (دیجی‌کالا و فروشگاه‌های ارائه‌دهنده) است؛ تأمین موجودی از ارزان‌ترین انبار انجام می‌شود و به‌صورت خودکار با ترمینال بازار بروز می‌شود — فقط افزایش قیمت لحاظ می‌شود، کاهش هرگز.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "سهم همکار انجام‌دهنده خدمات چقدر است؟",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "سهم همکار انجام‌دهنده ۶۶٪ از مبلغ کل دریافتی اجرت انجام آن خدمت است؛ همین مبلغ در پنل همکار نمایش داده و تسویه می‌شود.",
+          },
+        },
+      ],
+    },
   ],
 };
 
@@ -51,7 +90,8 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   keywords: [
     "چیزی‌نی", "ChiziNi", "چیزی نی", "بازارگاه خدمات", "میز خدمات", "میز کالا", "سفارش آنلاین خدمات", "خدمات در محل",
-    "تعمیرات", "نصب و راه‌اندازی", "دوربین مداربسته", "ترمینال بازار", "جذب همکار", "پنل همکار", "کد معرف", "درآمد با معرفی", "هرچی واسه شما مسئله‌است...، واس ما چیزی‌نی.",
+    "تعمیرات", "نصب و راه‌اندازی", "دوربین مداربسته", "ترمینال بازار", "جذب همکار", "پنل همکار", "پنل معرف", "کد معرف", "درآمد با معرفی",
+    "تخفیف خرید اول", "۲۰۰ هزار تومان تخفیف", "ارزان‌تر از دیجی‌کالا", "قیمت روز کالا", "هرچی واسه شما مسئله‌است...، واس ما چیزی‌نی.",
   ],
   applicationName: "ChiziNi",
   manifest: "/manifest.webmanifest",
@@ -80,13 +120,13 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     locale: "fa_IR",
     alternateLocale: ["en_US"],
-    images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: "چیزی‌نی" }],
+    images: [{ url: "/brand/hero.png", width: 1344, height: 768, alt: "چیزی‌نی — بازارگاه خدمات و کالا" }],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: TITLE,
     description: DESCRIPTION,
-    images: ["/icons/icon-512.png"],
+    images: ["/brand/hero.png"],
   },
   robots: {
     index: true,
@@ -110,6 +150,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fa" dir="rtl" suppressHydrationWarning>
+      <head>
+        {/* سرعت بارگذاری (درخواست مالک ۱۴۰۵/۰۹/۲۷): پیش‌اتصال به مبدأهای دانلود بسته‌ها */}
+        <link rel="preconnect" href="https://github.com" />
+        <link rel="preconnect" href="https://objects.githubusercontent.com" />
+        <link rel="dns-prefetch" href="https://github.com" />
+      </head>
       <body className="antialiased bg-background text-foreground min-h-screen flex flex-col">
         {children}
         <Toaster />

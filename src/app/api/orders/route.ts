@@ -53,7 +53,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'NO_ITEMS', message: 'خدمات انتخابی یافت نشد — سبد را بازبینی کنید' }, { status: 400 });
   }
   if (d.referralCode && !referral.ok) {
-    return NextResponse.json({ error: 'REFERRAL_INVALID', message: referral.state === 'SELF' ? 'مشتری و معرف نمی‌توانند یک نفر باشند' : 'کد معرف معتبر نیست یا این مشتری قبلاً فاکتور داشته است' }, { status: 400 });
+    return NextResponse.json({ error: 'REFERRAL_INVALID', message: referral.state === 'SELF' ? 'مشتری و معرف نمی‌توانند یک نفر باشند' : 'کد معرف معتبر نیست یا غیرفعال است' }, { status: 400 });
   }
   // v1.1: کد معرف همکار/معرف باید فعال باشد
   if (referral.ok && referral.partnerCode) {
@@ -167,8 +167,8 @@ export async function POST(req: Request) {
       `کد سفارش: ${code} | مشتری: ${d.fullName} (${d.mobile})`,
       `خدمات: ${quote.items.map((i) => `${d.mode === 'REMOTE' ? '' : ''}${i.nameFa} ×${i.qty}`).join('، ')}`,
       `حالت انجام: ${d.mode === 'ONSITE' ? 'در محل مشتری' : 'از راه دور'}`,
-      `مبلغ نهایی: ${quote.total.toLocaleString('fa-IR')} تومان${quote.discount > 0 ? ` (تخفیف ${quote.discountSrc === 'REFERRAL' ? 'فاکتور اول معرفی — فقط همین یک‌بار' : `وفاداری — سطح ${loyalty.tierFa}`} ${quote.discount.toLocaleString('fa-IR')} تومان)` : ''}`,
-      d.referralCode && referral.ok ? `معرف: ${referral.partnerCode ?? d.referralCode}` : '',
+      `مبلغ نهایی: ${quote.total.toLocaleString('fa-IR')} تومان${quote.discount > 0 ? ` (تخفیف ${quote.discountSrc === 'REFERRAL' ? '۲۰۰٬۰۰۰ تومانی خرید اول با کد معرف — فقط همین یک‌بار' : `وفاداری — سطح ${loyalty.tierFa}`} ${quote.discount.toLocaleString('fa-IR')} تومان)` : ''}`,
+      d.referralCode && referral.ok ? `معرف: ${referral.partnerCode ?? d.referralCode}${referral.message ? ` — ${referral.message}` : ''}` : '',
       quote.needsExpertise ? 'نیاز به کارشناسی — تا قیمت قطعی، پرداخت باز نمی‌شود' : 'در انتظار پرداخت',
       d.miscNotes ? `توضیحات متفرقه: ${d.miscNotes}` : '',
       `آدرس: ${d.address}${d.plaque ? ` — پلاک ${d.plaque}` : ''}${d.floor ? ` طبقه ${d.floor}` : ''}${d.unit ? ` واحد ${d.unit}` : ''}`,

@@ -13,11 +13,14 @@ const nextConfig: NextConfig = {
   ...(isCF ? {} : { outputFileTracingRoot: path.join(__dirname) }),
   ...(isCF ? { images: { unoptimized: true } } : {}),
   // پیام ۲۲ (سرعت): کش طولانی دارایی‌های ثابت + کش‌نشدن sw.js و manifest
+  // پلن ۱۹ (۱۴۰۵/۰۹/۲۷): سرعت بالا آمدن سایت — هدر DNS-Prefetch + کش تصاویر برند/هدِر
   async headers() {
     return [
+      { source: "/:path*", headers: [{ key: "X-DNS-Prefetch-Control", value: "on" }] },
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }] },
       { source: "/manifest.webmanifest", headers: [{ key: "Cache-Control", value: "public, max-age=3600" }] },
       { source: "/icons/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      { source: "/brand/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
       { source: "/:icon.svg", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
     ];
   },

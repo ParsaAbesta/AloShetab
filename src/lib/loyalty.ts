@@ -93,3 +93,22 @@ export function pickDiscount(opts: { referralPct?: number; loyaltyPct?: number; 
   if (r > 0) return { pct: r, src: 'REFERRAL' };
   return { pct: 0, src: 'NONE' };
 }
+
+/** پلن ۱۹: تصمیم نهایی فاکتور با مقایسهٔ مبلغی — تخفیف معرف حالا مبلغ ثابت است
+ *  (۲۰۰٬۰۰۰ تومان خرید اول)، تخفیف وفاداری درصدی از پایه. فقط بزرگ‌تر اعمال می‌شود؛
+ *  هیچ فاکتوری دو تخفیف هم‌زمان نمی‌بیند و تخفیف هرگز از پایهٔ فاکتور بزرگ‌تر نمی‌شود. */
+export function pickDiscountAmount(opts: {
+  referralAmt?: number; // مبلغ ثابت تخفیف معرف (تومان) — ۰ یعنی مشمول نیست
+  loyaltyPct?: number; // درصد تخفیف وفاداری
+  base: number; // پایهٔ اعمال تخفیف (کالا + افزودنی | اجرت + افزودنی)
+  loyaltyTier?: LoyaltyTier;
+}): { amount: number; pct: number; src: 'REFERRAL' | 'LOYALTY_CUSTOMER' | 'LOYALTY_PARTNER' | 'NONE' } {
+  const base = Math.max(0, opts.base);
+  const r = Math.min(Math.max(0, Math.round(opts.referralAmt ?? 0)), base);
+  const l = Math.min(Math.round((base * Math.max(0, opts.loyaltyPct ?? 0)) / 100), base);
+  const pct = base > 0 ? Math.round((Math.max(r, l) / base) * 1000) / 10 : 0; // برای نمایش — یک رقم اعشار
+  if (r > 0 && r >= l) return { amount: r, pct, src: 'REFERRAL' };
+  if (l > 0) return { amount: l, pct, src: opts.loyaltyTier === 'PARTNER' ? 'LOYALTY_PARTNER' : 'LOYALTY_CUSTOMER' };
+  if (r > 0) return { amount: r, pct, src: 'REFERRAL' };
+  return { amount: 0, pct: 0, src: 'NONE' };
+}

@@ -1,21 +1,21 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getSettings } from '@/lib/settings';
-import { isPriceFresh, freshCutoffJalaliKey, freshCutoffLabel, courierFeeFor, roundPrice, PRICE_RULE_V3 } from '@/lib/inventory';
+import { isPriceFresh, freshCutoffJalaliKey, freshCutoffLabel, courierFeeFor, goodsSellBase, PRICE_RULE_MARKET_UNDERCUT } from '@/lib/inventory';
 import { HEAVY_GOODS_CATEGORIES, MIZKALA_PUBLIC_ENABLE } from '@/lib/constants';
 import { computeOfferPolicy } from '@/lib/policy';
 
 export const dynamic = 'force-dynamic';
 
 /** فهرست میز محصولات — دو بخش: نرم‌افزار (SOFTWARE) و کالا (GOODS)
- *  پلن v3 (پیام ۱۴) — پلن ۳۳٪ حذف شد:
- *  • پایهٔ فروش هر کالا = «قیمت گران‌ترین فروشگاه» (بروزترین استعلام هر فروشگاه)
+ *  پلن ۱۹ (۱۴۰۵/۰۹/۲۷) — پلن جدید قیمت میز کالا:
+ *  • پایهٔ فروش هر کالا = «مرجع بازار (دیجی‌کالا و…) − ۱٬۰۰۰ تومان» — فقط افزایش قیمت لحاظ می‌شود، کاهش هرگز
  *  • «لیست بروزترین قیمت بروزترین انبارها» برای هر کالا نمایش داده می‌شود
  *  • «موجودی فقط از بروزترین موجودی انبارها» — عدد موجودی از تازه‌ترین استعلام انبار
+ *  • تأمین موجودی از ارزان‌ترین انبار/تأمین‌کننده (قیمت توافقی محرمانه — فقط پنل ادمین)
  *  • افزودنی پرداخت = سهم کارشناس (۱۶٫۵–۲۰٪+) + افزایش قیمت پلتفرم (۱۰–۱۶٫۵٪)
  *    + هزینهٔ ارسال و بسته‌بندی (پیک) — فقط در صفحهٔ پرداخت
- *  فقط قیمت‌های تازه (از ۱۴۰۵/۰۸/۱۰ = ۲۰۲۶/۱۱/۰۱ به بعد) نمایش داده می‌شوند.
- *  پیام ۲۱ (v5.1): تا تأیید قیمت‌ها، MIZKALA_PUBLIC_ENABLE=false — فهرست عمومی خالی برمی‌گردد. */
+ *  فقط قیمت‌های تازه (از ۱۴۰۵/۰۸/۱۰ = ۲۰۲۶/۱۱/۰۱ به بعد) نمایش داده می‌شوند. */
 export async function GET() {
   const s = await getSettings();
 
@@ -41,6 +41,8 @@ export async function GET() {
   const courierHeavy = parseInt(s.COURIER_FEE_HEAVY || '750000', 10) || 750000;
   const expertPct = Math.max((parseFloat(s.EXPERT_SHARE_PCT) || 18) / 100, 0.165);
   const platformPct = Math.min(Math.max((parseFloat(s.PLATFORM_MARGIN_PCT) || 12) / 100, 0.1), 0.165);
+  // پلن ۱۹: فروش کالا = مرجع بازار − ۱٬۰۰۰ تومان (فقط افزایش)
+  const undercut = Math.max(0, parseInt(s.GOODS_MARKET_UNDERCUT || '1000', 10) || 1000);
 
   const rows = await db.product.findMany({
     where: { active: true, priceStatus: { not: 'FROZEN' } },
@@ -87,8 +89,10 @@ export async function GET() {
       { expertPct, platformPct }
     );
 
-    // پایهٔ فروش = گران‌ترین فروشگاه؛ بدون فروشگاه فعال ← قیمت ثبت‌شدهٔ کالا (دستی/انبار)
-    const sellBase = policy.sellBase ? roundPrice(policy.sellBase) : p.price;
+    // پلن ۱۹: پایهٔ فروش = مرجع بازار (دیجی‌کالا و…) − ۱٬۰۰۰ تومان — فقط افزایش (گوه به بالا)
+    // بدون مرجع معتبر ← قیمت ثبت‌شدهٔ کالا (دستی/انبار)
+    const gsb = goodsSellBase({ price: p.price, refPrice: p.refPrice, priceDate: p.priceDate }, policy, cutoff, undercut);
+    const sellBase = gsb.base;
     // موجودی فقط از بروزترین استعلام انبار (fallback: موجودی ثبت‌شدهٔ کالا)
     const stock = policy.freshestStock ?? p.stock;
     const courierFee = courierFeeFor(p.category, p.section, courierSmall, courierHeavy);
@@ -96,9 +100,10 @@ export async function GET() {
 
     return {
       ...p,
-      price: sellBase, // پایهٔ فروش = گران‌ترین فروشگاه
-      priceRule: PRICE_RULE_V3,
-      stock,
+      price: sellBase, // پایهٔ فروش = مرجع بازار − ۱٬۰۰۰ تومان
+      priceRule: gsb.rule || PRICE_RULE_MARKET_UNDERCUT,
+      marketRefPrice: gsb.marketRef, // مرجع بازار ملاک امروز (برای شفافیت)
+      stock, // موجودی فقط از بروزترین استعلام انبار (fallback: موجودی ثبت‌شدهٔ کالا)
       stockSource: policy.freshestStockWarehouse, // نام انبار بروزترین موجودی
       stockDate: policy.freshestStockAt,
       offersCount: policy.storeCount + policy.warehouseCount, // مجموعه‌های مقایسه‌شده

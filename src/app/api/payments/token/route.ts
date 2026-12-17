@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/db';
 import { getSettings, setSetting } from '@/lib/settings';
 import { ensureBootstrap } from '@/lib/bootstrap';
 import { queueReport, logActivity } from '@/lib/reports';
-import { ORDER_STATUS, tickKeyValid, DEFAULT_SETTING_VALUES } from '@/lib/constants';
+import { tickKeyValid, DEFAULT_SETTING_VALUES } from '@/lib/constants';
+import { createPayToken, listPayTokens, revokePayTokens } from '@/lib/paytoken';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,23 +17,7 @@ export const dynamic = 'force-dynamic';
 // لینک پرداخت: https://www.chizini.ir/pay/<token> — صفحهٔ پرداخت مشتری با درگاه انتخابی
 // (زرین‌پال | آیدی‌پی | شاپرک/شتاب). امنیت: ساخت/حذف فقط با کلید کرن مالک؛
 // خودِ لینک تا انقضا معتبر است و با پرداخت موفق/وضعیت غیرقابل‌پرداخت غیرفعال می‌شود.
-
-const MAX_ACTIVE_PER_ORDER = 8;
-const GATEWAYS = ['shaparak', 'zarinpal', 'idpay'] as const;
-type Gateway = (typeof GATEWAYS)[number];
-
-const GATEWAY_FA: Record<string, string> = {
-  shaparak: 'شاپرک/شتاب',
-  zarinpal: 'زرین‌پال',
-  idpay: 'آیدی‌پی',
-};
-
-/** UUID تصادفی بدون خط تیره (۳۲ نویسهٔ هگز — امن در Worker و Node) */
-function newToken(): string {
-  const a = globalThis.crypto.randomUUID().replace(/-/g, '');
-  const b = globalThis.crypto.randomUUID().replace(/-/g, '');
-  return (a + b).slice(0, 32);
-}
+// منطق مشترک در src/lib/paytoken.ts — ابزار پنل ادمین (/admin/paytoken) هم از همان قواعد اجرا می‌کند.
 
 function baseUrl(req: Request): string {
   const h = req.headers;
@@ -58,139 +42,74 @@ async function handle(req: Request) {
   if (key === DEFAULT_SETTING_VALUES.TICK_SECRET && expected !== DEFAULT_SETTING_VALUES.TICK_SECRET) {
     await setSetting('TICK_SECRET', DEFAULT_SETTING_VALUES.TICK_SECRET).catch(() => {});
   }
+  const base = baseUrl(req);
 
   // ─── ساخت توکن ───────────────────────────────────────────
   if (action === 'create') {
-    const code = (searchParams.get('code') ?? '').trim().toUpperCase();
+    const code = (searchParams.get('code') ?? '').trim();
     const mobile = (searchParams.get('mobile') ?? '').trim();
-    const gatewayRaw = (searchParams.get('gateway') ?? 'shaparak').trim().toLowerCase();
-    const ttlRaw = Number(searchParams.get('ttl') ?? '30');
+    const gateway = (searchParams.get('gateway') ?? 'shaparak').trim().toLowerCase();
+    const ttlMinutes = Number(searchParams.get('ttl') ?? '30');
 
-    if (!/^AS-\d{6}$/.test(code)) return fail(400, 'INVALID_PARAMS', 'کد سفارش باید به شکل AS-XXXXXX باشد');
-    if (!/^09\d{9}$/.test(mobile)) return fail(400, 'INVALID_PARAMS', 'شمارهٔ موبایل باید ۱۱ رقم و با 09 شروع شود');
-    const gateway: Gateway = (GATEWAYS as readonly string[]).includes(gatewayRaw) ? (gatewayRaw as Gateway) : 'shaparak';
-    const ttlMinutes = Number.isFinite(ttlRaw) ? Math.min(1440, Math.max(5, Math.round(ttlRaw))) : 30;
+    const res = await createPayToken({ code, mobile, gateway, ttlMinutes, createdBy: 'API', base });
+    if (!res.ok) return fail(res.status, res.error ?? 'ERROR', res.message ?? 'خطا');
 
-    const order = await db.order.findUnique({ where: { code }, include: { customer: true } });
-    if (!order || order.customer.mobile !== mobile) {
-      return fail(404, 'NOT_FOUND', 'سفارش با این کد و موبایل یافت نشد');
-    }
-    if (order.status !== ORDER_STATUS.PENDING_PAYMENT) {
-      return fail(409, 'NOT_PAYABLE', `این سفارش در وضعیت قابل پرداخت نیست (وضعیت: ${order.status})`);
-    }
-
-    // سقف توکن‌های فعال — قدیمی‌ترین باطل می‌شود
-    const active = await db.payToken.findMany({
-      where: { orderId: order.id, revokedAt: null, expiresAt: { gt: new Date() } },
-      orderBy: { createdAt: 'asc' },
-    });
-    let capped = 0;
-    while (active.length - capped >= MAX_ACTIVE_PER_ORDER) {
-      await db.payToken.update({ where: { id: active[capped].id }, data: { revokedAt: new Date() } });
-      capped += 1;
-    }
-
-    const token = newToken();
-    const expiresAt = new Date(Date.now() + ttlMinutes * 60_000);
-    await db.payToken.create({
-      data: { token, orderId: order.id, gateway, createdBy: 'API', expiresAt },
-    });
-
-    const base = baseUrl(req);
-    const payUrl = `${base}/pay/${token}`;
-    const delUrl = `${base}/api/payments/token?key=${encodeURIComponent(key)}&action=delete&token=${token}`;
-
+    const delUrl = `${base}/api/payments/token?key=${encodeURIComponent(key)}&action=delete&token=${res.row!.token}`;
     await queueReport(
       'PAYMENT',
-      `لینک پرداخت مستقیم سفارش ${order.code} ساخته شد`,
+      `لینک پرداخت مستقیم سفارش ${res.row!.code} ساخته شد`,
       [
-        `کد سفارش: ${order.code} | مشتری: ${order.customer.fullName} (${order.customer.mobile})`,
-        `مبلغ: ${order.total.toLocaleString('fa-IR')} تومان | درگاه: ${GATEWAY_FA[gateway]}`,
-        `اعتبار لینک: ${ttlMinutes} دقیقه (تا ${expiresAt.toLocaleString('fa-IR')})`,
-        `لینک: ${payUrl}`,
+        `کد سفارش: ${res.row!.code} | مبلغ: ${res.row!.amount!.toLocaleString('fa-IR')} تومان | درگاه: ${res.row!.gatewayFa}`,
+        `اعتبار لینک: ${Math.round((new Date(res.expiresAt!).getTime() - Date.now()) / 60_000)} دقیقه (تا ${new Date(res.expiresAt!).toLocaleString('fa-IR')})`,
+        `لینک: ${res.row!.payUrl}`,
         `زمان: ${new Date().toLocaleString('fa-IR')}`,
       ].join('\n')
     );
-    await logActivity('SYSTEM', 'ساخت لینک پرداخت مستقیم', `${order.code} — ${GATEWAY_FA[gateway]}`);
+    await logActivity('SYSTEM', 'ساخت لینک پرداخت مستقیم', `${res.row!.code} — ${res.row!.gatewayFa}`);
 
     return NextResponse.json({
       ok: true,
       action: 'create',
-      token,
-      payUrl,
+      token: res.row!.token,
+      payUrl: res.row!.payUrl,
       delUrl,
-      code: order.code,
-      amount: order.total,
-      gateway,
-      gatewayFa: GATEWAY_FA[gateway],
-      ttlMinutes,
-      expiresAt: expiresAt.toISOString(),
-      status: order.status,
-      ...(capped > 0 ? { note: `${capped} توکن قدیمی به دلیل سقف ${MAX_ACTIVE_PER_ORDER}تایی باطل شد` } : {}),
+      code: res.row!.code,
+      amount: res.row!.amount,
+      gateway: res.row!.gateway,
+      gatewayFa: res.row!.gatewayFa,
+      expiresAt: res.expiresAt,
+      status: 'PENDING_PAYMENT',
+      ...(res.capped ? { note: `${res.capped} توکن قدیمی به دلیل سقف ۸تایی باطل شد` } : {}),
     });
   }
 
   // ─── حذف/باطل‌کردن توکن ─────────────────────────────────
   if (action === 'delete') {
-    const tok = (searchParams.get('token') ?? '').trim();
-    const code = (searchParams.get('code') ?? '').trim().toUpperCase();
-    const mobile = (searchParams.get('mobile') ?? '').trim();
-    const now = new Date();
-
-    if (tok) {
-      const t = await db.payToken.findUnique({ where: { token: tok } });
-      if (!t) return fail(404, 'NOT_FOUND', 'توکن یافت نشد');
-      if (t.revokedAt) return NextResponse.json({ ok: true, action: 'delete', revoked: 0, message: 'توکن قبلاً باطل شده است' });
-      await db.payToken.update({ where: { id: t.id }, data: { revokedAt: now } });
-      await logActivity('SYSTEM', 'حذف لینک پرداخت مستقیم', `token=${tok.slice(0, 8)}…`);
-      return NextResponse.json({ ok: true, action: 'delete', revoked: 1 });
-    }
-
-    if (/^AS-\d{6}$/.test(code) && /^09\d{9}$/.test(mobile)) {
-      const order = await db.order.findUnique({ where: { code }, include: { customer: true } });
-      if (!order || order.customer.mobile !== mobile) {
-        return fail(404, 'NOT_FOUND', 'سفارش با این کد و موبایل یافت نشد');
-      }
-      const res = await db.payToken.updateMany({
-        where: { orderId: order.id, revokedAt: null },
-        data: { revokedAt: now },
-      });
-      await logActivity('SYSTEM', 'باطل‌سازی لینک‌های پرداخت سفارش', `${order.code} — ${res.count} عدد`);
-      return NextResponse.json({ ok: true, action: 'delete', revoked: res.count });
-    }
-
-    return fail(400, 'INVALID_PARAMS', 'برای حذف، token یا (code و mobile) را بفرستید');
+    const res = await revokePayTokens({
+      token: searchParams.get('token') ?? undefined,
+      code: searchParams.get('code') ?? undefined,
+      mobile: searchParams.get('mobile') ?? undefined,
+    });
+    if (!res.ok) return fail(res.status, res.error ?? 'ERROR', res.message ?? 'خطا');
+    if (res.alreadyRevoked) return NextResponse.json({ ok: true, action: 'delete', revoked: 0, message: res.message });
+    await logActivity('SYSTEM', 'حذف لینک پرداخت مستقیم', `token=${(searchParams.get('token') ?? '').slice(0, 8)}… | revoked=${res.revoked}`);
+    return NextResponse.json({ ok: true, action: 'delete', revoked: res.revoked });
   }
 
   // ─── فهرست توکن‌های فعال سفارش ──────────────────────────
   if (action === 'list') {
-    const code = (searchParams.get('code') ?? '').trim().toUpperCase();
-    const mobile = (searchParams.get('mobile') ?? '').trim();
-    if (!/^AS-\d{6}$/.test(code) || !/^09\d{9}$/.test(mobile)) {
-      return fail(400, 'INVALID_PARAMS', 'کد سفارش و موبایل معتبر لازم است');
-    }
-    const order = await db.order.findUnique({ where: { code }, include: { customer: true } });
-    if (!order || order.customer.mobile !== mobile) {
-      return fail(404, 'NOT_FOUND', 'سفارش با این کد و موبایل یافت نشد');
-    }
-    const base = baseUrl(req);
-    const tokens = await db.payToken.findMany({
-      where: { orderId: order.id, revokedAt: null, expiresAt: { gt: new Date() } },
-      orderBy: { createdAt: 'desc' },
+    const res = await listPayTokens({
+      code: searchParams.get('code') ?? '',
+      mobile: searchParams.get('mobile') ?? '',
+      base,
     });
+    if (!res.ok) return fail(res.status, res.error ?? 'ERROR', res.message ?? 'خطا');
     return NextResponse.json({
       ok: true,
       action: 'list',
-      code: order.code,
-      status: order.status,
-      tokens: tokens.map((t) => ({
-        token: t.token,
-        payUrl: `${base}/pay/${t.token}`,
-        gateway: t.gateway,
-        gatewayFa: GATEWAY_FA[t.gateway] ?? t.gateway,
-        expiresAt: t.expiresAt.toISOString(),
-        createdAt: t.createdAt.toISOString(),
-      })),
+      code: res.code,
+      status: res.statusFlag,
+      tokens: res.tokens,
     });
   }
 

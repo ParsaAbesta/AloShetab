@@ -54,7 +54,7 @@ export default function Join() {
               <p className="text-sm font-bold">
                 {isFa ? 'شما با لینک معرف دعوت شده‌اید — کد ' : 'Invited via referral link — code '}
                 <span dir="ltr" className="text-primary">{refInfo.code}</span>
-                {isFa ? ' روی سفارش اول شما ۱۰٪ تخفیف اعمال می‌کند.' : ' gives you 10% off your first order.'}
+                {isFa ? ' روی سفارش اول شما ۲۰۰٬۰۰۰ تومان تخفیف اعمال می‌کند.' : ' gives you a 200,000-Toman discount on your first order.'}
                 {refInfo.owner && isFa ? ' (این کد معرف مدیر است)' : ''}
               </p>
             </CardContent>
@@ -73,7 +73,8 @@ export default function Join() {
             <ul className="list-inside list-disc space-y-1 text-xs text-muted-foreground">
               <li>{isFa ? 'مشتری همکار: هر ۵٬۰۰۰٬۰۰۰٬۰۰۰ تومان خرید معرفی‌شده‌ها → ۱۰٬۰۰۰٬۰۰۰ تومان پورسانت' : 'Partner-referred customers: every 5,000,000,000 T of approved purchases → 10,000,000 T commission'}</li>
               <li>{isFa ? 'مشتری معرف: هر ۱٬۰۰۰٬۰۰۰٬۰۰۰ تومان خرید معرفی‌شده‌ها → ۱٬۰۰۰٬۰۰۰ تومان پورسانت' : 'Referrer customers: every 1,000,000,000 T → 1,000,000 T commission'}</li>
-              <li>{isFa ? 'خرید اول مشتریِ معرفی‌شده: ۱۰٪ تخفیف — بعد از آن طبق سقف‌های وفاداری' : 'Referred customer: 10% off first purchase; loyalty tiers after that'}</li>
+              <li>{isFa ? 'خرید اول مشتریِ معرفی‌شده: ۲۰۰٬۰۰۰ تومان تخفیف — بعد از آن طبق سقف‌های وفاداری' : 'Referred customer: 200,000 T off first purchase; loyalty tiers after that'}</li>
+              <li>{isFa ? 'حق معرف: ۵۰٪ سود خالص چیزی‌نی از هر خرید معرفی‌شده (خدمات یا کالا) — علاوه بر پورسانت حجمی' : 'Referral fee: 50% of ChiziNi net profit on every referred purchase (services or goods) — on top of volume commission'}</li>
               <li>{isFa ? 'پورسانت‌ها در کیف پول چیزی‌نی تا تائید نهایی مدیر/ادمین شمرده و قابل برداشت می‌شوند' : 'Commissions accrue to your ChiziNi wallet after final approval; withdrawable'}</li>
             </ul>
             <p className="text-[11px] text-muted-foreground/80" dir="ltr">

@@ -3,9 +3,9 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { getSettings } from '@/lib/settings';
 import { computeOfferPolicy } from '@/lib/policy';
-import { isPriceFresh, freshCutoffJalaliKey, courierFeeFor, roundPrice, PRICE_RULE_V3 } from '@/lib/inventory';
+import { freshCutoffJalaliKey, courierFeeFor, goodsSellBase } from '@/lib/inventory';
 import { isFirstInvoiceAnyDesk } from '@/lib/referral';
-import { loyaltyFor, pickDiscount, LOYALTY_LABELS } from '@/lib/loyalty';
+import { loyaltyFor, pickDiscountAmount, LOYALTY_LABELS } from '@/lib/loyalty';
 import { queueReport, logActivity } from '@/lib/reports';
 import { formatJalaliTime } from '@/lib/jalali';
 import { HEAVY_GOODS_CATEGORIES } from '@/lib/constants';
@@ -13,9 +13,10 @@ import { logGeo } from '@/lib/geo';
 
 export const dynamic = 'force-dynamic';
 
-// ─── پیام ۲۷ (بازسازی): ثبت سفارش کالا از میز کالا (Products.tsx)
-// پلن v3: پایهٔ فروش = گران‌ترین فروشگاه | افزودنی = سهم کارشناس + افزایش قیمت پلتفرم
+// ─── پلن ۱۹ (۱۴۰۵/۰۹/۲۷): ثبت سفارش کالا از میز کالا (Products.tsx)
+// پایهٔ فروش = مرجع بازار − ۱٬۰۰۰ تومان (فقط افزایش) | افزودنی = سهم کارشناس + افزایش قیمت پلتفرم + گارانتی
 //          | پیک | حداقل فاکتور ۵٬۰۰۰٬۰۰۰ تومان | خرید از ارزان‌ترین انبار (محرمانه)
+//          | تخفیف خرید اول با کد معرف = ۲۰۰٬۰۰۰ تومان ثابت (به‌جای درصد)
 const schema = z.object({
   productKey: z.string().trim().min(2).max(80),
   qty: z.number().int().min(1).max(99),
@@ -59,8 +60,11 @@ export async function POST(req: Request) {
   const expertPct = Math.max((parseFloat(s.EXPERT_SHARE_PCT) || 18) / 100, 0.165);
   const platformPct = Math.min(Math.max((parseFloat(s.PLATFORM_MARGIN_PCT) || 12) / 100, 0.1), 0.165);
   const cutoff = freshCutoffJalaliKey(s.PRICE_FRESH_FROM);
+  // پلن ۱۹: فروش کالا = مرجع بازار − ۱٬۰۰۰ تومان (فقط افزایش)
+  const undercut = Math.max(0, parseInt(s.GOODS_MARKET_UNDERCUT || '1000', 10) || 1000);
 
-  // پایهٔ فروش — همان موتور میز کالا (گران‌ترین فروشگاه؛ در نبود استعلام فعال، قیمت ثبت‌شده)
+  // پایهٔ فروش — همان موتور میز کالا (پلن ۱۹: مرجع بازار − ۱٬۰۰۰ تومان، فقط افزایش؛
+  // در نبود مرجع معتبر، قیمت ثبت‌شده) — هم‌روال با فهرست عمومی /api/products
   const offers = await db.productOffer.findMany({ where: { productId: product.id, active: true } });
   const policy = computeOfferPolicy(
     offers.map((o) => ({
@@ -75,7 +79,8 @@ export async function POST(req: Request) {
     })),
     { expertPct, platformPct }
   );
-  const sellBase = policy.sellBase && isPriceFresh(product.priceDate, cutoff) ? roundPrice(policy.sellBase) : product.price;
+  const gsb = goodsSellBase({ price: product.price, refPrice: product.refPrice, priceDate: product.priceDate }, policy, cutoff, undercut);
+  const sellBase = gsb.base;
 
   // محاسبات صفحهٔ پرداخت — همان گردکردن کلاینت (هزار تومانی) برای هم‌خوانی کامل
   const goodsTotal = sellBase * d.qty;
@@ -87,11 +92,12 @@ export async function POST(req: Request) {
   const courierFee = courierFeeFor(product.category, product.section, courierSmall, courierHeavy);
   const servicesTotal = (d.serviceItems ?? []).reduce((sum, i) => sum + i.price * i.qty, 0);
 
-  // ─── وفاداری v1.0: کد معرف فقط یک‌بار؛ باقی تخفیف‌ها نسبت به خریدهای مشتری ──
+  // ─── وفاداری v1.0 + پلن ۱۹: کد معرف در هر سفارش ثبت می‌شود (حق معرف = ۵۰٪ سود خالص)؛
+  // «تخفیف ۲۰۰٬۰۰۰ تومانی» فقط خرید اول؛ باقی تخفیف‌ها نسبت به خریدهای مشتری (سقف‌های وفاداری).
   // تخفیف وفاداری فقط روی (کالا + افزودنی) اعمال می‌شود؛ پیک و خدمات کنار خرید مشمول تخفیف نیستند.
   // جمع تخفیف معرف و وفاداری ممنوع است — فقط بزرگ‌ترِ دو مقدار فاکتور می‌بیند.
   const loyalty = await loyaltyFor({ mobile: d.mobile });
-  let referrerPct = 0;
+  let referralAmt = 0;
   let referrerCode: string | null = null;
   let partnerCode: string | null = null;
   let firstInvoice = false;
@@ -103,7 +109,7 @@ export async function POST(req: Request) {
       }
       referrerCode = d.referrerCode;
       firstInvoice = await isFirstInvoiceAnyDesk({ mobile: d.mobile });
-      if (firstInvoice) referrerPct = Math.min(Math.max(parseFloat(s.FIRST_INVOICE_DISCOUNT_PCT || '10') || 10, 0), 100);
+      if (firstInvoice) referralAmt = Math.max(0, parseInt(s.FIRST_INVOICE_DISCOUNT_AMT || '200000', 10) || 200000);
     } else {
       // v1.1 — کد معرف همکار/معرف/مدیر (OwnerCode)
       const p = await db.partner.findUnique({ where: { code: d.referrerCode.toUpperCase() }, select: { code: true, active: true } });
@@ -112,12 +118,13 @@ export async function POST(req: Request) {
       }
       partnerCode = p.code;
       firstInvoice = await isFirstInvoiceAnyDesk({ mobile: d.mobile });
-      if (firstInvoice) referrerPct = Math.min(Math.max(parseFloat(s.PARTNER_FIRST_DISCOUNT_PCT || '10') || 10, 0), 100);
+      if (firstInvoice) referralAmt = Math.max(0, parseInt(s.FIRST_INVOICE_DISCOUNT_AMT || '200000', 10) || 200000);
     }
   }
-  const pick = pickDiscount({ referralPct: referrerPct, loyaltyPct: loyalty.pct, loyaltyTier: loyalty.tier });
   const discountBase = goodsTotal + markupAmount;
-  const loyaltyAmount = Math.round((discountBase * pick.pct) / 100);
+  const pick = pickDiscountAmount({ referralAmt, loyaltyPct: loyalty.pct, base: discountBase, loyaltyTier: loyalty.tier });
+  const loyaltyAmount = pick.amount;
+  const loyaltyPct = pick.pct;
 
   const beforeMin = goodsTotal + markupAmount + courierFee + servicesTotal - loyaltyAmount;
   const minInvoiceAdj = Math.max(0, minInvoice - beforeMin);
@@ -165,7 +172,7 @@ export async function POST(req: Request) {
       firstInvoice,
       fundsState: 'HELD', // v1.1: پول مشتری تا تائید نهایی در کیف پول چیزی‌نی
       loyaltyTier: loyalty.tier,
-      loyaltyPct: pick.pct,
+      loyaltyPct,
       loyaltyAmount,
       notes: d.notes ?? null,
       status: 'PENDING',
@@ -184,9 +191,9 @@ export async function POST(req: Request) {
       `کد سفارش: ${code} | کالا: ${product.nameFa} × ${d.qty.toLocaleString('fa-IR')}`,
       `مشتری: ${d.fullName} (${d.mobile})`,
       `آدرس دقیق: ${d.address} — پلاک ${d.plaque}، طبقه ${d.floor}، واحد ${d.unit}${d.postalCode ? `، کدپستی ${d.postalCode}` : ''}`,
-      `مبلغ نهایی: ${total.toLocaleString('fa-IR')} تومان${minInvoiceAdj > 0 ? ` (تعدیل حداقل فاکتور +${minInvoiceAdj.toLocaleString('fa-IR')})` : ''}${loyaltyAmount > 0 ? ` — تخفیف وفاداری ${pick.pct.toLocaleString('fa-IR')}٪ (سطح ${LOYALTY_LABELS[loyalty.tier].fa}) −${loyaltyAmount.toLocaleString('fa-IR')}` : ''}`,
+      `مبلغ نهایی: ${total.toLocaleString('fa-IR')} تومان${minInvoiceAdj > 0 ? ` (تعدیل حداقل فاکتور +${minInvoiceAdj.toLocaleString('fa-IR')})` : ''}${loyaltyAmount > 0 ? ` — تخفیف ${pick.src === 'REFERRAL' ? '۲۰۰٬۰۰۰ تومانی خرید اول (کد معرف)' : `وفاداری — سطح ${LOYALTY_LABELS[loyalty.tier].fa}`} −${loyaltyAmount.toLocaleString('fa-IR')}` : ''}`,
       `دریافت: ${paySheba ? 'شبای حساب دریافت (بانک مهر ایران)' : 'درگاه/کارت'}`,
-      referrerCode ? `معرف: ${partnerCode ?? referrerCode} — ${firstInvoice ? 'فاکتور اول (تخفیف معرف فقط همین یک‌بار و به‌شرط بزرگ‌تر بودن از وفاداری)' : 'قبلاً فاکتور داشته (بدون تخفیف/پورسانت معرف)'}` : 'بدون معرف',
+      referrerCode ? `معرف: ${partnerCode ?? referrerCode} — ${firstInvoice ? 'خرید اول (تخفیف ۲۰۰٬۰۰۰ تومانی، به‌شرط بزرگ‌تر بودن از وفاداری)' : 'قبلاً فاکتور داشته (بدون تخفیف خرید اول) — حق معرف ۵۰٪ سود خالص در تسویه ثبت می‌شود'}` : 'بدون معرف',
       po.services.length ? `خدمات کنار خرید: ${po.services.map((x) => x.title).join('، ')}` : '',
       d.notes ? `یادداشت مشتری: ${d.notes}` : '',
       `زمان: ${formatJalaliTime(new Date())}`,
@@ -213,7 +220,7 @@ export async function POST(req: Request) {
     minInvoiceAdj,
     loyaltyTier: loyalty.tier,
     loyaltyTierFa: LOYALTY_LABELS[loyalty.tier].fa,
-    loyaltyPct: pick.pct,
+    loyaltyPct,
     loyaltyAmount,
     discountSrc: pick.src,
     leadTimeDays: po.leadTimeDays,

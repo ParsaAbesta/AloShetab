@@ -21,15 +21,14 @@ function useAppUrl(): string {
 // بسته‌ها در GitHub Releases منتشر می‌شوند؛ لینکِ releases/latest همیشه
 // آخرین نسخه را می‌دهد. نصب اصلی روی هر سه پلتفرم همان PWA رسمی است.
 const RELEASES = 'https://github.com/ParsaAbesta/Aloshetab/releases';
-const VER = 'v1.0.1'; // v1.0.1 — نسخهٔ فعلی بسته‌ها (مشتری + پنل همکار ChiziNiHamkar)
+const VER = 'v1.0.1'; // v1.0.1 — نسخهٔ فعلی بسته‌ها (مشتری + پنل همکار/معرف ChiziNiHamkar)
 const APK_IR = `${RELEASES}/latest/download/ChiziNi-${VER}.apk`;
 const APK_WORLD = `${RELEASES}/latest/download/ChiziNi-World-${VER}.apk`;
 const WIN_PKG = `${RELEASES}/latest/download/ChiziNi-Windows-x64-${VER}.zip`;
 // پنل همکار و معرف (ChiziNiHamkar) — v1.0.1
+// (به درخواست مالک ۱۴۰۵/۰۹/۲۷: APK تست درگاه و APK پنل ادمین/مدیر از بخش دانلود حذف شد)
 const APK_HAMKAR = `${RELEASES}/latest/download/ChiziNi-Hamkar-${VER}.apk`;
 const WIN_HAMKAR = `${RELEASES}/latest/download/ChiziNi-Hamkar-Windows-x64-${VER}.zip`;
-const APK_ADMIN = `${RELEASES}/latest/download/ChiziNi-Admin-${VER}.apk`;
-const APK_PAYTEST = `${RELEASES}/latest/download/ChiziNi-GatewayTest-${VER}.apk`;
 
 type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -207,11 +206,11 @@ export function GetAppContent({ compact = false }: { compact?: boolean }) {
 
         {/* نصب اپلیکیشن — سه پلتفرم (پیام ۲۲) + پنل همکار (v1.0.1) */}
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          {/* اندروید */}
+          {/* اندروید — پنل مشتری: برنامهٔ اصلی سایت و ثبت سفارش */}
           <div className="rounded-xl border p-3 flex flex-col gap-2">
             <p className="flex items-center gap-1.5 text-xs font-extrabold">
               <Smartphone className="h-4 w-4 text-primary" />
-              {t('appAndroid', lang)}
+              {fa ? 'پنل مشتری — اندروید' : 'Customer panel — Android'}
             </p>
             <p className="text-[10px] leading-4 text-muted-foreground">{t('appInstallHint', lang)}</p>
             <div className="mt-auto flex flex-col gap-1.5">
@@ -229,15 +228,9 @@ export function GetAppContent({ compact = false }: { compact?: boolean }) {
                 </Button>
               </a>
               )}
-              <a href={APK_PAYTEST} download className="block">
-                <Button size="sm" variant="ghost" className="w-full gap-1 text-[11px]">
-                  <Download className="h-3.5 w-3.5" />
-                  {fa ? 'APK تست درگاه (۱۰۰۰ تومان)' : 'Gateway-test APK (1000 T)'}
-                </Button>
-              </a>
             </div>
           </div>
-          {/* iOS */}
+          {/* iOS — نصب PWA (سه پنل روی همان نصب) */}
           <div className="rounded-xl border p-3 flex flex-col gap-2">
             <p className="flex items-center gap-1.5 text-xs font-extrabold">
               <Apple className="h-4 w-4 text-primary" />
@@ -246,7 +239,7 @@ export function GetAppContent({ compact = false }: { compact?: boolean }) {
             <p className="text-[10px] leading-4 text-muted-foreground">{t('appIosSteps', lang)}</p>
             <p className="mt-auto text-[10px] font-semibold text-primary">{t('appPwaNote', lang)}</p>
           </div>
-          {/* ویندوز */}
+          {/* ویندوز — پنل مشتری */}
           <div className="rounded-xl border p-3 flex flex-col gap-2">
             <p className="flex items-center gap-1.5 text-xs font-extrabold">
               <Monitor className="h-4 w-4 text-primary" />
@@ -260,37 +253,33 @@ export function GetAppContent({ compact = false }: { compact?: boolean }) {
                   {t('appWinPkg', lang)}
                 </Button>
               </a>
-              <a href={APK_ADMIN} download className="block">
-                <Button size="sm" variant="ghost" className="w-full gap-1 text-[11px]">
-                  <MonitorDown className="h-3.5 w-3.5" />
-                  {fa ? 'APK پنل مدیریت' : 'Admin APK'}
-                </Button>
-              </a>
               <a href={RELEASES} target="_blank" rel="noreferrer" className="text-center text-[10px] font-semibold text-primary hover:underline">
                 {t('appDownloadsPage', lang)}
               </a>
             </div>
           </div>
-          {/* پنل همکار و معرف (ChiziNiHamkar) — v1.0.1 */}
+          {/* پنل همکار و معرف (ChiziNiHamkar) — v1.0.1 — کیف پول، جایگاه و امتیاز معرفی، پیگیری خرید و سفارشات */}
           <div className="rounded-xl border border-primary/40 bg-primary/5 p-3 flex flex-col gap-2">
             <p className="flex items-center gap-1.5 text-xs font-extrabold">
               <Users className="h-4 w-4 text-primary" />
-              {fa ? 'پنل همکار — ChiziNiHamkar' : 'Partner panel — ChiziNiHamkar'}
+              {fa ? 'پنل همکار و معرف — ChiziNiHamkar' : 'Partner & referrer panel — ChiziNiHamkar'}
             </p>
             <p className="text-[10px] leading-4 text-muted-foreground">
-              {fa ? 'اپ مجزای همکار/معرف: درآمد کد معرف + سفارش‌ها + پیام‌ها + کیف پول. ورود با کد معرف و رمز.' : 'Dedicated partner/referrer app: referral income, orders, messages, wallet.'}
+              {fa
+                ? 'اپ مجزای همکار و معرف: کیف پول، نشان‌دهندهٔ جایگاه و امتیاز نسبت به تعداد معرفی‌ها، پیگیری وضعیت خرید و سفارشات ثبت‌شدهٔ مشتری‌های معرفی‌شده. ورود با کد معرف و رمز.'
+                : 'Dedicated partner/referrer app: wallet, rank & score vs referral count, purchase & referred-order tracking.'}
             </p>
             <div className="mt-auto flex flex-col gap-1.5">
               <a href={APK_HAMKAR} download className="block">
                 <Button size="sm" variant="outline" className="w-full gap-1 text-[11px]">
                   <Download className="h-3.5 w-3.5" />
-                  APK {fa ? 'پنل همکار' : 'Partner APK'}
+                  APK {fa ? 'پنل همکار و معرف' : 'Partner APK'}
                 </Button>
               </a>
               <a href={WIN_HAMKAR} download className="block">
                 <Button size="sm" variant="ghost" className="w-full gap-1 text-[11px]">
                   <MonitorDown className="h-3.5 w-3.5" />
-                  {fa ? 'ویندوز پنل همکار' : 'Partner Windows'}
+                  {fa ? 'ویندوز پنل همکار و معرف' : 'Partner Windows'}
                 </Button>
               </a>
             </div>

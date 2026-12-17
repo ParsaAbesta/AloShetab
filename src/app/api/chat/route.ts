@@ -70,8 +70,8 @@ function fallbackReply(message: string, lang: 'fa' | 'en'): string {
   }
   if (has('معرف', 'معرفی', 'تخفیف', 'referral', 'discount')) {
     return lang === 'fa'
-      ? 'هر کد ملیِ ثبت‌شده یک کد معرف یکتاست. با وارد کردن کد معرف، ۸٪ تخفیف روی کل سفارش می‌گیرید و حق معرفی نیز برای معرف ثبت و طبق فرایند داخلی واریز می‌شود. مشتری و معرف نمی‌توانند یک نفر باشند.'
-      : 'Every registered national ID is a unique referral code. Entering it gives 8% off the whole order; a referral fee is also recorded for the referrer and paid per the internal process. Customer and referrer cannot be the same person.';
+      ? 'هر کد ملیِ ثبت‌شده یک کد معرف یکتاست. با وارد کردن کد معرف، ۲۰۰٬۰۰۰ تومان تخفیف روی خرید اول می‌گیرید و حق معرف (۵۰٪ سود خالص چیزی‌نی از هر خرید معرفی‌شده) نیز برای معرف ثبت و طبق فرایند داخلی واریز می‌شود. مشتری و معرف نمی‌توانند یک نفر باشند.'
+      : 'Every registered national ID is a unique referral code. Entering it gives a 200,000-Toman discount on the first purchase; the referrer also earns 50% of ChiziNi net profit on every referred purchase, paid per the internal process. Customer and referrer cannot be the same person.';
   }
   if (has('همکار', 'جذب', 'worker', 'join')) {
     return lang === 'fa'

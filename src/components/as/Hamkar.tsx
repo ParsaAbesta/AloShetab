@@ -223,9 +223,9 @@ function Dashboard({ me, fa, refresh }: { me: Me; fa: boolean; refresh: () => vo
           <p className="text-muted-foreground">
             {fa ? 'پورسانت استحقاقی تا امروز: ' : 'Commission due so far: '}
             <b className="text-foreground">{moneyL(me.commission.due, fa)} تومان</b>
-            {me.commission.pendingDelta > 0 && ` — ${moneyL(me.commission.pendingDelta, fa)} تومان در prochain تائید واریز می‌شود`}
+            {me.commission.pendingDelta > 0 && ` — ${moneyL(me.commission.pendingDelta, fa)} تومان در نوبت بعدی تائید واریز می‌شود`}
           </p>
-          <p className="text-xs text-muted-foreground">{fa ? 'مشتریِ معرفی‌شده شما در خرید اول ۱۰٪ تخفیف می‌گیرد؛ از خریدهای بعدی، تخفیف وفاداری طبق سقف‌های تعیین‌شده اعمال می‌شود.' : 'Referred customers get 10% off their first purchase; later discounts follow loyalty tiers.'}</p>
+          <p className="text-xs text-muted-foreground">{fa ? 'مشتریِ معرفی‌شده شما در خرید اول ۲۰۰٬۰۰۰ تومان تخفیف می‌گیرد؛ از خریدهای بعدی، تخفیف وفاداری طبق سقف‌های تعیین‌شده اعمال می‌شود. حق معرف شما: ۵۰٪ سود خالص چیزی‌نی از هر خرید معرفی‌شده (به‌جز پورسانت حجمی).' : 'Referred customers get a 200,000-Toman discount on their first purchase; later discounts follow loyalty tiers. Your referral fee: 50% of ChiziNi net profit on every referred purchase (plus volume commission).'}</p>
           {me.ownerCodeHint && <p className="rounded-lg bg-primary/10 p-2 text-xs font-bold text-primary">{me.ownerCodeHint}</p>}
           <p className="text-[11px] text-muted-foreground/80">{me.walletNote}</p>
         </CardContent>

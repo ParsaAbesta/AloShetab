@@ -7,7 +7,7 @@
 import { db } from '@/lib/db';
 import { getSettings } from '@/lib/settings';
 import { isFirstInvoiceAnyDesk } from '@/lib/referral';
-import { loyaltyFor, pickDiscount, LOYALTY_LABELS } from '@/lib/loyalty';
+import { loyaltyFor, pickDiscountAmount, LOYALTY_LABELS } from '@/lib/loyalty';
 import { tehranDateKey } from '@/lib/jalali';
 
 /** پلن ۳۳٪ میز خدمات — فقط خدمات (میز کالا پلن v3 دارد) — مسیر ادمین هم از همین ثابت می‌خواند */
@@ -82,8 +82,8 @@ export async function computeQuote(params: QuoteParams): Promise<QuoteResult> {
   const now = new Date();
   const remoteFactor = Math.min(Math.max(parseFloat(s.REMOTE_FACTOR || '0.7') || 0.7, 0.3), 1);
   const minInvoice = parseInt(s.MIN_INVOICE_AMOUNT || '5000000', 10) || 5000000;
-  const discountPctMax = Math.min(Math.max(parseFloat(s.FIRST_INVOICE_DISCOUNT_PCT || '10') || 10, 0), 100) / 100;
-  const refPctFirst = Math.min(Math.max(parseFloat(s.SERVICES_REFERRER_PCT_FIRST || '10') || 10, 0), 100) / 100;
+  // پلن ۱۹: تخفیف معرف = مبلغ ثابت ۲۰۰٬۰۰۰ تومان برای خرید اول (به‌جای درصد)
+  const discountAmt = Math.max(0, parseInt(s.FIRST_INVOICE_DISCOUNT_AMT || '200000', 10) || 200000);
 
   const keys = params.items.map((i) => i.key);
   const services = await db.service.findMany({ where: { key: { in: keys }, active: true } });
@@ -136,10 +136,13 @@ export async function computeQuote(params: QuoteParams): Promise<QuoteResult> {
   const warrantyFee = Math.round((grossTotal * SERVICE_WARRANTY_PCT) / 1000) * 1000; // گارانتی — قبل از پورسانت
   const serviceMarkup = Math.round((grossTotal + warrantyFee) * SERVICE_MARKUP_PCT);
 
-  // اعتبارسنجی معرف — گاردها: معرف باید ثبت باشد؛ مشتری ≠ معرف؛ تخفیف معرف فقط یک‌بار (فاکتور اول)
+  // اعتبارسنجی معرف — گاردها: معرف باید ثبت باشد؛ مشتری ≠ معرف
   // v1.1: دو فضای‌نام کد معرف — کد ملی معرف (۱۰ رقم) و کد معرف همکار/معرف/مدیر (CHIZINI-OWNER | HM-XXXXXX | MR-XXXXXX)
+  // پلن ۱۹: کد معرف معتبر در «هر» سفارش ثبت می‌شود (حق معرف = ۵۰٪ سود خالص در هر خرید)،
+  // ولی «تخفیف ۲۰۰٬۰۰۰ تومانی» فقط خرید اول مشتری معرفی‌شده است.
   let referral: QuoteResult['referral'] = { ok: false, state: 'NONE' };
-  let referralPct = 0;
+  let referralAmt = 0;
+  let referralIsFirst = false;
   const code = (params.referralCode ?? '').trim();
   if (code) {
     if (/^\d{10}$/.test(code)) {
@@ -150,11 +153,11 @@ export async function computeQuote(params: QuoteParams): Promise<QuoteResult> {
       } else if (params.customerNationalId && params.customerNationalId.trim() === code) {
         referral = { ok: false, state: 'SELF' };
       } else {
-        const isFirst = await isFirstInvoiceAnyDesk({ nationalId: params.customerNationalId ?? undefined, mobile: undefined });
-        referral = { ok: isFirst, state: isFirst ? 'OK' : 'NOT_FOUND' };
-        // تخفیف فقط فاکتور اول (V4.1: تشخیص یکپارچه بین دو میز) — هم‌زمان همان فاکتورِ پورسانت معرف
-        if (isFirst && params.applyReferralDiscount) {
-          referralPct = discountPctMax;
+        referralIsFirst = await isFirstInvoiceAnyDesk({ nationalId: params.customerNationalId ?? undefined, mobile: undefined });
+        referral = { ok: true, state: 'OK', ...(referralIsFirst ? {} : { message: 'این مشتری قبلاً فاکتور داشته است — بدون تخفیف خرید اول' }) };
+        // تخفیف ثابت ۲۰۰٬۰۰۰ تومانی فقط فاکتور اول (V4.1: تشخیص یکپارچه بین دو میز)
+        if (referralIsFirst && params.applyReferralDiscount) {
+          referralAmt = discountAmt;
         }
       }
     } else {
@@ -165,10 +168,11 @@ export async function computeQuote(params: QuoteParams): Promise<QuoteResult> {
       } else if (partner.nationalId && params.customerNationalId && partner.nationalId === params.customerNationalId.trim()) {
         referral = { ok: false, state: 'SELF' };
       } else {
-        const isFirst = await isFirstInvoiceAnyDesk({ nationalId: params.customerNationalId ?? undefined, mobile: undefined });
-        referral = { ok: isFirst, state: isFirst ? 'OK' : 'NOT_FOUND', partnerCode: partner.code };
-        if (isFirst && params.applyReferralDiscount) {
-          referralPct = Math.min(Math.max(parseFloat(s.PARTNER_FIRST_DISCOUNT_PCT || '10') || 10, 0), 100) / 100;
+        referralIsFirst = await isFirstInvoiceAnyDesk({ nationalId: params.customerNationalId ?? undefined, mobile: undefined });
+        referral = { ok: true, state: 'OK', partnerCode: partner.code, ...(referralIsFirst ? {} : { message: 'این مشتری قبلاً فاکتور داشته است — بدون تخفیف خرید اول' }) };
+        if (referralIsFirst && params.applyReferralDiscount) {
+          // پلن ۱۹: تخفیف خرید اول کد معرف همکار/معرف/مدیر = همان مبلغ ثابت ۲۰۰٬۰۰۰ تومان
+          referralAmt = discountAmt;
         }
       }
     }
@@ -181,9 +185,11 @@ export async function computeQuote(params: QuoteParams): Promise<QuoteResult> {
   const loyalty = params.customerNationalId
     ? await loyaltyFor({ nationalId: params.customerNationalId })
     : { tier: 'NONE' as const, spend: 0, pct: 0, threshold: 0, nextTierFa: null, nextTierEn: null, remaining: 0 };
-  const pick = pickDiscount({ referralPct, loyaltyPct: loyalty.pct, loyaltyTier: loyalty.tier });
-  const discountPct = pick.pct / 100;
-  const discount = Math.round((grossTotal + serviceMarkup) * discountPct);
+  // پلن ۱۹: مقایسهٔ مبلغی — بزرگ‌ترِ (تخفیف ثابت معرف | درصد وفاداری) اعمال می‌شود
+  const discountBase = grossTotal + warrantyFee + serviceMarkup;
+  const pick = pickDiscountAmount({ referralAmt, loyaltyPct: loyalty.pct, base: discountBase, loyaltyTier: loyalty.tier });
+  const discountPct = discountBase > 0 ? pick.amount / discountBase : 0;
+  const discount = pick.amount;
 
   let total = grossTotal + warrantyFee + serviceMarkup - discount;
   const minInvoiceAdj = Math.max(0, minInvoice - total);
