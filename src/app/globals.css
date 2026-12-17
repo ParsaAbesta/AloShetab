@@ -108,6 +108,30 @@
   to { height: 0; }
 }
 
+/* ─── فونت فارسی وب‌سایت — Vazirmatn (پلن ۱۹، ۱۴۰۵/۰۹/۲۷): باندل محلی برای
+       تایپوگرافی یکدست و زیبا در همهٔ دستگاه‌ها (قبلاً فقط نام فونت بود و فایل باندل نشده بود) ── */
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
