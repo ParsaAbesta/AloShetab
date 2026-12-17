@@ -82,14 +82,14 @@ async function main() {
       prodUpd++;
     }
   }
-  // اصلاح املا «ألو شتاب» → «الوشتاب» در تولیدات خودمان (پیام ۲۴: املای یکدست)
+  // اصلاح املا «چیزی‌نی» → «الوشتاب» در تولیدات خودمان (پیام ۲۴: املای یکدست)
   const own = await db.product.findMany({ where: { section: 'OWN' } });
   let ownFix = 0;
   for (const p of own) {
-    const nameFa = (p.nameFa ?? '').replaceAll('ألو شتاب', 'الوشتاب');
-    const descFa = (p.descFa ?? '').replaceAll('ألو شتاب', 'الوشتاب');
-    const category = (p.category ?? '').replaceAll('ألو شتاب', 'الوشتاب');
-    const brand = (p.brand ?? '').replaceAll('ألو شتاب', 'الوشتاب');
+    const nameFa = (p.nameFa ?? '').replaceAll('چیزی‌نی', 'الوشتاب');
+    const descFa = (p.descFa ?? '').replaceAll('چیزی‌نی', 'الوشتاب');
+    const category = (p.category ?? '').replaceAll('چیزی‌نی', 'الوشتاب');
+    const brand = (p.brand ?? '').replaceAll('چیزی‌نی', 'الوشتاب');
     if (nameFa !== p.nameFa || descFa !== p.descFa || category !== p.category || brand !== p.brand) {
       await db.product.update({ where: { id: p.id }, data: { nameFa, descFa, category, brand } });
       ownFix++;
