@@ -132,6 +132,40 @@ export async function ensureBootstrap(): Promise<void> {
       }).catch(() => undefined);
     }
 
+    // ۶) پلن ۱۹ (۱۴۰۵/۰۹/۲۷) — هم‌ترازسازی تکمیلی: اقلام PENDING_REVIEW (در انتظار تأیید ادمین)
+    //    این اقلام مرجع بازار تازه دارند ولی قیمتشان «برآورد انبار» مانده بود و قاعدهٔ
+    //    «۱٬۰۰۰ تومان زیر مرجع بازار» را نمی‌خواند؛ با پرچم PLAN19_PRICE_ALIGN2 قیمتشان
+    //    دقیقاً با همان قاعده تنظیم و وضعیت‌شان به ACTIVE برمی‌گردد (مشمول اتوماسیون آینده).
+    if (s.PLAN19_PRICE_ALIGN2 !== '1') {
+      const cutoff3 = freshCutoffJalaliKey(s.PRICE_FRESH_FROM || PRICE_FRESH_FROM_DEFAULT);
+      const undercut3 = Math.max(0, parseInt(s.GOODS_MARKET_UNDERCUT || '1000', 10) || 1000);
+      const goods3 = await db.product.findMany({
+        where: { active: true, section: 'GOODS', priceStatus: 'PENDING_REVIEW' },
+        select: { id: true, price: true, refPrice: true, priceDate: true },
+      });
+      const today3 = priceStamp();
+      let fixed3 = 0;
+      for (const p of goods3) {
+        if (!p.refPrice || p.refPrice <= 0) continue;
+        if (!isPriceFresh(p.priceDate, cutoff3)) continue;
+        const target = Math.max(1000, Math.round((p.refPrice - undercut3) / 1000) * 1000);
+        await db.product.update({
+          where: { id: p.id },
+          data: { price: target, priceRule: 'PLAN19-MARKET-UNDERCUT', priceDate: today3, priceUpdatedAt: new Date(), priceStatus: 'ACTIVE' },
+        });
+        fixed3 += 1;
+      }
+      await setSetting('VERSION', 'v1.3.2');
+      await setSetting('PLAN19_PRICE_ALIGN2', '1');
+      await db.activityLog.create({
+        data: {
+          actor: 'SYSTEM',
+          action: 'هم‌ترازسازی تکمیلی اقلام در انتظار تأیید — پلن ۱۹',
+          detail: `${fixed3} کالای PENDING_REVIEW با قاعدهٔ «مرجع بازار − ۱٬۰۰۰ تومان» قیمت‌گذاری و فعال شد`,
+        },
+      }).catch(() => undefined);
+    }
+
     done = true;
   } catch {
     // در محیط بدون دیتابیس (توسعهٔ محلی) بی‌صدا رد می‌شود
