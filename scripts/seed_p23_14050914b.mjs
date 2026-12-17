@@ -65,6 +65,9 @@ async function main() {
       price: row.price, basePrice: row.basePrice, baseSource: row.baseSource,
       priceDate: row.priceDate, refPrice: row.refPrice, refSource: row.refSource,
       priceStatus: row.priceStatus, priceUpdatedAt: new Date(), active: true,
+      // پیام ۲۹ (۱۴۰۵/۰۹/۲۷): نام‌ها و توضیحات رکوردهای موجود هم بروز شوند —
+      // برند یکدست چیزی‌نی در رکوردهای قدیمی (اپ‌های خودمان) بدون این، بروز نمی‌شد
+      nameFa: row.nameFa, nameEn: row.nameEn, descFa: row.descFa, descEn: row.descEn,
     };
     await db.product.upsert({
       where: { key },
