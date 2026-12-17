@@ -47,73 +47,49 @@ export async function ensureBootstrap(): Promise<void> {
     // ۳) نسخهٔ عمومی — اگر تنظیم نسخه ثبت نشده، v1.1
     if (!s.VERSION) await setSetting('VERSION', 'v1.1');
 
-    // ۴) پلن ۱۹ (۱۴۰۵/۰۹/۲۷) — مهاجرت یک‌بارمصرف «پلن جدید تقسیم سهم» + قاعدهٔ قیمت میز کالا:
+    // ۴) پلن ۱۹ (۱۴۰۵/۰۹/۲۷) — مهاجرت یک‌بارمصرف نرخ‌های «پلن جدید تقسیم سهم»:
     //    • نرخ‌های جدید: سهم همکار ۶۶٪ | حق معرف ۵۰٪ سود خالص | تخفیف خرید اول ۲۰۰٬۰۰۰ تومان
-    //    • قیمت کالا = مرجع بازار (refPrice تازه) − ۱٬۰۰۰ تومان — فقط افزایش (گوه به بالا)
     //    • با flag PLAN19_MIGRATED فقط یک‌بار اجرا می‌شود؛ idempotent و غیرمخرب
     if (s.PLAN19_MIGRATED !== '1') {
       await setSetting('SERVICES_EXPERT_PCT', '66'); // سهم همکار انجام‌دهنده — ۶۶٪ مبلغ کل دریافتی
       await setSetting('REFERRER_OF_NET_PCT', '50'); // حق معرف — ۵۰٪ سود خالص چیزی‌نی
       await setSetting('FIRST_INVOICE_DISCOUNT_AMT', '200000'); // تخفیف ثابت خرید اول با کد معرف
       await setSetting('GOODS_MARKET_UNDERCUT', '1000'); // فروش کالا = مرجع بازار − ۱٬۰۰۰ تومان
-
-      const cutoff = freshCutoffJalaliKey(s.PRICE_FRESH_FROM || PRICE_FRESH_FROM_DEFAULT);
-      const undercut = Math.max(0, parseInt(s.GOODS_MARKET_UNDERCUT || '1000', 10) || 1000);
-      const goods = await db.product.findMany({
-        where: { active: true, section: 'GOODS', priceStatus: 'ACTIVE' },
-        select: { id: true, price: true, refPrice: true, priceDate: true, priceRule: true },
-      });
-      const today = priceStamp();
-      let bumped = 0, aligned = 0;
-      for (const p of goods) {
-        if (!p.refPrice || p.refPrice <= 0) continue;
-        if (!isPriceFresh(p.priceDate, cutoff)) continue;
-        const target = Math.max(1000, Math.round((p.refPrice - undercut) / 1000) * 1000);
-        if (target > p.price) {
-          await db.product.update({
-            where: { id: p.id },
-            data: { price: target, priceRule: 'PLAN19-MARKET-UNDERCUT', priceDate: today, priceUpdatedAt: new Date() },
-          });
-          bumped += 1;
-        } else if (p.priceRule !== 'PLAN19-MARKET-UNDERCUT') {
-          await db.product.update({ where: { id: p.id }, data: { priceRule: 'PLAN19-MARKET-UNDERCUT' } });
-          aligned += 1;
-        }
-      }
-      await setSetting('VERSION', 'v1.3.0'); // پلن ۱۹ — نسخهٔ جدید سامانه
       await setSetting('PLAN19_MIGRATED', '1');
       await db.activityLog.create({
         data: {
           actor: 'SYSTEM',
           action: 'مهاجرت پلن ۱۹ اعمال شد',
-          detail: `قیمت ${bumped} کالا به «مرجع بازار − ۱٬۰۰۰ تومان» افزایش یافت | ${aligned} قلم فقط قاعده‌دار شد | نرخ‌ها: همکار ۶۶٪، حق معرف ۵۰٪ سود خالص، تخفیف خرید اول ۲۰۰٬۰۰۰ تومان`,
+          detail: 'نرخ‌ها: همکار ۶۶٪، حق معرف ۵۰٪ سود خالص، تخفیف خرید اول ۲۰۰٬۰۰۰ تومان، زیر مرجع بازار ۱٬۰۰۰ تومان',
         },
       }).catch(() => undefined);
     }
 
-    // ۵) پلن ۱۹ (۱۴۰۵/۰۹/۲۷) — هم‌ترازسازی یک‌بارمصرف قیمت کالا با قاعدهٔ اصلی مالک:
-    //    «قیمت هر کالا فقط ۱٬۰۰۰ تومان زیر مرجع بازار» — این هم‌ترازسازی یک‌بارِ آغازین است
-    //    (حتی اگر قیمت قبلی بالاتر از مرجع فعلی باشد — رفع وضعیت‌های کهنه‌ای که با
-    //    قاعدهٔ «فقط افزایش» بالا مانده بودند و با وعدهٔ برند «۱٬۰۰۰ تومان زیر دیجی‌کالا»
-    //    نمی‌خواندند). پس از این مرحله، اتوماسیون ترمینال بازار با گوهٔ به بالا ادامه می‌دهد:
-    //    افزایش‌ها اعمال، کاهش‌ها نادیده گرفته می‌شوند.
-    if (s.PLAN19_PRICE_ALIGN !== '1') {
-      const cutoff = freshCutoffJalaliKey(s.PRICE_FRESH_FROM || PRICE_FRESH_FROM_DEFAULT);
-      const undercut = Math.max(0, parseInt(s.GOODS_MARKET_UNDERCUT || '1000', 10) || 1000);
+    // ۵) پلن ۱۹ — هم‌ترازسازی قیمت میز کالا در «هر» راه‌اندازی (بدون پرچم یک‌بارمصرف):
+    //    seedهای هر دیپلوی قیمت‌ها را بازنویسی می‌کنند؛ این گام پس از هر بوت، قیمت هر کالای
+    //    دارای مرجع تازه را دقیقاً با قاعدهٔ مالک «مرجع بازار − ۱٬۰۰۰ تومان» هم‌تراز می‌کند
+    //    (از جمله اصلاح اقلام بالاتر از مرجع و فعال‌سازی اقلام در انتظار تأیید).
+    //    پس از این هم‌ترازسازی، اتوماسیون ترمینال بازار با گوهٔ به بالا ادامه می‌دهد:
+    //    افزایش‌ها اعمال، کاهش‌ها نادیده گرفته می‌شوند. ایدمپوتنت — در نبود تغییر، بی‌عمل است.
+    {
+      const cutoff2 = freshCutoffJalaliKey(s.PRICE_FRESH_FROM || PRICE_FRESH_FROM_DEFAULT);
+      const undercut2 = Math.max(0, parseInt(s.GOODS_MARKET_UNDERCUT || '1000', 10) || 1000);
       const goods2 = await db.product.findMany({
-        where: { active: true, section: 'GOODS', priceStatus: 'ACTIVE' },
-        select: { id: true, price: true, refPrice: true, priceDate: true, priceRule: true },
+        where: { active: true, section: 'GOODS', priceStatus: { not: 'FROZEN' } },
+        select: { id: true, price: true, refPrice: true, priceDate: true, priceRule: true, priceStatus: true },
       });
       const today2 = priceStamp();
       let fixed = 0, flagged = 0;
       for (const p of goods2) {
         if (!p.refPrice || p.refPrice <= 0) continue;
-        if (!isPriceFresh(p.priceDate, cutoff)) continue;
-        const target = Math.max(1000, Math.round((p.refPrice - undercut) / 1000) * 1000);
-        if (target !== p.price) {
+        if (!isPriceFresh(p.priceDate, cutoff2)) continue;
+        const target = Math.max(1000, Math.round((p.refPrice - undercut2) / 1000) * 1000);
+        const needPrice = target !== p.price;
+        const needStatus = p.priceStatus !== 'ACTIVE';
+        if (needPrice || needStatus) {
           await db.product.update({
             where: { id: p.id },
-            data: { price: target, priceRule: 'PLAN19-MARKET-UNDERCUT', priceDate: today2, priceUpdatedAt: new Date() },
+            data: { price: target, priceRule: 'PLAN19-MARKET-UNDERCUT', priceDate: today2, priceUpdatedAt: new Date(), priceStatus: 'ACTIVE' },
           });
           fixed += 1;
         } else if (p.priceRule !== 'PLAN19-MARKET-UNDERCUT') {
@@ -121,50 +97,19 @@ export async function ensureBootstrap(): Promise<void> {
           flagged += 1;
         }
       }
-      await setSetting('VERSION', 'v1.3.1');
-      await setSetting('PLAN19_PRICE_ALIGN', '1');
-      await db.activityLog.create({
-        data: {
-          actor: 'SYSTEM',
-          action: 'هم‌ترازسازی قیمت میز کالا با قاعدهٔ «مرجع بازار − ۱٬۰۰۰ تومان»',
-          detail: `قیمت ${fixed} کالا هم‌تراز شد (از جمله موارد بالاتر از مرجع بازار) | ${flagged} قلم فقط قاعده‌دار شد | از این پس اتوماسیون: فقط افزایش لحاظ می‌شود`,
-        },
-      }).catch(() => undefined);
+      if (fixed > 0) {
+        await db.activityLog.create({
+          data: {
+            actor: 'SYSTEM',
+            action: 'هم‌ترازسازی قیمت میز کالا — قاعدهٔ «مرجع بازار − ۱٬۰۰۰ تومان»',
+            detail: `${fixed} کالا هم‌تراز شد | ${flagged} قلم فقط قاعده‌دار شد | نسخه: v1.3.2`,
+          },
+        }).catch(() => undefined);
+      }
     }
 
-    // ۶) پلن ۱۹ (۱۴۰۵/۰۹/۲۷) — هم‌ترازسازی تکمیلی: اقلام PENDING_REVIEW (در انتظار تأیید ادمین)
-    //    این اقلام مرجع بازار تازه دارند ولی قیمتشان «برآورد انبار» مانده بود و قاعدهٔ
-    //    «۱٬۰۰۰ تومان زیر مرجع بازار» را نمی‌خواند؛ با پرچم PLAN19_PRICE_ALIGN2 قیمتشان
-    //    دقیقاً با همان قاعده تنظیم و وضعیت‌شان به ACTIVE برمی‌گردد (مشمول اتوماسیون آینده).
-    if (s.PLAN19_PRICE_ALIGN2 !== '1') {
-      const cutoff3 = freshCutoffJalaliKey(s.PRICE_FRESH_FROM || PRICE_FRESH_FROM_DEFAULT);
-      const undercut3 = Math.max(0, parseInt(s.GOODS_MARKET_UNDERCUT || '1000', 10) || 1000);
-      const goods3 = await db.product.findMany({
-        where: { active: true, section: 'GOODS', priceStatus: 'PENDING_REVIEW' },
-        select: { id: true, price: true, refPrice: true, priceDate: true },
-      });
-      const today3 = priceStamp();
-      let fixed3 = 0;
-      for (const p of goods3) {
-        if (!p.refPrice || p.refPrice <= 0) continue;
-        if (!isPriceFresh(p.priceDate, cutoff3)) continue;
-        const target = Math.max(1000, Math.round((p.refPrice - undercut3) / 1000) * 1000);
-        await db.product.update({
-          where: { id: p.id },
-          data: { price: target, priceRule: 'PLAN19-MARKET-UNDERCUT', priceDate: today3, priceUpdatedAt: new Date(), priceStatus: 'ACTIVE' },
-        });
-        fixed3 += 1;
-      }
-      await setSetting('VERSION', 'v1.3.2');
-      await setSetting('PLAN19_PRICE_ALIGN2', '1');
-      await db.activityLog.create({
-        data: {
-          actor: 'SYSTEM',
-          action: 'هم‌ترازسازی تکمیلی اقلام در انتظار تأیید — پلن ۱۹',
-          detail: `${fixed3} کالای PENDING_REVIEW با قاعدهٔ «مرجع بازار − ۱٬۰۰۰ تومان» قیمت‌گذاری و فعال شد`,
-        },
-      }).catch(() => undefined);
-    }
+    // ۶) نسخهٔ سامانه — خودترمیم در برابر مرحلهٔ fix_version وِرک‌فلو (v1.0.1)
+    if (s.VERSION !== 'v1.3.2') await setSetting('VERSION', 'v1.3.2');
 
     done = true;
   } catch {

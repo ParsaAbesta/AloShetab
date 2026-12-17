@@ -160,9 +160,7 @@ export const DEFAULT_SETTING_VALUES = {
   // پیام ۱۳ — اتصال لحظه‌ای:
   LIVE_FEED_STATUS: '', // وضعیت آخرین چرخهٔ اتصال (JSON داخلی)
   DIGIKALA_COOKIE: '', // کوکی معتبر api.digikala.com — برای عبور از چالش CDN (اختیاری، توسط مالک ثبت می‌شود)
-  PLAN19_MIGRATED: '0', // پلن ۱۹ — مهاجرت یک‌بارمصرف نرخ‌ها + قاعدهٔ «مرجع بازار − ۱٬۰۰۰ تومان» (bootstrap)
-  PLAN19_PRICE_ALIGN: '0', // پلن ۱۹ — هم‌ترازسازی یک‌بارمصرف قیمت کالای ACTIVE با «مرجع بازار − ۱٬۰۰۰ تومان»
-  PLAN19_PRICE_ALIGN2: '0', // پلن ۱۹ — هم‌ترازسازی تکمیلی کالای PENDING_REVIEW با «مرجع بازار − ۱٬۰۰۰ تومان»
+  PLAN19_MIGRATED: '0', // پلن ۱۹ — مهاجرت یک‌بارمصرف نرخ‌ها (bootstrap) — هم‌ترازسازی قیمت کالا در هر بوت اجرا می‌شود
 } as const;
 
 export function orderCode(): string {
