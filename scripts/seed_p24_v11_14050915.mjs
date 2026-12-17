@@ -82,14 +82,19 @@ async function main() {
       prodUpd++;
     }
   }
-  // اصلاح املا «چیزی‌نی» → «الوشتاب» در تولیدات خودمان (پیام ۲۴: املای یکدست)
+  // پیام ۲۹: یکدست‌سازی برند چیزی‌نی در میز محصولات (جایگزین بلوک قدیمی اصلاح املا پیام ۲۴)
   const own = await db.product.findMany({ where: { section: 'OWN' } });
   let ownFix = 0;
+  // پیام ۲۹ (۱۴۰۵/۰۹/۲۷): یکدست‌سازی برند در تولیدات خودمان — هر املا/اثری از برند قدیمی
+  // («ألو شتاب»/«الو شتاب»/«الوشتاب») به «چیزی‌نی» بازنویسی می‌شود؛ idempotent
+  const OLD_BRANDS = ['ألو شتاب', 'الو شتاب', 'الوشتاب'];
+  const NEW_BRAND = 'چیزی‌نی';
+  const unbrand = (s) => OLD_BRANDS.reduce((acc, old) => acc.replaceAll(old, NEW_BRAND), s ?? '');
   for (const p of own) {
-    const nameFa = (p.nameFa ?? '').replaceAll('چیزی‌نی', 'الوشتاب');
-    const descFa = (p.descFa ?? '').replaceAll('چیزی‌نی', 'الوشتاب');
-    const category = (p.category ?? '').replaceAll('چیزی‌نی', 'الوشتاب');
-    const brand = (p.brand ?? '').replaceAll('چیزی‌نی', 'الوشتاب');
+    const nameFa = unbrand(p.nameFa);
+    const descFa = unbrand(p.descFa);
+    const category = unbrand(p.category);
+    const brand = unbrand(p.brand);
     if (nameFa !== p.nameFa || descFa !== p.descFa || category !== p.category || brand !== p.brand) {
       await db.product.update({ where: { id: p.id }, data: { nameFa, descFa, category, brand } });
       ownFix++;
