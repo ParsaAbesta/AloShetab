@@ -30,7 +30,8 @@ export async function GET(req: Request) {
       currency: s.currency,
       aiGenerated: s.aiGenerated,
       pendingReview: s.pendingReview,
-      details: s.details.map((d) => ({ id: d.id, nameFa: d.nameFa, nameEn: d.nameEn, price: d.price })),
+      updatedAt: s.updatedAt, // تازگی قیمت/اطلاعات خدمت — درخواست مالک (گزارش تازگی قیمت‌ها)
+      details: s.details.map((d) => ({ id: d.id, nameFa: d.nameFa, nameEn: d.nameEn, price: d.price, createdAt: d.createdAt })),
     })),
   });
 }

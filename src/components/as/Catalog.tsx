@@ -121,6 +121,150 @@ const SYN_LOOKUP: Map<string, string[]> = (() => {
   return m;
 })();
 
+// ═══ خدمات مرتبط (درخواست مالک ۱۴۰۵/۰۹/۲۹) ═══
+// مثال مالک: جستجوی «تعمیر کامپیوتر» باید نصب پرینتر، حسابداری، بارکدزن/بارکدخوان،
+// برنامه‌های تخصصی، شبکه، ویروس‌یابی و ریزخدمات را هم پیشنهاد دهد.
+// سه لایه: (۱) خوشه‌های موضوعی دستچین، (۲) بسط توکنی از واژه‌های مشترک نتایج اصلی،
+// (۳) هم‌دسته‌های نتایج برتر. برای مواردی مثل بارکدزن/بارکدخوان که «کالا» هستند،
+// خوشهٔ موضوعی فهرست واژهٔ کالایی هم دارد → چیپ «کالاهای مرتبط» با لینک به میز کالا.
+const RELATED_TOPICS: { match: string[]; kw: string[]; goods?: string[] }[] = [
+  {
+    match: ['کامپیوتر', 'لپ تاپ', 'لپتاپ', 'مادربرد', 'اسمبل', 'رایانه', 'پی سی', 'pc', 'laptop', 'computer'],
+    kw: ['ویندوز', 'درایور', 'پرینتر', 'اسکنر', 'حسابداری', 'نرم افزار', 'برنامه تخصصی', 'بارکد', 'شبکه', 'وای فای', 'ویروس', 'انتی ویروس', 'امنیت', 'افیس', 'بهینه سازی', 'پشتیبان گیری', 'بکاپ', 'ریکاوری', 'دیتا', 'ارتقا', 'اسمبل', 'تدریس', 'برنامه نویسی', 'طراحی سایت', 'سئو', 'اوتلوک', 'همراهان'],
+    goods: ['بارکدزن', 'بارکدخوان', 'پرینتر', 'لپ تاپ', 'کامپیوتر', 'مانیتور', 'هارد', 'ssd', 'رم'],
+  },
+  {
+    match: ['موبایل', 'گوشی', 'تلفن همراه', 'اندروید', 'ایفون', 'iphone', 'android'],
+    kw: ['تعمیر گوشی', 'گلاس', 'باتری', 'نصب برنامه', 'نرم افزار', 'ایمیل', 'همراه اول', 'ایرانسل'],
+    goods: ['گوشی', 'موبایل', 'شارژر', 'هدفون'],
+  },
+  {
+    match: ['دوربین', 'مداربسته', 'cctv', 'نظارتی'],
+    kw: ['دوربین', 'مداربسته', 'نظارتی', 'سرور', 'هارد', 'نصب'],
+    goods: ['دوربین', 'هارد'],
+  },
+  {
+    match: ['شبکه', 'وای فای', 'wifi', 'روتر', 'مودم', 'سوئیچ'],
+    kw: ['شبکه', 'وای فای', 'روتر', 'مودم', 'کابل کشی', 'سرور', 'ویندوز سرور', 'نصب'],
+    goods: ['روتر', 'مودم', 'سوئیچ'],
+  },
+  {
+    match: ['کولر', 'اسپلیت', 'گازی', 'چیلر'],
+    kw: ['کولر', 'اسپلیت', 'شارژ گاز', 'سرویس کولر', 'پکیج', 'تاسیسات'],
+    goods: ['کولر'],
+  },
+  {
+    match: ['یخچال', 'فریزر', 'ساید'],
+    kw: ['یخچال', 'فریزر', 'ساید بای ساید', 'تاسیسات'],
+    goods: ['یخچال', 'فریزر'],
+  },
+  {
+    match: ['لباسشویی', 'ظرفشویی', 'ماشین لباسشویی'],
+    kw: ['لباسشویی', 'ظرفشویی', 'تاسیسات'],
+    goods: ['لباسشویی', 'ظرفشویی'],
+  },
+  {
+    match: ['پکیج', 'شوفاژ', 'بوتان', 'رادیاتور', 'آبگرمکن'],
+    kw: ['پکیج', 'شوفاژ', 'رادیاتور', 'بوتان', 'تاسیسات', 'لوله'],
+  },
+  {
+    match: ['سایت', 'وب', 'وبسایت', 'سئو', 'seo', 'برنامه نویسی', 'کدنویسی'],
+    kw: ['طراحی سایت', 'سئو', 'تولید محتوا', 'برنامه نویسی', 'تدریس', 'لوگو', 'هاست'],
+  },
+  {
+    match: ['بارکد', 'فروشگاهی', 'صندوق', 'انبار گردانی'],
+    kw: ['بارکد', 'حسابداری', 'نرم افزار', 'برنامه تخصصی', 'شبکه', 'پرینتر'],
+    goods: ['بارکدزن', 'بارکدخوان', 'پرینتر'],
+  },
+];
+
+/** اسکن خوشه‌های موضوعی برای پرس‌وجوی نرمال‌شده → واژه‌های مرتبط خدمات + واژه‌های کالایی */
+function topicScan(nq: string): { kw: Set<string>; goodsKw: string[] } {
+  const tokens = nq.split(' ').filter(Boolean);
+  const kw = new Set<string>();
+  const goodsKw: string[] = [];
+  for (const topic of RELATED_TOPICS) {
+    const hit = topic.match.some((m) => {
+      const nm = normalizeFa(m);
+      if (nq.includes(nm)) return true;
+      return tokens.some((t) => t === nm || (nm.length >= 4 && nm.includes(t) && t.length >= 3));
+    });
+    if (!hit) continue;
+    for (const k of topic.kw) kw.add(normalizeFa(k));
+    if (topic.goods) for (const g of topic.goods) goodsKw.push(normalizeFa(g));
+  }
+  return { kw, goodsKw };
+}
+
+/** یافتن «خدمات مرتبط» — سه لایه: خوشهٔ موضوعی + بسط توکنی نتایج + هم‌دسته‌های برترها.
+ *  خروجی حتماً از نتایج اصلی جدا است (dedupe با کلید). */
+function findRelated(
+  nq: string,
+  services: ServiceLite[],
+  matched: ServiceLite[],
+  active: { kw: Set<string>; goodsKw: string[] },
+  cap = 12
+): ServiceLite[] {
+  if (nq.length < 3) return [];
+  const matchedKeys = new Set(matched.map((s) => s.key));
+  const out: { s: ServiceLite; score: number }[] = [];
+  const push = (s: ServiceLite, score: number) => {
+    if (matchedKeys.has(s.key)) return;
+    const at = out.findIndex((x) => x.s.key === s.key);
+    if (at >= 0) out[at].score = Math.max(out[at].score, score);
+    else out.push({ s, score });
+  };
+  // لایهٔ ۱ — خوشه‌های موضوعی دستچین
+  if (active.kw.size) {
+    for (const s of services) {
+      const name = normalizeFa(s.nameFa);
+      const nameEn = normalizeFa(s.nameEn);
+      const cat = normalizeFa(s.category ?? '');
+      const sub = normalizeFa(s.subcategory ?? '');
+      const desc = normalizeFa(s.descFa);
+      let sc = 0;
+      for (const k of active.kw) {
+        if (name.includes(k)) sc += 5;
+        else if (nameEn.includes(k) || cat.includes(k) || sub.includes(k)) sc += 3;
+        else if (desc.includes(k)) sc += 1;
+      }
+      if (sc > 0) push(s, 40 + sc);
+    }
+  }
+  // لایهٔ ۲ — بسط توکنی: واژه‌های پرتکرارِ نام/دستهٔ نتایج اصلی (حداکثر ۸ تا برتر)
+  if (out.length < cap && matched.length) {
+    const qTokens = new Set(nq.split(' ').filter(Boolean));
+    const freq = new Map<string, number>();
+    for (const s of matched.slice(0, 8)) {
+      const words = `${normalizeFa(s.nameFa)} ${normalizeFa(s.category ?? '')} ${normalizeFa(s.subcategory ?? '')}`.split(' ');
+      for (const w of new Set(words)) {
+        if (w.length < 3 || qTokens.has(w)) continue;
+        freq.set(w, (freq.get(w) ?? 0) + 1);
+      }
+    }
+    const expansion = [...freq.entries()].filter(([, f]) => f >= 2).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([w]) => w);
+    for (const s of services) {
+      const name = normalizeFa(s.nameFa);
+      const cat = normalizeFa(s.category ?? '');
+      const sub = normalizeFa(s.subcategory ?? '');
+      let sc = 0;
+      for (const w of expansion) {
+        if (name.includes(w)) sc += 3;
+        else if (cat.includes(w) || sub.includes(w)) sc += 2;
+      }
+      if (sc > 0) push(s, 20 + sc);
+    }
+  }
+  // لایهٔ ۳ — هم‌دسته‌های نتایج برتر (پُرکننده تا سقف)
+  if (out.length < cap && matched.length) {
+    const topCats = new Set(matched.slice(0, 4).map((s) => s.category).filter(Boolean) as string[]);
+    for (const s of services) {
+      if (s.category && topCats.has(s.category)) push(s, 8);
+    }
+  }
+  return out.sort((a, b) => b.score - a.score).slice(0, cap).map((x) => x.s);
+}
+
 /** امتیاز تطبیق یک خدمت با پرس‌وجوی نرمال‌شده؛ ۰ = بی‌تطبیق.
  *  ترتیب وزن‌ها: عبارت دقیق نام‌فا > شروع‌شدن > شامل‌شدن واژه > مترادف > فازی ≤۲. */
 function scoreService(s: ServiceLite, nq: string, tokens: string[]): number {
@@ -499,6 +643,16 @@ function ServiceCard({ s, lang, hlQuery = '' }: { s: ServiceLite; lang: Lang; hl
   );
 }
 
+/** نمونهٔ سبک کالا برای چیپ‌های «کالاهای مرتبط» (از /api/products) */
+type ProductLite = {
+  key: string;
+  nameFa: string;
+  price: number;
+  category?: string;
+  brand?: string | null;
+  model?: string | null;
+};
+
 export default function Catalog() {
   const { lang, edition, setEdition, cart, setView } = useAs();
   const fa = lang === 'fa'; // تعریف جاافتاده — رفع باگ مرتب‌سازی دسته‌ها و چیپ‌های جستجو (۱۴۰۵/۰۹/۲۷)
@@ -568,6 +722,41 @@ export default function Catalog() {
     }
     return out.sort(FA_COLLATOR.compare);
   }, [services, dq]);
+
+  // خدمات مرتبط (درخواست مالک ۱۴۰۵/۰۹/۲۹) — خوشهٔ موضوعی فعال برای پرس‌وجوی جاری
+  const relatedActive = useMemo(() => {
+    const nq = normalizeFa(dq);
+    return nq.length >= 3 ? topicScan(nq) : { kw: new Set<string>(), goodsKw: [] as string[] };
+  }, [dq]);
+
+  // فهرست خدمات مرتبط — از نتایج اصلی جداست (dedupe) و مستقل از فیلتر دسته/زیردسته پیشنهاد می‌شود
+  const related = useMemo(() => {
+    if (!services || !dq.trim()) return [];
+    const nq = normalizeFa(dq);
+    if (nq.length < 3) return [];
+    return findRelated(nq, services, filtered, relatedActive);
+  }, [services, dq, filtered, relatedActive]);
+
+  // کالاهای مرتبط — بارگذاری تنبل میز کالا فقط وقتی خوشهٔ فعال واژهٔ کالایی دارد
+  const [prodLite, setProdLite] = useState<ProductLite[] | null>(null);
+  useEffect(() => {
+    if (!relatedActive.goodsKw.length || prodLite !== null) return;
+    fetch('/api/products')
+      .then((r) => r.json())
+      .then((d) => setProdLite([...(d.goods ?? []), ...(d.software ?? [])]))
+      .catch(() => setProdLite([]));
+  }, [relatedActive, prodLite]);
+
+  const relatedGoods = useMemo(() => {
+    if (!prodLite || !relatedActive.goodsKw.length || !dq.trim()) return [];
+    const kws = relatedActive.goodsKw;
+    return prodLite
+      .filter((p) => {
+        const t = normalizeFa(`${p.nameFa} ${p.category ?? ''} ${p.brand ?? ''} ${p.model ?? ''}`);
+        return kws.some((k) => t.includes(k));
+      })
+      .slice(0, 10);
+  }, [prodLite, relatedActive, dq]);
 
   /** پاک‌کردن کامل جستجو (Escape یا دکمهٔ ×) */
   function clearSearch() {
@@ -758,6 +947,24 @@ export default function Catalog() {
                       : 'No worries — try another phrase or pick one of the popular suggestions below:'}
                   </p>
                 )}
+                {related.length > 0 && (
+                  <div className="mt-4 text-start">
+                    <p className="text-xs font-bold text-muted-foreground">
+                      {fa ? 'اما شاید منظورتان یکی از این‌ها باشد:' : 'But maybe you meant one of these:'}
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+                      {related.slice(0, 8).map((s) => (
+                        <button
+                          key={s.key}
+                          onClick={() => { const v = fa ? s.nameFa : s.nameEn || s.nameFa; setQ(v); setDq(v); setAiState('idle'); }}
+                          className="glass glass-card rounded-full px-3 py-1.5 text-xs font-bold text-primary transition-colors hover:bg-secondary"
+                        >
+                          {s.nameFa}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {dq.trim() && (
                   <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
                     {POPULAR_SUGGESTIONS.map((p) => (
@@ -787,6 +994,43 @@ export default function Catalog() {
                 {filtered.map((s) => (
                   <ServiceCard key={s.key} s={s} lang={lang} hlQuery={dq.trim()} />
                 ))}
+              </div>
+            )}
+            {dq.trim() && related.length > 0 && (
+              <div className="mt-9">
+                <div className="flex items-baseline gap-2">
+                  <h3 className="cn-gradient-text text-base font-extrabold sm:text-lg">
+                    {fa ? `خدمات مرتبط با «${dq.trim()}»` : `Related services for “${dq.trim()}”`}
+                  </h3>
+                  <span className="text-xs font-bold text-muted-foreground">{money(related.length, lang)}</span>
+                </div>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {fa ? 'بر اساس موضوع جستجوی شما — شاید یکی از این‌ها هم کارتان را راه بیندازد.' : 'Based on your topic — one of these may also help.'}
+                </p>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {related.map((s) => (
+                    <ServiceCard key={s.key} s={s} lang={lang} hlQuery={dq.trim()} />
+                  ))}
+                </div>
+              </div>
+            )}
+            {dq.trim() && relatedGoods.length > 0 && (
+              <div className="mt-6">
+                <h3 className="text-sm font-extrabold">{fa ? 'کالاهای مرتبط در میز کالا' : 'Related goods in the goods desk'}</h3>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {relatedGoods.map((p) => (
+                    <button
+                      key={p.key}
+                      onClick={() => setView('products')}
+                      className="glass glass-card neon-border-green rounded-full px-3.5 py-1.5 text-xs font-bold transition-transform hover:-translate-y-0.5"
+                    >
+                      {p.nameFa} · {money(p.price, lang)}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-[11px] text-muted-foreground">
+                  {fa ? 'برای دیدن همهٔ کالاها و ریزخدمات نصب، به میز کالا بروید.' : 'Open the goods desk for the full list.'}
+                </p>
               </div>
             )}
           </>
