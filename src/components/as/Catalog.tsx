@@ -741,10 +741,14 @@ export default function Catalog() {
   const [prodLite, setProdLite] = useState<ProductLite[] | null>(null);
   useEffect(() => {
     if (!relatedActive.goodsKw.length || prodLite !== null) return;
-    fetch('/api/products')
-      .then((r) => r.json())
-      .then((d) => setProdLite([...(d.goods ?? []), ...(d.software ?? [])]))
-      .catch(() => setProdLite([]));
+    // بارگذاری با تلاش مجدد — خطای گذرای 500 در isolate سرد Cloudflare (بعد از دیپلوی) نباید چیپ‌ها را از بین ببرد
+    const tryFetch = (left: number) => {
+      fetch('/api/products')
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((d) => setProdLite([...(d.goods ?? []), ...(d.software ?? [])]))
+        .catch(() => { if (left > 0) setTimeout(() => tryFetch(left - 1), 700); else setProdLite([]); });
+    };
+    tryFetch(2);
   }, [relatedActive, prodLite]);
 
   const relatedGoods = useMemo(() => {
