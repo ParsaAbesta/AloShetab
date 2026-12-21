@@ -14,8 +14,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 1,
     },
     {
-      // سفارش‌گیر (SG) v0.2 — ثبت سفارش خدمات و ریزخدمات با فاکتور
-      url: `${BASE}/sg`,
+      // ChiziNi Order — ثبت سفارش رسمی کل سایت (پیام ۳۰: مسیر /sg به همین‌جا منتقل شد)
+      url: `${BASE}/order`,
       lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 0.9,

@@ -21,6 +21,7 @@ const nextConfig: NextConfig = {
       { source: "/manifest.webmanifest", headers: [{ key: "Cache-Control", value: "public, max-age=3600" }] },
       { source: "/icons/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/brand/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
+      { source: "/goods-img/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] }, // پیام ۳۰: تصاویر کالاها — کش ۳۰ روزه
       { source: "/fonts/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/:icon.svg", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
     ];

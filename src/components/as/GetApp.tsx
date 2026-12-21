@@ -26,9 +26,12 @@ const APK_IR = `${RELEASES}/latest/download/ChiziNi-${VER}.apk`;
 const APK_WORLD = `${RELEASES}/latest/download/ChiziNi-World-${VER}.apk`;
 const WIN_PKG = `${RELEASES}/latest/download/ChiziNi-Windows-x64-${VER}.zip`;
 // پنل همکار و معرف (ChiziNiHamkar) — v1.0.1
-// (به درخواست مالک ۱۴۰۵/۰۹/۲۷: APK تست درگاه و APK پنل ادمین/مدیر از بخش دانلود حذف شد)
+// (پیام ۳۰ — ۱۴۰۵/۰۹/۲۹: به درخواست جدید مالک، APK تست درگاه دوباره به بخش دانلود اضافه شد؛
+//  APK پنل ادمین همچنان حذف است — ورود ادمین فقط از مسیر مستقیم /admin)
 const APK_HAMKAR = `${RELEASES}/latest/download/ChiziNi-Hamkar-${VER}.apk`;
 const WIN_HAMKAR = `${RELEASES}/latest/download/ChiziNi-Hamkar-Windows-x64-${VER}.zip`;
+// پیام ۳۰ (۱۴۰۵/۰۹/۲۹): APK تست درگاه — فاکتور آزمایشی ۱٬۰۰۰ تومانی (به درخواست مالک)
+const APK_GW = `${RELEASES}/latest/download/ChiziNi-GatewayTest-${VER}.apk`;
 
 type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -283,6 +286,32 @@ export function GetAppContent({ compact = false }: { compact?: boolean }) {
                 </Button>
               </a>
             </div>
+          </div>
+        </div>
+        {/* پیام ۳۰: APK تست درگاه پرداخت — فاکتور آزمایشی ۱٬۰۰۰ تومانی (دستور مالک) */}
+        <div className="rounded-xl border border-dashed border-primary/40 bg-primary/[0.04] p-3 flex flex-col gap-2 sm:col-span-2 lg:col-span-4">
+          <p className="flex items-center gap-1.5 text-xs font-extrabold">
+            <Smartphone className="h-4 w-4 text-primary" />
+            {fa ? 'APK تست درگاه پرداخت — فاکتور آزمایشی ۱٬۰۰۰ تومانی' : 'Payment gateway test APK — 1,000 Toman test invoice'}
+          </p>
+          <p className="text-[10px] leading-4 text-muted-foreground">
+            {fa
+              ? 'شبیه‌ساز کامل چرخهٔ پرداخت شاپرک/شتاب (init ← پرداخت ← رسید RRN) با فاکتور ثابت ۱٬۰۰۰ تومانی — بدون هیچ تراکنش واقعی و بدون نوشتن در دیتابیس. نسخهٔ وب همان تست در آدرس /pay-test در دسترس است.'
+              : 'Full Shaparak/Shetab payment-cycle simulation with a fixed 1,000-Toman invoice — no real transaction, nothing written to the database. Web version available at /pay-test.'}
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            <a href={APK_GW} download className="block">
+              <Button size="sm" variant="outline" className="gap-1 text-[11px]">
+                <Download className="h-3.5 w-3.5" />
+                {fa ? 'دانلود APK تست درگاه' : 'Download gateway test APK'}
+              </Button>
+            </a>
+            <a href="/pay-test" target="_blank" rel="noreferrer" className="block">
+              <Button size="sm" variant="ghost" className="gap-1 text-[11px]">
+                <QrCode className="h-3.5 w-3.5" />
+                {fa ? 'صفحهٔ تست درگاه (فاکتور ۱٬۰۰۰ تومانی)' : 'Gateway test page (1,000 T)'}
+              </Button>
+            </a>
           </div>
         </div>
         {platform !== 'other' && (

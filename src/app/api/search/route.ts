@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { cachedJson } from '@/lib/edgeCache';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,11 +18,13 @@ interface Hit {
   icon: string;
 }
 
-/** GET /api/search?q=… → { results, empty } */
+/** GET /api/search?q=… → { results, empty }
+ *  پیام ۳۰ (سرعت): کش درون-isolate با کلید عبارت جستجو (۶۰ ثانیه) + fallback lastGood */
 export async function GET(req: Request) {
   const q = (new URL(req.url).searchParams.get('q') ?? '').trim();
   if (q.length < 2) return NextResponse.json({ results: [], empty: false });
   try {
+    const { data } = await cachedJson(`search:${q.toLowerCase()}`, 60_000, async () => {
     const [services, products, parts] = await Promise.all([
       db.service.findMany({
         where: {
@@ -94,7 +97,9 @@ export async function GET(req: Request) {
         icon: p.icon,
       })),
     ];
-    return NextResponse.json({ results, empty: results.length === 0 }, { headers: { 'Cache-Control': 'no-store' } });
+    return { results, empty: results.length === 0 };
+    });
+    return NextResponse.json(data, { headers: { 'Cache-Control': 'no-store' } });
   } catch {
     return NextResponse.json({ results: [], empty: true }, { status: 200, headers: { 'Cache-Control': 'no-store' } });
   }

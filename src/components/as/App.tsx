@@ -29,7 +29,8 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/s
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 function NavButtons({ lang, view, setView, onPick, className }: { lang: 'fa' | 'en'; view: View; setView: (v: View) => void; onPick?: () => void; className?: string }) {
-  const { edition } = useAs(); // پیام ۲۴: ترمینال بازار فقط در نسخهٔ ایران
+  // پیام ۳۰ (۱۴۰۵/۰۹/۲۹): منو سبک شد — «ترمینال بازار» و «ChiziNi Order» از منوی سایت حذف؛
+  // ترمینال فقط در بخش اعمال تغییرات و نوسانات قیمت‌ها (پنل ادمین) و ثبت سفارش کل سایت فقط با موتور ChiziNi Order (/order).
   const go = (v: View) => {
     setView(v);
     onPick?.();
@@ -37,8 +38,8 @@ function NavButtons({ lang, view, setView, onPick, className }: { lang: 'fa' | '
   const primary: { key: View; label: string }[] = [
     { key: 'home', label: t('navHolding', lang) },
     { key: 'services', label: t('navServices', lang) },
-    { key: 'sg', label: t('navSg', lang) }, // سفارش‌گیر (SG) v0.2 — ثبت سفارش + فاکتور مشتری
-    ...(edition === 'IRAN' ? [{ key: 'market' as View, label: t('navMarket', lang) }] : []), // پیام ۲۴: ترمینال بازار — فقط نسخهٔ ایران
+    // پیام ۳۰: «ChiziNi Order» از منو حذف شد — ثبت سفارش کل سایت فقط با همان موتور در «ثبت سفارش» (view order) و مسیر /order انجام می‌شود
+    // پیام ۳۰: «ترمینال بازار» از منو حذف شد — فقط در بخش اعمال تغییرات و نوسانات قیمت‌ها (تب قیمت روزانهٔ پنل ادمین) باقی می‌ماند
     // پیام ۲۱: تا تأیید قیمت‌ها، میز کالا از منو حذف می‌شود
     ...(MIZKALA_PUBLIC_ENABLE ? [{ key: 'products' as View, label: t('navGoods', lang) }] : []),
     ...(OWN_PUBLIC_ENABLE ? [{ key: 'own' as View, label: t('navOwn', lang) }] : []), // پیام ۲۷: میز محصولات تا تکمیل دیتا از منو پنهان است

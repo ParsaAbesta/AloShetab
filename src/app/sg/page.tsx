@@ -1,15 +1,8 @@
-import type { Metadata } from 'next';
-import AsApp from '@/components/as/App';
+import { redirect } from 'next/navigation';
 
-/** ChiziNi Order (سفارش‌گیر SG) v0.3 — بخش ثبت سفارش سایت چیزینی
- *  برنامهٔ سفارش‌گیر با نام رسمی «ChiziNi Order» همین بخش را ارتقاء می‌دهد؛
- *  اپ‌های مستقل APK/Windows/iOS به مسیر /order اشاره می‌کنند و از منوی اصلی
- *  سایت («ChiziNi Order») هم در دسترس است. */
-export const metadata: Metadata = {
-  title: 'ChiziNi Order — سفارش‌گیر چیزینی',
-  description: 'ثبت سفارش خدمات، ریزخدمات، کالا و هماهنگی‌ها با فاکتور رسمی روی سرور چیزینی + پرداخت آفلاین با اعلام کد پیگیری',
-};
-
+/** ChiziNi Order — مسیر /sg به /order منتقل شد (پیام ۳۰ — ۱۴۰۵/۰۹/۲۹)
+ *  منوی سایت فقط یک «ثبت سفارش» دارد و کل سایت از موتور ChiziNi Order استفاده می‌کند؛
+ *  لینک‌های قدیمی /sg (سفارش‌گیر) به همین مسیر رسمی هدایت می‌شوند. */
 export default function SgPage() {
-  return <AsApp initialView="sg" />;
+  redirect('/order');
 }

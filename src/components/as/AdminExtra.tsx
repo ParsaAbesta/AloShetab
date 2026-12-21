@@ -5,6 +5,7 @@
 // هماهنگی‌ها → اتوماسیون، حسابدار هوشمند، دستیار هوشمند
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import Market from './Market'; // پیام ۳۰: ترمینال بازار فقط در بخش اعمال تغییرات و نوسانات قیمت‌ها (تب قیمت روزانه)
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -961,6 +962,13 @@ export function DailyPricesTab({ lang }: { lang: 'fa' | 'en' }) {
 
   return (
     <div className="mt-4">
+      {/* پیام ۳۰ (۱۴۰۵/۰۹/۲۹): ترمینال بازار ایران — نوسانات لحظه‌ای؛ منبع خودکار قیمت‌ها.
+          به دستور مالک از منوی سایت حذف شد و فقط در همین بخش (اعمال تغییرات و نوسانات قیمت‌ها) باقی است. */}
+      <div className="mb-4 rounded-2xl border border-primary/25 p-3">
+        <p className="mb-1 text-xs font-extrabold text-primary">{isFa ? 'ترمینال بازار ایران — نوسانات لحظه‌ای نرخ‌ها (منبع خودکار قیمت‌گذاری)' : 'Iran market terminal — live rates (auto-pricing source)'}</p>
+        <p className="mb-2 text-[11px] leading-4 text-muted-foreground">{isFa ? 'طبق دستور مالک، این بخش فقط از داخل پنل مدیریت (بخش اعمال تغییرات و نوسانات قیمت‌ها) در دسترس است و از منوی عمومی سایت حذف شده است.' : 'Per owner request, this terminal is only available inside the admin panel and was removed from the public menu.'}</p>
+        <Market />
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" disabled={busy} onClick={() => act('generate')}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarDays className="h-4 w-4" />}

@@ -6,6 +6,7 @@ import { useAs } from './store';
 import { t } from './i18n';
 import { money, moneyLabel, ProductIconView, faDigits } from './util';
 import { ArtTile, ArtWatermark, subjectForProduct } from './artwork'; // پیام ۲۷ (v11): آیکون طراحی‌شده + واترمارک هر کالا
+import GoodsImage from './GoodsImage'; // پیام ۳۰: تصاویر واقعی کالاها (/goods-img)
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -365,7 +366,12 @@ function ProductCard({ p, lang, onOrder }: { p: ProductLite; lang: 'fa' | 'en'; 
     <Card className="cn-glass cn-tilt3d cn-enter group relative">
       <CardContent className="flex h-full flex-col gap-3 p-4">
         <div className="flex items-start gap-3">
-          <ArtTile subject={subjectForProduct(p.category, p.key)} className="h-12 w-12" />
+          {/* پیام ۳۰: کالا ← عکس واقعی دسته (فالبک: کاشی هنری) | نرم‌افزار/تولیدات ← کاشی هنری */}
+          {p.section === 'GOODS' ? (
+            <GoodsImage category={p.category} name={fa ? p.nameFa : p.nameEn} className="h-14 w-14" />
+          ) : (
+            <ArtTile subject={subjectForProduct(p.category, p.key)} className="h-12 w-12" />
+          )}
           <div className="min-w-0 flex-1">
             <h3 className="font-bold leading-6">{fa ? p.nameFa : p.nameEn}</h3>
             <div className="mt-1 flex flex-wrap gap-1">

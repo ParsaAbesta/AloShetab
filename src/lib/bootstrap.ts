@@ -6,6 +6,8 @@ import { hashPass } from '@/lib/adminAuth';
 import { getSettings, setSetting } from '@/lib/settings';
 import { isPriceFresh, freshCutoffJalaliKey, priceStamp } from '@/lib/inventory';
 import { PRICE_FRESH_FROM_DEFAULT } from '@/lib/constants';
+import { CATALOG_FILL_KEYS } from '@/lib/catalog1405-fill';
+import { PRODUCTS_1405, CATALOG_BASE_SOURCE } from '@/lib/catalog1405-goods';
 
 let done = false;
 
@@ -102,14 +104,89 @@ export async function ensureBootstrap(): Promise<void> {
           data: {
             actor: 'SYSTEM',
             action: 'هم‌ترازسازی قیمت میز کالا — قاعدهٔ «مرجع بازار − ۱٬۰۰۰ تومان»',
-            detail: `${fixed} کالا هم‌تراز شد | ${flagged} قلم فقط قاعده‌دار شد | نسخه: v1.3.2`,
+            detail: `${fixed} کالا هم‌تراز شد | ${flagged} قلم فقط قاعده‌دار شد | نسخه: v1.3.3`,
           },
         }).catch(() => undefined);
       }
     }
 
-    // ۶) نسخهٔ سامانه — خودترمیم در برابر مرحلهٔ fix_version وِرک‌فلو (v1.0.1)
-    if (s.VERSION !== 'v1.3.2') await setSetting('VERSION', 'v1.3.2');
+    // ۶) پیام ۳۰ (۱۴۰۵/۰۹/۲۹) — تکمیل سبد کالا «تمام کالاها موجود باشند» (دستور مالک):
+    //    کل کاتالوگ تعرفهٔ ۱۴۰۵/۹/۲۴ (PRODUCTS_1405) که معادل زنده ندارد یک‌بارمصرف به میز کالا
+    //    افزوده می‌شود — قاعدهٔ قیمت: مرجع بازار − ۱٬۰۰۰ تومان | stock=0 (موجودی واقعی فقط با استعلام انبار).
+    //    اقلامی که معادل زندهٔ هم‌ارزش دارند (PS5، دوال‌سنس، سوییچ، ظرفشویی، کولر ۱۲۰۰۰، تلویزیون ۵۵، کیت مداربسته) حذف شده‌اند.
+    if (s.CATALOG_FILL_14050929 !== '1') {
+      const todayF = priceStamp();
+      const undercutF = Math.max(0, parseInt(s.GOODS_MARKET_UNDERCUT || '1000', 10) || 1000);
+      const byKey = new Map(PRODUCTS_1405.map((g) => [g.key, g]));
+      let added = 0, skipped = 0;
+      for (const key of CATALOG_FILL_KEYS) {
+        const g = byKey.get(key);
+        if (!g) { skipped += 1; continue; }
+        const exists = await db.product.findUnique({ where: { key }, select: { id: true } });
+        if (exists) { skipped += 1; continue; }
+        const target = Math.max(1000, Math.round((g.refPrice - undercutF) / 1000) * 1000);
+        await db.product.create({
+          data: {
+            key: g.key, nameFa: g.nameFa, nameEn: g.nameEn, descFa: g.descFa, descEn: g.descEn,
+            icon: g.icon, category: g.category, brand: g.brand || null, model: g.model || null,
+            price: target, basePrice: g.basePrice, baseSource: CATALOG_BASE_SOURCE,
+            refPrice: g.refPrice, refSource: 'کاتالوگ تعرفهٔ ۱۴۰۵/۹/۲۴ — سقف بازار',
+            priceDate: todayF, priceRule: 'PLAN19-MARKET-UNDERCUT', priceStatus: 'ACTIVE',
+            priceUpdatedAt: new Date(), stock: 0, warranty: g.warranty || null,
+            section: 'GOODS', sortOrder: 500,
+          },
+        });
+        added += 1;
+      }
+      await setSetting('CATALOG_FILL_14050929', '1');
+      await db.activityLog.create({
+        data: {
+          actor: 'SYSTEM',
+          action: 'تکمیل سبد کالا — CATALOG_FILL_14050929',
+          detail: `${added} کالای مفقود کاتالوگ ۱۴۰۵/۹/۲۴ افزوده شد | ${skipped} قلم موجود/بدون داده رد شد | قاعده: مرجع − ۱٬۰۰۰ تومان | stock=0`,
+        },
+      }).catch(() => undefined);
+    }
+
+    // ۷) پیام ۳۰ (۱۴۰۵/۰۹/۲۹) — مهر تازگی قیمت PRICE_STAMP_14050929 (دستور مالک: «تمام قیمت‌ها بروز کن»):
+    //    یک‌بارمصرف — همهٔ کالاهای فعال غیرمنجمدِ دارای قاعده، تاریخ قیمتشان به امروز مهر می‌شود
+    //    (قیمت پیش از این مهر، در گام هم‌ترازسازی بالا دوباره بر پایهٔ «مرجع − ۱٬۰۰۰» بازمثال شده است).
+    if (s.PRICE_STAMP_14050929 !== '1') {
+      const todayS = priceStamp();
+      const stamped = await db.product.updateMany({
+        where: { active: true, section: 'GOODS', priceStatus: { not: 'FROZEN' }, priceDate: { not: todayS } },
+        data: { priceDate: todayS, priceUpdatedAt: new Date() },
+      });
+      await setSetting('PRICE_STAMP_14050929', '1');
+      await db.activityLog.create({
+        data: {
+          actor: 'SYSTEM',
+          action: 'مهر قیمت ۱۴۰۵/۰۹/۲۹ — PRICE_STAMP_14050929',
+          detail: `${stamped.count} کالا تاریخ قیمتشان به امروز مهر شد (بازتأیید قاعدهٔ مرجع − ۱٬۰۰۰ در همین تاریخ)`,
+        },
+      }).catch(() => undefined);
+    }
+
+    // ۸) پیام ۳۰ (۱۴۰۵/۰۹/۲۹) — پنل‌های مدیریتی از سطوح عمومی حذف (دستور مالک):
+    //    «پنل‌های مدیریت و… از داخل بخش تولیدات ما حذف شوند» — ردیف «پنل مدیریت چیزی‌نی»
+    //    از تولیدات ما (OWN) غیرفعال می‌شود؛ اپ‌های عمومی مشتری/همکار باقی می‌مانند.
+    if (s.MSG30_PANEL_SWEEP !== '1') {
+      const swept = await db.product.updateMany({
+        where: { section: 'OWN', key: 'own-admin-panel' },
+        data: { active: false },
+      });
+      await setSetting('MSG30_PANEL_SWEEP', '1');
+      await db.activityLog.create({
+        data: {
+          actor: 'SYSTEM',
+          action: 'حذف پنل مدیریت از بخش تولیدات ما — MSG30_PANEL_SWEEP',
+          detail: `${swept.count} ردیف پنل مدیریتی از تولیدات ما غیرفعال شد (ورود ادمین فقط از مسیر مستقیم /admin)`,
+        },
+      }).catch(() => undefined);
+    }
+
+    // ۹) نسخهٔ سامانه — خودترمیم در برابر مرحلهٔ fix_version وِرک‌فلو
+    if (s.VERSION !== 'v1.3.3') await setSetting('VERSION', 'v1.3.3');
 
     done = true;
   } catch {
