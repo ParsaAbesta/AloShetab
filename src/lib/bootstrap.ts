@@ -44,6 +44,13 @@ export async function ensureBootstrap(): Promise<void> {
           passHash: hashPass(ownerPass),
         },
       });
+    } else {
+      // پیام ۳۰: خودترمیم — رمز حساب معرفِ مدیر همیشه با رمز مرجع مالک هم‌راستا می‌ماند
+      // (مثل مسیر OWNER پنل مدیریت)؛ ورود CHIZINI-OWNER + ADMIN_PASSWORD همیشه ممکن است.
+      await db.partner.update({
+        where: { id: ownerPartner.id },
+        data: { passHash: hashPass(ownerPass), active: true },
+      });
     }
 
     // ۳) نسخهٔ عمومی — اگر تنظیم نسخه ثبت نشده، v1.1
