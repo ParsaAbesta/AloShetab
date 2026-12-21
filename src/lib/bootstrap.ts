@@ -29,6 +29,11 @@ export async function ensureBootstrap(): Promise<void> {
       if (!hasAdmin) {
         await db.adminUser.create({ data: { username: 'admin', role: 'ADMIN', passHash: hashPass(adminPass), displayName: 'ادمین چیزی‌نی' } });
       }
+      // پیام ۳۰: خودترمیم برند — نام نمایشی حساب‌های قدیمی که با برند قبلی ساخته شده‌اند
+      await db.adminUser.updateMany({
+        where: { OR: [{ username: 'owner' }, { username: 'admin' }], displayName: { contains: 'شتاب' } },
+        data: { displayName: 'مدیر چیزی‌نی' },
+      });
     }
 
     // ۲) کد معرف مدیر (OwnerCode) — حساب معرفِ مدیر با کد ثابت
