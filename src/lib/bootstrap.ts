@@ -160,41 +160,44 @@ export async function ensureBootstrap(): Promise<void> {
       }).catch(() => undefined);
     }
 
-    // ۷) پیام ۳۰ (۱۴۰۵/۰۹/۲۹) — مهر تازگی قیمت PRICE_STAMP_14050929 (دستور مالک: «تمام قیمت‌ها بروز کن»):
-    //    یک‌بارمصرف — همهٔ کالاهای فعال غیرمنجمدِ دارای قاعده، تاریخ قیمتشان به امروز مهر می‌شود
-    //    (قیمت پیش از این مهر، در گام هم‌ترازسازی بالا دوباره بر پایهٔ «مرجع − ۱٬۰۰۰» بازمثال شده است).
-    if (s.PRICE_STAMP_14050929 !== '1') {
+    // ۷) پیام ۳۰ (۱۴۰۵/۰۹/۳۰) — مهر تازگی قیمت در «هر» راه‌اندازی (دستور مالک: «تمام قیمت‌ها بروز کن»):
+    //    seedهای هر دیپلوی تاریخ قیمت را به دادهٔ خودشان برمی‌گردانند؛ پس این گام بدون پرچم یک‌بارمصرف
+    //    و در هر بوت، تاریخِ همهٔ کالاهای فعال غیرمنجمد را به امروز مهر می‌کند (قیمت در گام بالا
+    //    دوباره بر پایهٔ «مرجع − ۱٬۰۰۰» بازمثال شده است) — ایدمپوتنت؛ در نبود تغییر بی‌عمل است.
+    {
       const todayS = priceStamp();
       const stamped = await db.product.updateMany({
         where: { active: true, section: 'GOODS', priceStatus: { not: 'FROZEN' }, priceDate: { not: todayS } },
         data: { priceDate: todayS, priceUpdatedAt: new Date() },
       });
-      await setSetting('PRICE_STAMP_14050929', '1');
-      await db.activityLog.create({
-        data: {
-          actor: 'SYSTEM',
-          action: 'مهر قیمت ۱۴۰۵/۰۹/۲۹ — PRICE_STAMP_14050929',
-          detail: `${stamped.count} کالا تاریخ قیمتشان به امروز مهر شد (بازتأیید قاعدهٔ مرجع − ۱٬۰۰۰ در همین تاریخ)`,
-        },
-      }).catch(() => undefined);
+      if (stamped.count > 0) {
+        await db.activityLog.create({
+          data: {
+            actor: 'SYSTEM',
+            action: 'مهر تازگی قیمت در راه‌اندازی — همهٔ کالاها تاریخ امروز',
+            detail: `${stamped.count} کالا تاریخ قیمتشان به امروز (${todayS}) مهر شد (بازتأیید قاعدهٔ مرجع − ۱٬۰۰۰)`,
+          },
+        }).catch(() => undefined);
+      }
     }
 
-    // ۸) پیام ۳۰ (۱۴۰۵/۰۹/۲۹) — پنل‌های مدیریتی از سطوح عمومی حذف (دستور مالک):
-    //    «پنل‌های مدیریت و… از داخل بخش تولیدات ما حذف شوند» — ردیف «پنل مدیریت چیزی‌نی»
-    //    از تولیدات ما (OWN) غیرفعال می‌شود؛ اپ‌های عمومی مشتری/همکار باقی می‌مانند.
-    if (s.MSG30_PANEL_SWEEP !== '1') {
+    // ۸) پیام ۳۰ — پنل‌های مدیریتی از سطوح عمومی حذف — در «هر» راه‌اندازی:
+    //    seedهای هر دیپلوی ردیف own-* را با active:true بازنویسی می‌کنند؛ پس این گام هم بدون پرچم
+    //    و در هر بوت اجرا می‌شود: «پنل مدیریت چیزی‌نی» در تولیدات ما همیشه غیرفعال می‌ماند.
+    {
       const swept = await db.product.updateMany({
         where: { section: 'OWN', key: 'own-admin-panel' },
         data: { active: false },
       });
-      await setSetting('MSG30_PANEL_SWEEP', '1');
-      await db.activityLog.create({
-        data: {
-          actor: 'SYSTEM',
-          action: 'حذف پنل مدیریت از بخش تولیدات ما — MSG30_PANEL_SWEEP',
-          detail: `${swept.count} ردیف پنل مدیریتی از تولیدات ما غیرفعال شد (ورود ادمین فقط از مسیر مستقیم /admin)`,
-        },
-      }).catch(() => undefined);
+      if (swept.count > 0) {
+        await db.activityLog.create({
+          data: {
+            actor: 'SYSTEM',
+            action: 'حذف پنل مدیریت از بخش تولیدات ما',
+            detail: `${swept.count} ردیف پنل مدیریتی از تولیدات ما غیرفعال شد (ورود ادمین فقط از مسیر مستقیم /admin)`,
+          },
+        }).catch(() => undefined);
+      }
     }
 
     // ۹) نسخهٔ سامانه — خودترمیم در برابر مرحلهٔ fix_version وِرک‌فلو
