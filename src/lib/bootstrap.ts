@@ -8,6 +8,7 @@ import { isPriceFresh, freshCutoffJalaliKey, priceStamp } from '@/lib/inventory'
 import { PRICE_FRESH_FROM_DEFAULT } from '@/lib/constants';
 import { CATALOG_FILL_KEYS } from '@/lib/catalog1405-fill';
 import { PRODUCTS_1405, CATALOG_BASE_SOURCE } from '@/lib/catalog1405-goods';
+import { PRICE_AUDIT_14051001_ITEMS } from '@/lib/priceaudit-14051001';
 
 let done = false;
 
@@ -122,6 +123,45 @@ export async function ensureBootstrap(): Promise<void> {
       }
     }
 
+    // ۵ب) ممیزی قیمت ۱۴۰۵/۱۰/۰۱ — اصلاح یک‌بارمصرف مراجع منسوخ/ناسازگار (دستور مالک:
+    //    «با توجه به تاریخ امروز تمام قیمت‌ها را بررسی و در صورت نیاز اصلاح کن»):
+    //    گریدها در priceaudit-14051001.ts مستندند — A=لیست رسمی امروز، B=تجمیع‌گر زنده،
+    //    C=برآورد کارشناسی (در گزارش به مالک نشان‌گذاری شده). فقط refPrice (و کف بازار
+    //    اقلام تعرفه‌ای) بازنویسی می‌شود؛ قیمت فروش با همان قاعدهٔ «مرجع − ۱٬۰۰۰ تومان»
+    //    محاسبه و قیمت خرید واقعی انبار (basePrice اقلام ofogh) دست‌نخورده می‌ماند.
+    if (s.PRICE_AUDIT_14051001 !== '1') {
+      const undercutA = Math.max(0, parseInt(s.GOODS_MARKET_UNDERCUT || '1000', 10) || 1000);
+      const todayA = priceStamp();
+      let fixedA = 0, missingA = 0;
+      for (const item of PRICE_AUDIT_14051001_ITEMS) {
+        const row = await db.product.findUnique({ where: { key: item.key }, select: { id: true } });
+        if (!row) { missingA += 1; continue; }
+        const targetA = Math.max(1000, Math.round((item.refPrice - undercutA) / 1000) * 1000);
+        await db.product.update({
+          where: { id: row.id },
+          data: {
+            refPrice: item.refPrice,
+            refSource: item.refSource,
+            ...(item.basePrice ? { basePrice: item.basePrice, baseSource: 'بازار تهران — سقف/کف بازار ۱۴۰۵/۱۰/۱' } : {}),
+            price: targetA,
+            priceRule: 'PLAN19-MARKET-UNDERCUT',
+            priceStatus: 'ACTIVE',
+            priceDate: todayA,
+            priceUpdatedAt: new Date(),
+          },
+        });
+        fixedA += 1;
+      }
+      await setSetting('PRICE_AUDIT_14051001', '1');
+      await db.activityLog.create({
+        data: {
+          actor: 'SYSTEM',
+          action: 'ممیزی قیمت ۱۴۰۵/۱۰/۰۱ — اصلاح مراجع منسوخ/ناسازگار',
+          detail: `${fixedA} کالا اصلاح شد | ${missingA} قلم یافت نشد | گریدها: A=لیست رسمی امروز، B=تجمیع‌گر زنده، C=برآورد (نیاز به تأیید مالک)`,
+        },
+      }).catch(() => undefined);
+    }
+
     // ۶) پیام ۳۰ (۱۴۰۵/۰۹/۲۹) — تکمیل سبد کالا «تمام کالاها موجود باشند» (دستور مالک):
     //    کل کاتالوگ تعرفهٔ ۱۴۰۵/۹/۲۴ (PRODUCTS_1405) که معادل زنده ندارد یک‌بارمصرف به میز کالا
     //    افزوده می‌شود — قاعدهٔ قیمت: مرجع بازار − ۱٬۰۰۰ تومان | stock=0 (موجودی واقعی فقط با استعلام انبار).
@@ -201,7 +241,7 @@ export async function ensureBootstrap(): Promise<void> {
     }
 
     // ۹) نسخهٔ سامانه — خودترمیم در برابر مرحلهٔ fix_version وِرک‌فلو
-    if (s.VERSION !== 'v1.3.3') await setSetting('VERSION', 'v1.3.3');
+    if (s.VERSION !== 'v1.3.4') await setSetting('VERSION', 'v1.3.4');
 
     done = true;
   } catch {
