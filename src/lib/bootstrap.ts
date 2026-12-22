@@ -9,6 +9,7 @@ import { PRICE_FRESH_FROM_DEFAULT } from '@/lib/constants';
 import { CATALOG_FILL_KEYS } from '@/lib/catalog1405-fill';
 import { PRODUCTS_1405, CATALOG_BASE_SOURCE } from '@/lib/catalog1405-goods';
 import { PRICE_AUDIT_14051001_ITEMS } from '@/lib/priceaudit-14051001';
+import { PRICE_AUDIT_14051001B_ITEMS } from '@/lib/priceaudit-14051001b';
 
 let done = false;
 
@@ -162,6 +163,43 @@ export async function ensureBootstrap(): Promise<void> {
       }).catch(() => undefined);
     }
 
+    // ۵ج) ممیزی قیمت ۱۴۰۵/۱۰/۰۱ — دور دوم (دستور مالک: «در مراجع بیشتری جستجو کن»):
+    //    هر قلم فقط با لسیتینگ زندهٔ قابل‌راستی‌آزمایی (ترب/ایمالز/موبایل‌ای‌آر/تکنولایف/دیجی‌کالا/تاپ‌رایان/بارگوباد/بالندر/مارکت‌بان)
+    //    بازنویسی می‌شود؛ منبع و تاریخ داخل refSource ذخیره می‌شود. اقلام بدون مرجع قابل‌استناد
+    //    دست‌نخورده ماندند و به بخش بازنگری مشترک مالک+دستیار ارجاع داده شدند.
+    if (s.PRICE_AUDIT_14051001B !== '1') {
+      const undercutB = Math.max(0, parseInt(s.GOODS_MARKET_UNDERCUT || '1000', 10) || 1000);
+      const todayB = priceStamp();
+      let fixedB = 0, missingB = 0;
+      for (const item of PRICE_AUDIT_14051001B_ITEMS) {
+        const rowB = await db.product.findUnique({ where: { key: item.key }, select: { id: true } });
+        if (!rowB) { missingB += 1; continue; }
+        const targetB = Math.max(1000, Math.round((item.refPrice - undercutB) / 1000) * 1000);
+        await db.product.update({
+          where: { id: rowB.id },
+          data: {
+            refPrice: item.refPrice,
+            refSource: item.refSource,
+            ...(item.basePrice ? { basePrice: item.basePrice, baseSource: 'بازار تهران — لسیتینگ زندهٔ ۱۴۰۵/۱۰/۱' } : {}),
+            price: targetB,
+            priceRule: 'PLAN19-MARKET-UNDERCUT',
+            priceStatus: 'ACTIVE',
+            priceDate: todayB,
+            priceUpdatedAt: new Date(),
+          },
+        });
+        fixedB += 1;
+      }
+      await setSetting('PRICE_AUDIT_14051001B', '1');
+      await db.activityLog.create({
+        data: {
+          actor: 'SYSTEM',
+          action: 'ممیزی قیمت ۱۴۰۵/۱۰/۰۱ دور دوم — فقط منابع زندهٔ قابل‌راستی‌آزمایی',
+          detail: `${fixedB} کالا با لسیتینگ زنده اصلاح شد | ${missingB} قلم یافت نشد | گریدها: A=دو منبع هم‌سو، B=یک منبع معتبر، C=مغایرت ظرفیت/مدل`,
+        },
+      }).catch(() => undefined);
+    }
+
     // ۶) پیام ۳۰ (۱۴۰۵/۰۹/۲۹) — تکمیل سبد کالا «تمام کالاها موجود باشند» (دستور مالک):
     //    کل کاتالوگ تعرفهٔ ۱۴۰۵/۹/۲۴ (PRODUCTS_1405) که معادل زنده ندارد یک‌بارمصرف به میز کالا
     //    افزوده می‌شود — قاعدهٔ قیمت: مرجع بازار − ۱٬۰۰۰ تومان | stock=0 (موجودی واقعی فقط با استعلام انبار).
@@ -241,7 +279,7 @@ export async function ensureBootstrap(): Promise<void> {
     }
 
     // ۹) نسخهٔ سامانه — خودترمیم در برابر مرحلهٔ fix_version وِرک‌فلو
-    if (s.VERSION !== 'v1.3.4') await setSetting('VERSION', 'v1.3.4');
+    if (s.VERSION !== 'v1.3.5') await setSetting('VERSION', 'v1.3.5');
 
     done = true;
   } catch {
