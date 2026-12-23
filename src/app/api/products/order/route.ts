@@ -8,7 +8,7 @@ import { isFirstInvoiceAnyDesk } from '@/lib/referral';
 import { loyaltyFor, pickDiscountAmount, LOYALTY_LABELS } from '@/lib/loyalty';
 import { queueReport, logActivity } from '@/lib/reports';
 import { formatJalaliTime } from '@/lib/jalali';
-import { HEAVY_GOODS_CATEGORIES } from '@/lib/constants';
+import { HEAVY_GOODS_CATEGORIES, MIZKALA_PUBLIC_ENABLE } from '@/lib/constants';
 import { logGeo } from '@/lib/geo';
 
 export const dynamic = 'force-dynamic';
@@ -40,6 +40,13 @@ const toThousands = (v: number) => Math.round(v / 1000) * 1000;
 
 /** POST /api/products/order → OrderResult (شکل دقیق موردانتظار Products.tsx) */
 export async function POST(req: Request) {
+  // پیام ۳۱ (۱۴۰۵/۱۰/۰۱): تا اطلاع ثانوی میز کالا غیرفعال است — هیچ سفارش کالایی پذیرفته نمی‌شود
+  if (!MIZKALA_PUBLIC_ENABLE) {
+    return NextResponse.json(
+      { error: 'DESK_DISABLED', message: 'میز کالا موقتاً غیرفعال است — ثبت سفارش کالا تا اطلاع ثانوی انجام نمی‌شود' },
+      { status: 403 }
+    );
+  }
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     const msg = parsed.error.issues[0]?.message ?? 'دادهٔ سفارش نامعتبر است';
