@@ -10,6 +10,7 @@ import { CATALOG_FILL_KEYS } from '@/lib/catalog1405-fill';
 import { PRODUCTS_1405, CATALOG_BASE_SOURCE } from '@/lib/catalog1405-goods';
 import { PRICE_AUDIT_14051001_ITEMS } from '@/lib/priceaudit-14051001';
 import { PRICE_AUDIT_14051001B_ITEMS } from '@/lib/priceaudit-14051001b';
+import { PRICE_AUDIT_14051001C_ITEMS } from '@/lib/priceaudit-14051001c';
 
 let done = false;
 
@@ -200,6 +201,44 @@ export async function ensureBootstrap(): Promise<void> {
       }).catch(() => undefined);
     }
 
+    // ۵د) ممیزی قیمت ۱۴۰۵/۱۰/۰۱ — دور سوم (دستور مالک: «خرید از ارزان‌ترین انبار، فروش به قیمت فروشگاه»):
+    //    جفت واقعی انبار↔فروشگاه در صورت وجود؛ وگرنه خرید = کف فروشگاه زندهٔ ۱۴۰۵/۱۰/۰۲–۰۳ و
+    //    فروش = خرید × (۱+حاشیهٔ منطقی ۹–۲۵٪ دسته). قطعات انبار افق: فروش = خرید انبار + حاشیه.
+    //    اقلام تعرفهٔ ژنریک بدون مدل مشخص دست‌نخورده → بازنگری مشترک مالک+دستیار.
+    if (s.PRICE_AUDIT_14051001C !== '1') {
+      const undercutC = Math.max(0, parseInt(s.GOODS_MARKET_UNDERCUT || '1000', 10) || 1000);
+      const todayC = priceStamp();
+      let fixedC = 0, missingC = 0;
+      for (const item of PRICE_AUDIT_14051001C_ITEMS) {
+        const rowC = await db.product.findUnique({ where: { key: item.key }, select: { id: true } });
+        if (!rowC) { missingC += 1; continue; }
+        const targetC = Math.max(1000, Math.round((item.refPrice - undercutC) / 1000) * 1000);
+        await db.product.update({
+          where: { id: rowC.id },
+          data: {
+            refPrice: item.refPrice,
+            refSource: item.refSource,
+            basePrice: item.basePrice,
+            baseSource: item.baseSource,
+            price: targetC,
+            priceRule: 'PLAN19-MARKET-UNDERCUT',
+            priceStatus: 'ACTIVE',
+            priceDate: todayC,
+            priceUpdatedAt: new Date(),
+          },
+        });
+        fixedC += 1;
+      }
+      await setSetting('PRICE_AUDIT_14051001C', '1');
+      await db.activityLog.create({
+        data: {
+          actor: 'SYSTEM',
+          action: 'ممیزی قیمت ۱۴۰۵/۱۰/۰۱ دور سوم — خرید انبار/فروش فروشگاه با منبع و تاریخ',
+          detail: `${fixedC} کالا به‌روزرسانی شد | ${missingC} قلم یافت نشد | ۳۲ قلم تعرفهٔ ژنریک → بازنگری مشترک | لیست کامل: ChiziNi-Price-List-Buy-Sell-14051003.xlsx`,
+        },
+      }).catch(() => undefined);
+    }
+
     // ۶) پیام ۳۰ (۱۴۰۵/۰۹/۲۹) — تکمیل سبد کالا «تمام کالاها موجود باشند» (دستور مالک):
     //    کل کاتالوگ تعرفهٔ ۱۴۰۵/۹/۲۴ (PRODUCTS_1405) که معادل زنده ندارد یک‌بارمصرف به میز کالا
     //    افزوده می‌شود — قاعدهٔ قیمت: مرجع بازار − ۱٬۰۰۰ تومان | stock=0 (موجودی واقعی فقط با استعلام انبار).
@@ -279,7 +318,7 @@ export async function ensureBootstrap(): Promise<void> {
     }
 
     // ۹) نسخهٔ سامانه — خودترمیم در برابر مرحلهٔ fix_version وِرک‌فلو
-    if (s.VERSION !== 'v1.3.5') await setSetting('VERSION', 'v1.3.5');
+    if (s.VERSION !== 'v1.3.6') await setSetting('VERSION', 'v1.3.6');
 
     done = true;
   } catch {
