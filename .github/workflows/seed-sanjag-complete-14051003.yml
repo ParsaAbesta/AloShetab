@@ -1,0 +1,61 @@
+name: seed-sanjag-complete-14051003
+
+# پیام ۳۳ (۱۴۰۵/۱۰/۰۳) — seed یک‌بارمصرف کامل‌سازی میز خدمات با درخت سنجاق
+# پس‌زمینه: نوشتن ~۷۶۰ خدمت + ~۵٬۲۰۰ ریزجزئیات داخل Cloudflare Worker به سقف منابع (1102) می‌خورد؛
+# این job همان گام bootstrap ۷ه را مستقیم روی Neon اجرا می‌کند و پرچم پایانی را می‌گذارد.
+# اجرا: فقط دستی — Actions ← seed-sanjag-complete-14051003 ← Run workflow
+# نیازمندی: secret DATABASE_URL (همان که deploy استفاده می‌کند)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: seed-sanjag-complete
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Prepare postgres schema (same adaptation as deploy)
+        run: |
+          cp prisma/schema.prisma prisma/schema.postgres.prisma
+          sed -i 's/provider = "sqlite"/provider = "postgresql"/' prisma/schema.postgres.prisma
+
+      - name: Generate client
+        run: npx prisma generate --schema prisma/schema.postgres.prisma
+
+      - name: Check DATABASE_URL secret
+        run: |
+          DB_URL="${{ secrets.DATABASE_URL }}"
+          case "$DB_URL" in
+            postgresql://*) echo "secret present (prefix ok)" ;;
+            *) echo "::error::DATABASE_URL secret missing or wrong scheme" ; exit 1 ;;
+          esac
+
+      - name: Run sanjag-complete seed
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: node scripts/seed-sanjag-complete.mjs
+
+      - name: Evidence
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          npx prisma db execute --schema prisma/schema.postgres.prisma --stdin <<'SQL' || true
+          SELECT 'active-services' AS k, COUNT(*) AS v FROM "Service" WHERE active = true AND edition = 'IRAN'
+          UNION ALL SELECT 'service-details', COUNT(*) FROM "ServiceDetail"
+          UNION ALL SELECT 'flag', COUNT(*) FROM "Setting" WHERE key = 'SANJAG_CATALOG_COMPLETE_14051003' AND value = '1';
+          SQL
