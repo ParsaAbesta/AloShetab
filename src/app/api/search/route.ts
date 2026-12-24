@@ -35,7 +35,12 @@ export async function GET(req: Request) {
       const [services, products, parts] = await Promise.all([
         db.service.findMany({
           where: { active: true },
-          orderBy: { sortOrder: 'asc' },
+          // پیام ۳۵: فقط ستون‌های لازم برای جستجو — بار DB/حافظهٔ isolate نصف می‌شود
+          select: {
+            key: true, nameFa: true, nameEn: true, descFa: true, icon: true,
+            baseRate: true, isMisc: true, percentValue: true, currency: true,
+            edition: true, category: true, subcategory: true,
+          },
         }),
         // پیام ۳۱/۳۳: میز کالا غیرفعال → پرس‌وجوی کالا اصلاً اجرا نمی‌شود
         MIZKALA_PUBLIC_ENABLE
