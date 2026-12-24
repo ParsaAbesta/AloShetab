@@ -3,7 +3,10 @@
 // همهٔ مبالغ «تومان» و نرخ پایهٔ سقف بازار تهران در تاریخ ۱۴۰۵/۰۹/۲۴ هستند؛
 // موتور قیمت‌گذاری (pricing.ts) ضرایب روز/ساعت/حالت را روی همین نرخ‌ها می‌نشیند.
 // بروزرسانی ۱۴۰۵/۰۹/۲۵: تعدیل +۳٪ نوسان بازار روی نرخ‌های مبنای ۱۴۰۵/۹/۲۴ (گرد به ۵٬۰۰۰ تومان)
-// تاریخ اعمال تعرفه: ۱۴۰۵/۹/۲۴ → بروزرسانی: ۱۴۰۵/۰۹/۲۵
+// بروزرسانی ۱۴۰۵/۱۰/۰۳ (پیام ۳۳): اصلاح نرخ خدمات پرتقاضا بر اساس جدول «قیمت میانهٔ بازار»
+//   سایت سنجاق (sanjagh.pro) در تاریخ ۱۴۰۵/۱۰/۰۳ — مبنای نرخ: سقف بازهٔ سنجاق؛
+//   و افزودن ریزجزئیات سنجاق در catalog1405-sanjag-14051003.ts
+// تاریخ اعمال تعرفه: ۱۴۰۵/۹/۲۴ → بروزرسانی: ۱۴۰۵/۱۰/۰۳
 
 export interface ServiceSeed {
   key: string;
@@ -49,9 +52,9 @@ export const SERVICES_1405: ServiceSeed[] = [
   // ═══ تأسیسات و مکانیکی ═══
   { key: 't1405-s025', nameFa: 'لوله‌بازکنی اضطراری (شبانه‌روزی)', nameEn: 'Emergency Drain Opening', descFa: 'لوله‌بازکنی با فنر و دستگاه لیزری، امداد ۲۴ ساعته', descEn: 'Emergency drain opening service', icon: 'wrench', baseRate: 1855000, remoteCapable: false, category: 'تأسیسات و مکانیکی', subcategory: 'تخلیه چاه و لوله' },
   { key: 't1405-s026', nameFa: 'تشخیص و رفع نشتی آب', nameEn: 'Leak Detection & Repair', descFa: 'تشخیص نشتی با دستگاه، رفع ترکیدگی و جوشکاری لوله', descEn: 'Water leak detection and pipe repair', icon: 'wrench', baseRate: 2060000, remoteCapable: false, category: 'تأسیسات و مکانیکی', subcategory: 'لوله‌کشی' },
-  { key: 't1405-s027', nameFa: 'لوله‌کشی آب و فاضلاب ساختمان', nameEn: 'Plumbing Installation', descFa: 'لوله‌کشی کامل آب، گاز و فاضلاب پروژه‌های عمرانی', descEn: 'Full plumbing installation for buildings', icon: 'wrench', baseRate: 6180000, remoteCapable: false, category: 'تأسیسات و مکانیکی', subcategory: 'لوله‌کشی' },
-  { key: 't1405-s028', nameFa: 'نصب و سرویس پکیج و شوفاژ', nameEn: 'Boiler Installation & Service', descFa: 'نصب پکیج، شارژ شوفاژ و رفع ایراد احتراق', descEn: 'Boiler installation and service', icon: 'thermometer', baseRate: 2680000, remoteCapable: false, category: 'تأسیسات و مکانیکی', subcategory: 'سرمایش و گرمایش' },
-  { key: 't1405-s029', nameFa: 'نصب کولر گازی (اسپلیت)', nameEn: 'Split AC Installation', descFa: 'نصب اسپلیت تا ۳۶هزار، کانال‌کشی و وکیوم‌گیری اصولی', descEn: 'Split air conditioner installation', icon: 'thermometer', baseRate: 2470000, remoteCapable: false, category: 'تأسیسات و مکانیکی', subcategory: 'سرمایش و گرمایش' },
+  { key: 't1405-s027', nameFa: 'لوله‌کشی آب و فاضلاب ساختمان', nameEn: 'Plumbing Installation', descFa: 'لوله‌کشی کامل آب، گاز و فاضلاب پروژه‌های عمرانی', descEn: 'Full plumbing installation for buildings', icon: 'wrench', baseRate: 5000000, remoteCapable: false, category: 'تأسیسات و مکانیکی', subcategory: 'لوله‌کشی' },
+  { key: 't1405-s028', nameFa: 'نصب و سرویس پکیج و شوفاژ', nameEn: 'Boiler Installation & Service', descFa: 'نصب پکیج، شارژ شوفاژ و رفع ایراد احتراق', descEn: 'Boiler installation and service', icon: 'thermometer', baseRate: 4500000, remoteCapable: false, category: 'تأسیسات و مکانیکی', subcategory: 'سرمایش و گرمایش' },
+  { key: 't1405-s029', nameFa: 'نصب کولر گازی (اسپلیت)', nameEn: 'Split AC Installation', descFa: 'نصب اسپلیت تا ۳۶هزار، کانال‌کشی و وکیوم‌گیری اصولی', descEn: 'Split air conditioner installation', icon: 'thermometer', baseRate: 4000000, remoteCapable: false, category: 'تأسیسات و مکانیکی', subcategory: 'سرمایش و گرمایش' },
   { key: 't1405-s030', nameFa: 'شارژ گاز و سرویس کولر گازی', nameEn: 'AC Gas Charge & Service', descFa: 'شارژ گاز R410/R22، سرویس فیلتر و رفع نشتی', descEn: 'AC gas charging and maintenance', icon: 'thermometer', baseRate: 1955000, remoteCapable: false, category: 'تأسیسات و مکانیکی', subcategory: 'سرمایش و گرمایش' },
   { key: 't1405-s031', nameFa: 'نصب و راه‌اندازی VRF و چیلر', nameEn: 'VRF & Chiller Setup', descFa: 'پروژه‌های سرمایش مرکزی VRF، چیلر و فن‌کویل', descEn: 'Central VRF and chiller projects', icon: 'thermometer', baseRate: 15450000, remoteCapable: false, category: 'تأسیسات و مکانیکی', subcategory: 'سرمایش و گرمایش' },
   { key: 't1405-s032', nameFa: 'نصب و سرویس هواساز و ایرواشر', nameEn: 'AHU & Air Washer', descFa: 'نصب، راه‌اندازی و سرویس دوره‌ای هواساز و ایرواشر صنعتی', descEn: 'Air handling unit installation and service', icon: 'thermometer', baseRate: 8240000, remoteCapable: false, category: 'تأسیسات و مکانیکی', subcategory: 'تهویه مطبوع' },
@@ -81,9 +84,9 @@ export const SERVICES_1405: ServiceSeed[] = [
 
   // ═══ حمل‌ونقل و جابه‌جایی ═══
   { key: 't1405-s054', nameFa: 'اتوبار و باربری شهری', nameEn: 'City Moving & Trucking', descFa: 'حمل اثاثیه با کامیون/نیسان بیمه‌شده درون‌شهری', descEn: 'Insured city furniture moving', icon: 'truck', baseRate: 2060000, remoteCapable: false, category: 'حمل‌ونقل و جابه‌جایی', subcategory: 'اتوبار' },
-  { key: 't1405-s055', nameFa: 'بسته‌بندی حرفه‌ای اثاثیه', nameEn: 'Professional Packing', descFa: 'بسته‌بندی کارتن، نایلون حبابدار و پالت لوازم شکستنی', descEn: 'Professional furniture packing', icon: 'truck', baseRate: 3090000, remoteCapable: false, category: 'حمل‌ونقل و جابه‌جایی', subcategory: 'اتوبار' },
-  { key: 't1405-s056', nameFa: 'کارگر اسباب‌کشی', nameEn: 'Moving Labor', descFa: 'کارگر بارکشی آموزش‌دیده، ساعت ۶ صبح تا ۱۲ شب', descEn: 'Trained moving labor crew', icon: 'truck', baseRate: 1235000, remoteCapable: false, category: 'حمل‌ونقل و جابه‌جایی', subcategory: 'اتوبار' },
-  { key: 't1405-s057', nameFa: 'وانت بار شهری', nameEn: 'Pickup Truck Hauling', descFa: 'حمل بار سبک با وانت، دسترسی سریع درون‌شهری', descEn: 'Light cargo pickup truck service', icon: 'truck', baseRate: 1030000, remoteCapable: false, category: 'حمل‌ونقل و جابه‌جایی', subcategory: 'اتوبار' },
+  { key: 't1405-s055', nameFa: 'بسته‌بندی حرفه‌ای اثاثیه', nameEn: 'Professional Packing', descFa: 'بسته‌بندی کارتن، نایلون حبابدار و پالت لوازم شکستنی', descEn: 'Professional furniture packing', icon: 'truck', baseRate: 2000000, remoteCapable: false, category: 'حمل‌ونقل و جابه‌جایی', subcategory: 'اتوبار' },
+  { key: 't1405-s056', nameFa: 'کارگر اسباب‌کشی', nameEn: 'Moving Labor', descFa: 'کارگر بارکشی آموزش‌دیده، ساعت ۶ صبح تا ۱۲ شب', descEn: 'Trained moving labor crew', icon: 'truck', baseRate: 2000000, remoteCapable: false, category: 'حمل‌ونقل و جابه‌جایی', subcategory: 'اتوبار' },
+  { key: 't1405-s057', nameFa: 'وانت بار شهری', nameEn: 'Pickup Truck Hauling', descFa: 'حمل بار سبک با وانت، دسترسی سریع درون‌شهری', descEn: 'Light cargo pickup truck service', icon: 'truck', baseRate: 1400000, remoteCapable: false, category: 'حمل‌ونقل و جابه‌جایی', subcategory: 'اتوبار' },
   { key: 't1405-s058', nameFa: 'باربری بین‌شهری', nameEn: 'Intercity Freight', descFa: 'حمل بار بین‌شهری بیمه‌شده، تریلی و کامیونت', descEn: 'Insured intercity freight', icon: 'truck', baseRate: 6180000, remoteCapable: false, category: 'حمل‌ونقل و جابه‌جایی', subcategory: 'باربری' },
   { key: 't1405-s059', nameFa: 'اجاره جرثقیل و بالابر', nameEn: 'Crane & Lift Rental', descFa: 'اجاره جرثقیل ۵ تا ۱۵ تن و بالابر متحرک با اپراتور', descEn: 'Crane and lift rental with operator', icon: 'truck', baseRate: 12360000, remoteCapable: false, category: 'حمل‌ونقل و جابه‌جایی', subcategory: 'ماشین‌آلات سنگین' },
   { key: 't1405-s060', nameFa: 'اجاره بیل مکانیکی و لودر', nameEn: 'Excavator & Loader Rental', descFa: 'اجاره بیل مکانیکی، لودر و بولدوزر با راننده برای گودبرداری', descEn: 'Excavator and loader rental', icon: 'truck', baseRate: 15450000, remoteCapable: false, category: 'حمل‌ونقل و جابه‌جایی', subcategory: 'ماشین‌آلات سنگین' },
@@ -108,7 +111,7 @@ export const SERVICES_1405: ServiceSeed[] = [
   { key: 't1405-s077', nameFa: 'تعمیر ساعت هوشمند و ایرپاد', nameEn: 'Smartwatch & Earbud Repair', descFa: 'تعمیر ساعت هوشمند، ایرپاد و هندزفری بلوتوثی', descEn: 'Smartwatch and wireless earbud repair', icon: 'cpu', baseRate: 1545000, remoteCapable: false, category: 'تعمیرات لوازم', subcategory: 'کالای دیجیتال' },
 
   // ═══ نظافت و بهداشت ═══
-  { key: 't1405-s078', nameFa: 'نظافت منزل', nameEn: 'Home Cleaning', descFa: 'نظافت کامل منزل با مواد استاندارد و تیم زن/مرد', descEn: 'Full home cleaning service', icon: 'sparkles', baseRate: 1030000, remoteCapable: false, category: 'نظافت و بهداشت', subcategory: 'نظافت' },
+  { key: 't1405-s078', nameFa: 'نظافت منزل', nameEn: 'Home Cleaning', descFa: 'نظافت کامل منزل با مواد استاندارد و تیم زن/مرد', descEn: 'Full home cleaning service', icon: 'sparkles', baseRate: 1500000, remoteCapable: false, category: 'نظافت و بهداشت', subcategory: 'نظافت' },
   { key: 't1405-s079', nameFa: 'نظافت شرکت و محل کار', nameEn: 'Office Cleaning', descFa: 'نظافت اداری، قرارداد روزانه/هفتگی با جانمایی', descEn: 'Office cleaning contracts', icon: 'sparkles', baseRate: 1440000, remoteCapable: false, category: 'نظافت و بهداشت', subcategory: 'نظافت' },
   { key: 't1405-s080', nameFa: 'نظافت راه‌پله و مشاعات', nameEn: 'Stairway Cleaning', descFa: 'نظافت راه‌پله، پارکینگ و فضای مشاع ساختمان', descEn: 'Stairway and common area cleaning', icon: 'sparkles', baseRate: 825000, remoteCapable: false, category: 'نظافت و بهداشت', subcategory: 'نظافت' },
   { key: 't1405-s081', nameFa: 'فینیشینگ و نظافت پس از ساخت', nameEn: 'Post-Construction Cleaning', descFa: 'فینیشینگ ساختمان نو، حذف گچ و خاک پوسته', descEn: 'Post-construction deep cleaning', icon: 'sparkles', baseRate: 2575000, remoteCapable: false, category: 'نظافت و بهداشت', subcategory: 'نظافت' },
@@ -244,5 +247,10 @@ export const SERVICES_1405: ServiceSeed[] = [
   { key: 't1405-s192', nameFa: 'تربیت و آموزش سگ', nameEn: 'Dog Training', descFa: 'تربیت رفتاری و اطاعت‌پذیری سگ با متد مثبت — پکیج از', descEn: 'Positive-reinforcement dog training', icon: 'paw', baseRate: 6180000, remoteCapable: false, category: 'دامپزشکی و حیوانات', subcategory: 'تربیت' },
   { key: 't1405-s193', nameFa: 'آکواریوم‌سازی و نگهداری آبزیان', nameEn: 'Aquarium Setup', descFa: 'ساخت و راه‌اندازی آکواریوم، قرارداد نگهداری ماهانه', descEn: 'Aquarium setup and maintenance', icon: 'paw', baseRate: 3090000, remoteCapable: false, category: 'دامپزشکی و حیوانات', subcategory: 'آکواریوم' },
   { key: 't1405-s194', nameFa: 'آرایش و توده‌کشی حیوانات', nameEn: 'Pet Grooming', descFa: 'گرومینگ تخصصی، توده‌کشی و حمایت بهداشتی حیوانات', descEn: 'Pet grooming and hygiene service', icon: 'paw', baseRate: 720000, remoteCapable: false, category: 'دامپزشکی و حیوانات', subcategory: 'پانسیون' },
+
+  // ═══ تکمیل خدمات پرتقاضا — الگوبرداری از درخت خدمات سنجاق (۱۴۰۵/۱۰/۰۳) ═══
+  { key: 't1405-s195', nameFa: 'برق‌کاری و خرده‌کاری برق', nameEn: 'Electrical Work & Minor Repairs', descFa: 'رفع اتصالی، سیم‌کشی خرده‌کاری، نصب کلید و پریز، تابلو برق منزل و مغازه', descEn: 'Fault fixing, minor wiring, switch and socket installation', icon: 'zap', baseRate: 1000000, remoteCapable: false, category: 'برق و ایمنی', subcategory: 'برق‌کاری' },
+  { key: 't1405-s196', nameFa: 'سرویس کولر آبی', nameEn: 'Evaporative Cooler Service', descFa: 'سرویس کامل کولر آبی، شست‌وشوی فیلترها و نصب هواکش', descEn: 'Full evaporative cooler service and filter cleaning', icon: 'wind', baseRate: 1500000, remoteCapable: false, category: 'تأسیسات و مکانیکی', subcategory: 'سرمایش و گرمایش' },
+  { key: 't1405-s197', nameFa: 'نصب لوستر و روشنایی', nameEn: 'Chandelier & Lighting Installation', descFa: 'نصب و سربندی لوستر، چراغ توکار و روکار و نورپردازی داخلی', descEn: 'Chandelier, recessed and surface lighting installation', icon: 'zap', baseRate: 1000000, remoteCapable: false, category: 'برق و ایمنی', subcategory: 'برق‌کاری' },
 ];
 

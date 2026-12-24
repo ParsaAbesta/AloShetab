@@ -179,19 +179,11 @@ jobs:
           node scripts/seed_p14.mjs
           node scripts/seed_p14_contacts.mjs
 
-      # پیام ۲۳: دسته‌بندی خدمت‌ازما/آچاره (۱۲ دسته + زیرشاخه) + نرخ‌های بروز + کالاهای جدید + میز محصولات —
-      # idempotent و غیرمخرب؛ در هر دیپلوی اجرا می‌شود
-      - name: Apply prices & categories update (msg-23)
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: node scripts/seed_p23_14050914b.mjs
-
-      # پیام ۲۷ (v11): تکمیل ۱۰۴ خدمت + نام‌گذاری فارسی + ۸۳۴ زیرشاخهٔ قیمت ۱۴۰۵/۰۹/۱۵ +
-      # تأیید/اصلاح قیمت کالاها + VERSION v1.1 — idempotent و غیرمخرب
-      - name: Apply v11 catalog & pricing (msg-27)
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: node scripts/seed_p24_v11_14050915.mjs
+      # پیام ۳۳ (۱۴۰۵/۱۰/۰۳): seedهای دیپلوی قدیمی (seed_p23/seed_p24/seed_p25/seed_p26) از وِرک‌فلو حذف شدند.
+      #   علت: این seedها در «هر» دیپلوی نرخ خدمات/کالاها را با دادهٔ کهنهٔ ۱۴۰۵/۰۹ بازنویسی می‌کردند و
+      #   نتیجهٔ ممیزی‌های قیمت (SERVICE_AUDIT_14051003 پیام ۳۲ و SANJAG_CATALOG_14051003 پیام ۳۳) را می‌خوردند.
+      #   تنها مرجع نرخ از این پس بوت‌استراپ یک‌بارمصرف داخل برنامه است (پرچم‌دار، provenance کامل).
+      #   برای راه‌اندازی دیتابیس نو همان مسیر SEED_FULL=1 باقی است.
 
       # سفارش‌گیر (SG) v0.2: کاتالوگ ۲۵ خدمت + ۱۲۴ ریزخدمت — idempotent و غیرمخرب
       - name: Apply SG v0.2 order-desk catalog
@@ -199,19 +191,8 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: node scripts/seed_sg_v0.2.mjs
 
-      # میز خدمات (v1.2): تکمیل کاتالوگ با الگوی آچاره/خدمت‌ازما — ۴۷ خدمت + ۱۴۶ زیرشاخه ۱۴۰۵/۰۹/۱۸
-      # idempotent و غیرمخرب؛ در هر دیپلوی اجرا می‌شود
-      - name: Apply v1.2 services desk (achareh/khedmatazma model)
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: node scripts/seed_p25_achaareh_14050918.mjs
-
-      # میز کالا (v1.2): الگوی انبار کامپیوتر افق + قیمت مرجع دیجی‌کالا/ترب/تکنولایف — ۲۰ کالای جدید
-      # idempotent و غیرمخرب؛ VERSION → v1.2
-      - name: Apply v1.2 goods desk (Ofogh warehouse + Digikala prices)
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: node scripts/seed_p26_goods_ofogh_14050918.mjs
+      # میز خدمات/میز کالا (v1.2) — حذف‌شده در پیام ۳۳: seed_p25 (خدمات آچاره، active:true بازنویسی می‌کرد)
+      # و seed_p26 (کالای افق) هر دیپلوی داده را به عقب برمی‌گرداند؛ به توضیح بالا مراجعه شود.
 
       - name: Install Bun (OpenNext build layer runs `bun run build` - repo has bun.lock)
         run: npm install -g bun --no-audit --no-fund

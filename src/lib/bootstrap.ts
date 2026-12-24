@@ -12,6 +12,8 @@ import { PRICE_AUDIT_14051001_ITEMS } from '@/lib/priceaudit-14051001';
 import { PRICE_AUDIT_14051001B_ITEMS } from '@/lib/priceaudit-14051001b';
 import { PRICE_AUDIT_14051001C_ITEMS } from '@/lib/priceaudit-14051001c';
 import { SERVICE_AUDIT_14051003_ITEMS } from '@/lib/priceaudit-services-14051003';
+import { SERVICES_1405 } from '@/lib/catalog1405-services';
+import { SANJAG_DETAILS_14051003 } from '@/lib/catalog1405-sanjag-14051003';
 
 let done = false;
 
@@ -271,6 +273,64 @@ export async function ensureBootstrap(): Promise<void> {
       }).catch(() => undefined);
     }
 
+    // ۵و) پیام ۳۳ (۱۴۰۵/۱۰/۰۳) — بازسازی کامل میز خدمات بر پایهٔ درخت سنجاق (دستور مالک:
+    //    «هنوز هم بعضی قیمت‌ها و تعداد خدمات در بخش جستجو باگ دارد — با توجه به سایت سنجاق اصلاح و تکمیل کن»):
+    //    ۱) کل تعرفهٔ t1405 (catalog1405-services.ts — درخت سنجاق/آچاره، ۱۹۷ خدمت با اصلاح نرخ ۱۴۰۵/۱۰/۰۳
+    //       از جداول «قیمت میانهٔ بازار» sanjagh.pro) upsert می‌شود — غایب ساخته، موجود نرخ/نام/دسته‌اش بروز.
+    //    ۲) ریزجزئیات سنجاق خدمات پرتقاضا (SANJAG_DETAILS_14051003) افزوده می‌شود — همنام دوباره ساخته نمی‌شود.
+    //    ۳) خدمات قدیمی نسخهٔ ایران خارج از درخت t1405 (ach-*/c*/cpc/sws/nc/misc/ai-*) غیرفعال می‌شوند؛
+    //       رکوردها برای سفارش‌های تاریخی باقی می‌مانند و چیزی حذف نمی‌شود.
+    //    ۴) هر خدمت ساخته‌شدهٔ هوش مصنوعی (aiGenerated/pendingReview) در هر دو نسخه غیرفعال می‌شود.
+    //    علت ضرورت: seedهای دیپلوی (seed_p23/p24/p25) در هر دیپلوی نرخ‌ها را با دادهٔ قدیمی بازنویسی می‌کردند
+    //       و نتیجهٔ ممیزی پیام ۳۲ را می‌خوردند — از همین نسخه آن seedها از وِرک‌فلو حذف شده‌اند و
+    //       تنها مرجع نرخ میز خدمات، همین تعرفهٔ داخل بوت‌استراپ است.
+    if (s.SANJAG_CATALOG_14051003 !== '1') {
+      const BASIS_SJ = ' — تعرفهٔ سقف بازار تهران، اصلاح ۱۴۰۵/۱۰/۰۳ بر اساس جدول قیمت سنجاق (sanjagh.pro)';
+      let madeS = 0, upS = 0, detMade = 0, detSkip = 0;
+      for (const it of SERVICES_1405) {
+        const dataS = {
+          nameFa: it.nameFa, nameEn: it.nameEn,
+          descFa: `${it.descFa}${BASIS_SJ}`, descEn: it.descEn,
+          icon: it.icon, baseRate: it.baseRate, remoteCapable: it.remoteCapable,
+          category: it.category, subcategory: it.subcategory,
+          active: true, edition: 'IRAN', currency: 'IRT',
+        };
+        const ex = await db.service.findUnique({ where: { key: it.key }, select: { id: true } });
+        if (ex) {
+          await db.service.update({ where: { id: ex.id }, data: dataS });
+          upS += 1;
+        } else {
+          await db.service.create({ data: { key: it.key, ...dataS, isMisc: false, sortOrder: 200 } });
+          madeS += 1;
+        }
+      }
+      for (const d of SANJAG_DETAILS_14051003) {
+        const sv = await db.service.findUnique({ where: { key: d.serviceKey }, select: { id: true } });
+        if (!sv) { detSkip += 1; continue; }
+        const dup = await db.serviceDetail.findFirst({ where: { serviceId: sv.id, nameFa: d.nameFa }, select: { id: true } });
+        if (dup) { detSkip += 1; continue; }
+        const cnt = await db.serviceDetail.count({ where: { serviceId: sv.id } });
+        await db.serviceDetail.create({ data: { serviceId: sv.id, nameFa: d.nameFa, nameEn: d.nameEn, price: d.price, sortOrder: cnt, active: true } });
+        detMade += 1;
+      }
+      const legacyOff = await db.service.updateMany({
+        where: { edition: 'IRAN', active: true, key: { not: { startsWith: 't1405-' } } },
+        data: { active: false },
+      });
+      const aiOff = await db.service.updateMany({
+        where: { OR: [{ aiGenerated: true }, { pendingReview: true }] },
+        data: { active: false, pendingReview: false },
+      });
+      await setSetting('SANJAG_CATALOG_14051003', '1');
+      await db.activityLog.create({
+        data: {
+          actor: 'SYSTEM',
+          action: 'بازسازی میز خدمات بر پایهٔ درخت سنجاق (۱۴۰۵/۱۰/۰۳) — پیام ۳۳',
+          detail: `${madeS} خدمت ساخته | ${upS} خدمت بروز | ${detMade} ریزجزئیات سنجاق افزوده (${detSkip} همنام/بی‌خدمت رد شد) | ${legacyOff.count} خدمت قدیمی غیرفعال | ${aiOff.count} خدمت هوش‌مصنوعی غیرفعال`,
+        },
+      }).catch(() => undefined);
+    }
+
     // ۶) پیام ۳۰ (۱۴۰۵/۰۹/۲۹) — تکمیل سبد کالا «تمام کالاها موجود باشند» (دستور مالک):
     //    کل کاتالوگ تعرفهٔ ۱۴۰۵/۹/۲۴ (PRODUCTS_1405) که معادل زنده ندارد یک‌بارمصرف به میز کالا
     //    افزوده می‌شود — قاعدهٔ قیمت: مرجع بازار − ۱٬۰۰۰ تومان | stock=0 (موجودی واقعی فقط با استعلام انبار).
@@ -350,8 +410,8 @@ export async function ensureBootstrap(): Promise<void> {
     }
 
     // ۹) نسخهٔ سامانه — خودترمیم در برابر مرحلهٔ fix_version وِرک‌فلو
-    // پیام ۳۳ (۱۴۰۵/۱۰/۰۳): رفع باگ جستجوی میز خدمات + الگوبرداری از سنجاق + حذف دخالت هوش مصنوعی از سایت
-    if (s.VERSION !== 'v1.3.8') await setSetting('VERSION', 'v1.3.8');
+    // پیام ۳۳ (۱۴۰۵/۱۰/۰۳): بازسازی میز خدمات بر پایهٔ سنجاق + جلوگیری از بازنویسی نرخ‌ها توسط seedهای دیپلوی
+    if (s.VERSION !== 'v1.4.0') await setSetting('VERSION', 'v1.4.0');
 
     done = true;
   } catch {
