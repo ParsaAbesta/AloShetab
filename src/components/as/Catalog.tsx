@@ -10,7 +10,7 @@ import { useAs } from './store';
 import { t, type Lang } from './i18n';
 import { money, faDigits, curLabel, ServiceIconView, svcDesc, svcName, type ServiceLite, type ServiceDetailLite } from './util';
 import { ArtTile, ArtWatermark, subjectForService } from './artwork'; // پیام ۲۷ (v11): آیکون طراحی‌شدهٔ هر خدمت
-import { normalizeFa, scoreDoc, rankDocs, prepareQuery, SEARCH_MIN_SCORE } from '@/lib/searchEngine'; // پیام ۳۳/۳۵: موتور مشترک جستجو
+import { normalizeFa, scoreDoc, rankDocs, preNormDoc, prepareQuery, SEARCH_MIN_SCORE } from '@/lib/searchEngine'; // پیام ۳۳/۳۵: موتور مشترک جستجو
 import { MIZKALA_PUBLIC_ENABLE } from '@/lib/constants'; // پیام ۳۱/۳۳: چیپ «کالاهای مرتبط» فقط وقتی میز کالا روشن است
 import { GetAppSection } from './GetApp';
 import { Button } from '@/components/ui/button';
@@ -623,13 +623,20 @@ export default function Catalog() {
     return seen.sort(FA_COLLATOR.compare);
   }, [services, cat]);
 
+  // پیام ۳۵: نرمال‌سازی یک‌بارهٔ فهرست برای جستجو (_n) — CPU هر کلید تایپ فقط امتیازدهی سبک، تایپ روان
+  const searchIndex = useMemo(() => {
+    if (!services) return null;
+    for (const s of services) preNormDoc(s);
+    return services;
+  }, [services]);
+
   // پیام ۳۵: رتبه‌بندی پله‌ای مشترک با /api/search — عبارت دقیق > واژهٔ ممتاز > واژهٔ عمومی > مترادف‌ها
   const filtered = useMemo(() => {
-    if (!services) return [];
-    const inScope = services.filter((s) => (!cat || s.category === cat) && (!sub || s.subcategory === sub));
+    if (!searchIndex) return [];
+    const inScope = searchIndex.filter((s) => (!cat || s.category === cat) && (!sub || s.subcategory === sub));
     if (!dq.trim()) return inScope;
     return rankDocs(inScope, dq);
-  }, [services, cat, sub, dq]);
+  }, [searchIndex, cat, sub, dq]);
 
   // دسته‌های منطبق با پرس‌وجوی جاری — چیپ‌های فیلتر زیر جستجو (مرتب الفبایی؛ همان آستانهٔ فهرست اصلی)
   const matchedCats = useMemo(() => {

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { cachedJson } from '@/lib/edgeCache';
 import { MIZKALA_PUBLIC_ENABLE } from '@/lib/constants';
-import { rankDocs } from '@/lib/searchEngine';
+import { rankDocs, preNormDoc } from '@/lib/searchEngine';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,27 +32,38 @@ export async function GET(req: Request) {
   if (q.length < 2) return NextResponse.json({ results: [], empty: false });
   try {
     const { data } = await cachedJson(`search:${q.toLowerCase()}`, 60_000, async () => {
-      const [services, products, parts] = await Promise.all([
-        db.service.findMany({
-          where: { active: true },
-          // پیام ۳۵: فقط ستون‌های لازم برای جستجو — بار DB/حافظهٔ isolate نصف می‌شود
-          select: {
-            key: true, nameFa: true, nameEn: true, descFa: true, icon: true,
-            baseRate: true, isMisc: true, percentValue: true, currency: true,
-            edition: true, category: true, subcategory: true,
-          },
-        }),
-        // پیام ۳۱/۳۳: میز کالا غیرفعال → پرس‌وجوی کالا اصلاً اجرا نمی‌شود
-        MIZKALA_PUBLIC_ENABLE
-          ? db.product.findMany({
-              where: { active: true },
-              orderBy: { sortOrder: 'asc' },
-            })
-          : Promise.resolve([] as never[]),
-        MIZKALA_PUBLIC_ENABLE
-          ? db.part.findMany({ where: { active: true } })
-          : Promise.resolve([] as never[]),
-      ]);
+      // پیام ۳۵: فهرست مشترک همهٔ پرس‌وجوها — یک findMany به ازای هر isolate در هر ۶۰ ثانیه؛
+      // نرمال‌سازی هم یک‌بار (preNormDoc) — CPU هر پرس‌وجو به امتیازدهی سبک محدود می‌شود
+      // (باگ ۱۱۰۱: findMany کامل × نرمال‌سازی مکرر روی ۱٬۰۶۵ ردیف در سقف CPU Worker می‌خورد).
+      const { data: docs } = await cachedJson('search-index', 60_000, async () => {
+        const [services, products, parts] = await Promise.all([
+          db.service.findMany({
+            where: { active: true },
+            // پیام ۳۵: فقط ستون‌های لازم برای جستجو
+            select: {
+              key: true, nameFa: true, nameEn: true, descFa: true, icon: true,
+              baseRate: true, isMisc: true, percentValue: true, currency: true,
+              edition: true, category: true, subcategory: true,
+            },
+          }),
+          // پیام ۳۱/۳۳: میز کالا غیرفعال → پرس‌وجوی کالا اصلاً اجرا نمی‌شود
+          MIZKALA_PUBLIC_ENABLE
+            ? db.product.findMany({
+                where: { active: true },
+                select: { key: true, nameFa: true, nameEn: true, descFa: true, icon: true, price: true, category: true, brand: true, model: true },
+              })
+            : Promise.resolve([] as never[]),
+          MIZKALA_PUBLIC_ENABLE
+            ? db.part.findMany({ where: { active: true }, select: { key: true, nameFa: true, nameEn: true, icon: true, basePrice: true, category: true } })
+            : Promise.resolve([] as never[]),
+        ]);
+        return {
+          services: services.map((s) => preNormDoc(s)),
+          products: products.map((p) => preNormDoc(p)),
+          parts: parts.map((p) => preNormDoc(p)),
+        };
+      });
+      const { services, products, parts } = docs;
 
       // پیام ۳۵: موتور رتبه‌بندی واحد (rankDocs) — همان ترتیبی که مشتری در میز خدمات می‌بیند
       const svcHits = rankDocs(services, q, 8).map((s): Hit => ({

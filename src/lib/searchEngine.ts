@@ -146,13 +146,28 @@ export const SEARCH_MAX_RESULTS = 36;
 /** سقف نتایج «فقط واژهٔ عمومی» (پلهٔ ۳) — دنبالهٔ فهرست را پرنویز نمی‌کند */
 export const COMMON_ONLY_MAX = 12;
 
-/** سند سبک برای امتیازدهی — خدمت/کالا/قطعه هر سه با همین قالب امتیاز می‌گیرند */
+/** سند سبک برای امتیازدهی — خدمت/کالا/قطعه هر سه با همین قالب امتیاز می‌گیرند.
+ *  _n — فیلدهای نرمال‌شدهٔ از پیش‌محاسبه (پیام ۳۵): یک‌بار به ازای کل فهرست نرمال می‌شود،
+ *  نه به ازای هر پرس‌وجو — در Worker با سقف CPU حیاتی است و در کلاینت سرعت تایپ را چندبرابر می‌کند. */
 export interface SearchDoc {
   nameFa: string;
   nameEn?: string | null;
   descFa?: string | null;
   category?: string | null;
   subcategory?: string | null;
+  _n?: { name: string; nameEn: string; cat: string; sub: string; desc: string };
+}
+
+/** نرمال‌سازی یک‌بارهٔ فیلدهای سند برای استفادهٔ مکرر در جستجو (کش فهرست) */
+export function preNormDoc<T extends SearchDoc>(doc: T): T {
+  doc._n = {
+    name: normalizeFa(doc.nameFa ?? ''),
+    nameEn: normalizeFa(doc.nameEn ?? ''),
+    cat: normalizeFa(doc.category ?? ''),
+    sub: normalizeFa(doc.subcategory ?? ''),
+    desc: normalizeFa(doc.descFa ?? ''),
+  };
+  return doc;
 }
 
 /** تطبیق واژهٔ کامل دوطرفه — برای مترادف‌ها و تطبیق میانهٔ نام، تا «کیس» در «اسکیس» یا
@@ -174,11 +189,11 @@ function tokenClass(tk: string): TokenClass {
  *  پاداش چندواژه‌ای: هر واژهٔ ممتازِ اضافی در نام +۴ و هر مترادفِ ممتاز در نام +۴ (سقف +۱۲). */
 export function scoreDoc(doc: SearchDoc, nq: string, tokens: string[]): number {
   if (!nq) return 0;
-  const name = normalizeFa(doc.nameFa ?? '');
-  const nameEn = normalizeFa(doc.nameEn ?? '');
-  const cat = normalizeFa(doc.category ?? '');
-  const sub = normalizeFa(doc.subcategory ?? '');
-  const desc = normalizeFa(doc.descFa ?? '');
+  const name = doc._n?.name ?? normalizeFa(doc.nameFa ?? '');
+  const nameEn = doc._n?.nameEn ?? normalizeFa(doc.nameEn ?? '');
+  const cat = doc._n?.cat ?? normalizeFa(doc.category ?? '');
+  const sub = doc._n?.sub ?? normalizeFa(doc.subcategory ?? '');
+  const desc = doc._n?.desc ?? normalizeFa(doc.descFa ?? '');
 
   const classes = tokens.map((t) => ({ tk: t, cl: tokenClass(t) }));
   const hasDistinctive = classes.some((c) => c.cl === 'distinctive');
@@ -290,10 +305,10 @@ export function rankDocs<T extends SearchDoc & { key: string }>(
   const commonOnly: { d: T; sc: number }[] = [];
   if (hasDistinctive) {
     for (const x of scored) {
-      const name = normalizeFa(x.d.nameFa ?? '');
-      const nameEn = normalizeFa(x.d.nameEn ?? '');
-      const cat = normalizeFa(x.d.category ?? '');
-      const sub = normalizeFa(x.d.subcategory ?? '');
+      const name = x.d._n?.name ?? normalizeFa(x.d.nameFa ?? '');
+      const nameEn = x.d._n?.nameEn ?? normalizeFa(x.d.nameEn ?? '');
+      const cat = x.d._n?.cat ?? normalizeFa(x.d.category ?? '');
+      const sub = x.d._n?.sub ?? normalizeFa(x.d.subcategory ?? '');
       let distinctiveHit = false;
       for (const tk of tokens) {
         if (tokenClass(tk) !== 'distinctive') continue;
