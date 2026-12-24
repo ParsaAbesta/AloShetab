@@ -19,7 +19,7 @@ try {
   // فاز A — اصلاح ۱۳۹ نرخ موجود
   let fixedR = 0, missingR = 0;
   for (const f of data.fixes) {
-    const r = await prisma.service.updateMany({ where: { key: f.key }, data: { baseRate: Math.max(0, f.baseRate) } });
+    const r = await prisma.service.updateMany({ where: { key: f.key }, data: { baseRate: Math.max(0, f.rate ?? f.baseRate ?? 0) } });
     if (r.count > 0) fixedR += 1; else missingR += 1;
   }
   console.log(`PHASE A: ${fixedR} rates fixed, ${missingR} keys missing`);
