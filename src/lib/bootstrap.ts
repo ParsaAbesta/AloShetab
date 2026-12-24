@@ -11,6 +11,7 @@ import { PRODUCTS_1405, CATALOG_BASE_SOURCE } from '@/lib/catalog1405-goods';
 import { PRICE_AUDIT_14051001_ITEMS } from '@/lib/priceaudit-14051001';
 import { PRICE_AUDIT_14051001B_ITEMS } from '@/lib/priceaudit-14051001b';
 import { PRICE_AUDIT_14051001C_ITEMS } from '@/lib/priceaudit-14051001c';
+import { SERVICE_AUDIT_14051003_ITEMS } from '@/lib/priceaudit-services-14051003';
 
 let done = false;
 
@@ -239,6 +240,37 @@ export async function ensureBootstrap(): Promise<void> {
       }).catch(() => undefined);
     }
 
+    // ۵ه) ممیزی قیمت خدمات ۱۴۰۵/۱۰/۰۳ (پیام ۳۲ — دستور مالک: «قیمت‌ها را از روی گران‌قیمت‌ترین
+    //    سایت ارائه‌دهندهٔ خدمات مانند (سنجاق یا...) پیدا و تمام قیمت‌ها را بروزرسانی کن»):
+    //    هر خدمت/ریزجزئیات فقط با ردیف قیمت زندهٔ سنجاق (sanjagh.pro — «قیمت میانهٔ بازار (تومان)»،
+    //    به‌روزرسانی صفحه‌ها ۳ دی ۱۴۰۵؛ سقف بازه = گران‌ترین نرخ معتبر مرجع) بازنویسی می‌شود؛
+    //    provenance کامل در priceaudit-services-14051003.ts. آچاره منحل شده و بلاک بود → سنجاق تنها
+    //    مرجع زندهٔ قابل‌استناد. اقلام بدون مرجع (۳۳ خدمت + ۳۵۳ ریزجزئیات) و موارد ناهم‌دامنهٔ واحد/جدول
+    //    (۳۲ خدمت) دست‌نخورده ماندند → بازنگری مشترک مالک+دستیار (ChiziNi-Services-Price-Update-14051003.xlsx).
+    if (s.SERVICE_AUDIT_14051003 !== '1') {
+      let fixedS = 0, missingS = 0, fixedDetS = 0, missingDetS = 0;
+      for (const item of SERVICE_AUDIT_14051003_ITEMS) {
+        const rowS = await db.service.findUnique({ where: { key: item.key }, select: { id: true } });
+        if (!rowS) { missingS += 1; continue; }
+        await db.service.update({ where: { id: rowS.id }, data: { baseRate: Math.max(0, item.baseRate) } });
+        fixedS += 1;
+        for (const det of item.details ?? []) {
+          try {
+            await db.serviceDetail.update({ where: { id: det.id }, data: { price: Math.max(0, det.price) } });
+            fixedDetS += 1;
+          } catch { missingDetS += 1; }
+        }
+      }
+      await setSetting('SERVICE_AUDIT_14051003', '1');
+      await db.activityLog.create({
+        data: {
+          actor: 'SYSTEM',
+          action: 'ممیزی قیمت خدمات ۱۴۰۵/۱۰/۰۳ — گران‌ترین مرجع بازار (سنجاق، دی ۱۴۰۵)',
+          detail: `${fixedS} خدمت + ${fixedDetS} ریزجزئیات بروزرسانی شد | ${missingS} خدمت یافت نشد | ${missingDetS} ریزجزئیات ناموفق | اقلام بدون مرجع/ناهم‌دامنه → بازنگری مشترک | لیست: ChiziNi-Services-Price-Update-14051003.xlsx`,
+        },
+      }).catch(() => undefined);
+    }
+
     // ۶) پیام ۳۰ (۱۴۰۵/۰۹/۲۹) — تکمیل سبد کالا «تمام کالاها موجود باشند» (دستور مالک):
     //    کل کاتالوگ تعرفهٔ ۱۴۰۵/۹/۲۴ (PRODUCTS_1405) که معادل زنده ندارد یک‌بارمصرف به میز کالا
     //    افزوده می‌شود — قاعدهٔ قیمت: مرجع بازار − ۱٬۰۰۰ تومان | stock=0 (موجودی واقعی فقط با استعلام انبار).
@@ -318,7 +350,7 @@ export async function ensureBootstrap(): Promise<void> {
     }
 
     // ۹) نسخهٔ سامانه — خودترمیم در برابر مرحلهٔ fix_version وِرک‌فلو
-    if (s.VERSION !== 'v1.3.6') await setSetting('VERSION', 'v1.3.6');
+    if (s.VERSION !== 'v1.3.7') await setSetting('VERSION', 'v1.3.7');
 
     done = true;
   } catch {
