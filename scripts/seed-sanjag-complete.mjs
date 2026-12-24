@@ -31,8 +31,8 @@ try {
   const svcRows = data.new_services.filter((x) => !existKeys.has(x.key)).map((x) => ({
     key: x.key, nameFa: x.nameFa, nameEn: x.nameEn || '',
     descFa: x.descFa, descEn: 'Per sanjagh.pro full tree — Dey 1405', icon: x.icon,
-    baseRate: x.baseRate, remoteCapable: x.remoteCapable, isMisc: x.isMisc,
-    category: x.category, subcategory: x.subcategory, active: true, edition: 'IRAN', currency: 'IRT',
+    baseRate: x.baseRate, remoteCapable: x.remote ?? x.remoteCapable ?? false, isMisc: x.isMisc,
+    category: x.category ?? x.cat, subcategory: x.subcategory ?? x.sub, active: true, edition: 'IRAN', currency: 'IRT',
     sortOrder: 300,
   }));
   let madeS = 0;
@@ -41,6 +41,24 @@ try {
     madeS += r.count;
   }
   console.log(`PHASE B: ${madeS} services created (${svcRows.length} candidates, ${existKeys.size} already present)`);
+
+  // فاز B2 — هم‌ترازسازی فیلدهای خدماتی موجود (دسته/زیردسته/ریموت/نام‌ان) — idempotent
+  let fixedS = 0;
+  for (const x of data.new_services) {
+    if (!existKeys.has(x.key)) continue;
+    const r = await prisma.service.updateMany({
+      where: { key: x.key },
+      data: {
+        category: x.category ?? x.cat,
+        subcategory: x.subcategory ?? x.sub,
+        remoteCapable: x.remote ?? x.remoteCapable ?? false,
+        nameEn: x.nameEn || '',
+        descEn: 'Per sanjagh.pro full tree — Dey 1405',
+      },
+    });
+    fixedS += r.count;
+  }
+  console.log(`PHASE B2: ${fixedS} existing services field-aligned`);
 
   // فاز C — ریزجزئیات (همنام‌های موجود رد می‌شوند)
   const detKeys = [...new Set(data.details.map((d) => d.serviceKey))];
