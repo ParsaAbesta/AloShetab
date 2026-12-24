@@ -10,7 +10,7 @@ import { useAs } from './store';
 import { t, type Lang } from './i18n';
 import { money, faDigits, curLabel, ServiceIconView, svcDesc, svcName, type ServiceLite, type ServiceDetailLite } from './util';
 import { ArtTile, ArtWatermark, subjectForService } from './artwork'; // پیام ۲۷ (v11): آیکون طراحی‌شدهٔ هر خدمت
-import { normalizeFa, scoreDoc, prepareQuery, SEARCH_MIN_SCORE, SEARCH_MAX_RESULTS } from '@/lib/searchEngine'; // پیام ۳۳: موتور مشترک جستجو
+import { normalizeFa, scoreDoc, rankDocs, prepareQuery, SEARCH_MIN_SCORE } from '@/lib/searchEngine'; // پیام ۳۳/۳۵: موتور مشترک جستجو
 import { MIZKALA_PUBLIC_ENABLE } from '@/lib/constants'; // پیام ۳۱/۳۳: چیپ «کالاهای مرتبط» فقط وقتی میز کالا روشن است
 import { GetAppSection } from './GetApp';
 import { Button } from '@/components/ui/button';
@@ -557,7 +557,7 @@ type ProductLite = {
 };
 
 export default function Catalog() {
-  const { lang, edition, setEdition, cart, setView } = useAs();
+  const { lang, edition, setEdition, cart, setView, pendingSearch, setPendingSearch } = useAs();
   const fa = lang === 'fa'; // تعریف جاافتاده — رفع باگ مرتب‌سازی دسته‌ها و چیپ‌های جستجو (۱۴۰۵/۰۹/۲۷)
   const [services, setServices] = useState<ServiceLite[] | null>(null);
   const [cat, setCat] = useState<string | null>(null);
@@ -565,6 +565,30 @@ export default function Catalog() {
   const [q, setQ] = useState('');
   const [dq, setDq] = useState(''); // پرس‌وجوی debounce‌شدهٔ ۱۵۰ میلی‌ثانیه‌ای
   // پیام ۳۳: حالت و منطق «ساخت خدمت با هوش مصنوعی» به‌کلی حذف شد — جستجوی خالی فقط پیشنهاد می‌دهد
+
+  // پیام ۳۵: بازیابی وضعیت جستجوی میز خدمات پس از رفرش — صفحه از جستجو به خانه «نمی‌پرد»
+  useEffect(() => {
+    if (useAs.getState().pendingSearch) return; // جستجوی سراسری تازه اولویت دارد
+    try {
+      const saved = JSON.parse(localStorage.getItem('chizini-catalog') || 'null');
+      if (saved && typeof saved.q === 'string' && saved.q) { setQ(saved.q); setDq(saved.q); }
+      if (saved && typeof saved.cat === 'string' && saved.cat) setCat(saved.cat);
+      if (saved && typeof saved.sub === 'string' && saved.sub) setSub(saved.sub);
+    } catch { /* noop */ }
+  }, []);
+
+  // پیام ۳۵: مصرف عبارت جستجوی سراسری — نتایج همان عبارت در میز خدمات باز می‌شود (بدون پرش از جستجو)
+  useEffect(() => {
+    if (!pendingSearch) return;
+    setQ(pendingSearch);
+    setDq(pendingSearch);
+    setPendingSearch(null);
+  }, [pendingSearch, setPendingSearch]);
+
+  // پیام ۳۵: ذخیرهٔ وضعیت جستجو برای پایداری پس از رفرش
+  useEffect(() => {
+    try { localStorage.setItem('chizini-catalog', JSON.stringify({ q, cat, sub })); } catch { /* noop */ }
+  }, [q, cat, sub]);
 
   // جستجوی زنده با debounce ~۱۵۰ms — پرس‌وجو فقط روی آرایهٔ بارگذاری‌شده
   useEffect(() => {
@@ -599,18 +623,12 @@ export default function Catalog() {
     return seen.sort(FA_COLLATOR.compare);
   }, [services, cat]);
 
-  // پیام ۳۳: جستجوی امتیازدهی‌شده با موتور مشترک — آستانهٔ ۵۰ ضدنویز + سقف ۳۶ نتیجهٔ دقیق
+  // پیام ۳۵: رتبه‌بندی پله‌ای مشترک با /api/search — عبارت دقیق > واژهٔ ممتاز > واژهٔ عمومی > مترادف‌ها
   const filtered = useMemo(() => {
     if (!services) return [];
-    const { nq, tokens } = prepareQuery(dq);
     const inScope = services.filter((s) => (!cat || s.category === cat) && (!sub || s.subcategory === sub));
-    if (!nq) return inScope;
-    return inScope
-      .map((s) => ({ s, score: scoreDoc(s, nq, tokens) }))
-      .filter((x) => x.score >= SEARCH_MIN_SCORE)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, SEARCH_MAX_RESULTS)
-      .map((x) => x.s);
+    if (!dq.trim()) return inScope;
+    return rankDocs(inScope, dq);
   }, [services, cat, sub, dq]);
 
   // دسته‌های منطبق با پرس‌وجوی جاری — چیپ‌های فیلتر زیر جستجو (مرتب الفبایی؛ همان آستانهٔ فهرست اصلی)

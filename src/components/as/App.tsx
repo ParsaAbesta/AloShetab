@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ThemeProvider } from 'next-themes';
 import { Zap, Moon, Sun, Languages, Menu, X, MoreHorizontal, Globe2, ShoppingBag, Sparkles, FileText } from 'lucide-react';
 import { useTheme } from 'next-themes';
@@ -310,6 +310,28 @@ function Footer() {
 
 export default function AsApp({ initialView }: { initialView?: View } = {}) {
   const { view, edition, setEdition, setLang, setView } = useAs();
+
+  // پیام ۳۵: پس از رفرش، کاربر روی همان صفحه می‌ماند — صفحه به خانه «نمی‌پرد»
+  const restoredRef = useRef(false);
+  useEffect(() => {
+    if (restoredRef.current || initialView) return;
+    restoredRef.current = true;
+    try {
+      const saved = localStorage.getItem('chizini-view') as View | null;
+      const valid: View[] = ['home', 'services', 'sg', 'products', 'own', 'market', 'invest', 'fund', 'order', 'track', 'help', 'contact', 'join', 'hamkar'];
+      if (saved && valid.includes(saved)) setView(saved);
+    } catch { /* noop */ }
+  }, []);
+
+  // پیام ۳۵: ذخیرهٔ نمای فعلی برای پایداری رفرش
+  useEffect(() => {
+    try { localStorage.setItem('chizini-view', view); } catch { /* noop */ }
+  }, [view]);
+
+  // پیام ۳۵: با تغییر نما اسکرول به بالای صفحه — موقعیت صفحه قابل پیش‌بینی می‌ماند
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view]);
 
   // v1.0.1: ضدکلاهبرداری — نبض موقعیت زنده (سطح شبکه؛ بدون GPS و بدون مزاحمت کاربر)
   // هر ۶۰ ثانیه + تغییر نمای صفحه؛ شناسهٔ ناشناس نشست در localStorage

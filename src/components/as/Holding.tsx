@@ -34,7 +34,7 @@ interface SearchHit {
 
 /** نوار جستجوی سراسری — طبق پیام ۱۱ زیر اسلایدر سایت، تقریباً بالای صفحه */
 function GlobalSearchBar({ lang }: { lang: 'fa' | 'en' }) {
-  const { setView, setEdition, edition } = useAs();
+  const { setView, setEdition, edition, setPendingSearch } = useAs();
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -73,6 +73,9 @@ function GlobalSearchBar({ lang }: { lang: 'fa' | 'en' }) {
 
   function go(hit: SearchHit) {
     if (hit.type === 'SERVICE') {
+      // پیام ۳۵: پرش از جستجو حذف شد — کلیک روی خدمت، عبارت جستجو را با خودش به میز خدمات
+      // می‌برد و همان‌جا نتایج کامل آن عبارت (با رتبه‌بندی اولویت‌دار) نشان داده می‌شود.
+      setPendingSearch(hit.edition === 'WORLD' ? hit.titleEn || hit.titleFa : hit.titleFa);
       if (hit.edition === 'WORLD') setEdition('WORLD');
       else setEdition('IRAN');
       setView('services');

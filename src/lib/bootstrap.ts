@@ -499,8 +499,8 @@ export async function ensureBootstrap(): Promise<void> {
     }
 
     // ۹) نسخهٔ سامانه — خودترمیم در برابر مرحلهٔ fix_version وِرک‌فلو
-    // پیام ۳۳ (۱۴۰۵/۱۰/۰۳): تکمیل کامل میز خدمات با درخت کامل سنجاق + اصلاح ۱۳۹ نرخ
-    if (s.VERSION !== 'v1.4.1') await setSetting('VERSION', 'v1.4.1');
+    // پیام ۳۵ (۱۴۰۵/۱۰/۰۴): رتبه‌بندی اولویت‌دار جستجو + ضدپرش رفرش + قیمت‌گذاری منطقی برآوردها
+    if (s.VERSION !== 'v1.4.2') await setSetting('VERSION', 'v1.4.2');
 
     done = true;
   } catch {

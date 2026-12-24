@@ -30,9 +30,13 @@ interface AsState {
   miscNotes: string;
   lastOrder: LastOrderInfo | null;
   trackPrefill: string | null;
+  // پیام ۳۵: انتقال عبارت جستجوی سراسری به میز خدمات — کلیک روی نتیجه، کاربر را از جستجو «بیرون نمی‌پرد»؛
+  // عبارت همراهش به جستجوی میز خدمات منتقل می‌شود و همان‌جا نتایجش را می‌بیند.
+  pendingSearch: string | null;
   setLang: (l: Lang) => void;
   setView: (v: View) => void;
   setEdition: (e: 'IRAN' | 'WORLD') => void;
+  setPendingSearch: (q: string | null) => void;
   addToCart: (key: string, details?: string[]) => void;
   removeFromCart: (key: string) => void;
   setQty: (key: string, qty: number) => void;
@@ -53,9 +57,11 @@ export const useAs = create<AsState>()(
       miscNotes: '',
       lastOrder: null,
       trackPrefill: null,
+      pendingSearch: null,
       setLang: (lang) => set({ lang }),
       setView: (view) => set({ view }),
       setEdition: (edition) => set({ edition }),
+      setPendingSearch: (pendingSearch) => set({ pendingSearch }),
       addToCart: (key, details) =>
         set((s) => {
           const ex = s.cart.find((c) => c.key === key);

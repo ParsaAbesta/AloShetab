@@ -1,13 +1,16 @@
-// ─── پیام ۳۳ (۱۴۰۵/۱۰/۰۳): موتور جستجوی مشترک میز خدمات + جستجوی سراسری هلدینگ ───
-// رفع باگ جستجوی میز خدمات به دستور مالک (پیام ۳۳): با تست تجربی روی دادهٔ زنده ثابت شد که
-//   • جستجوهای پرتکرار ۴۰ تا ۸۲ نتیجهٔ بی‌ربط می‌دادند («نصب ویندوز»→۴۶، «روتر»→۱۶ بدون حتی یک روتر،
-//     «مودم»→نصب شیشه دودی خودرو، «در تهران»→۸۲، «سلام»→۱۳، «کاشت ناخن»→کاشت چمن و ...)
-//   • جستجوهای محاوره‌ایِ واقعی هیچ نتیجه‌ای نمی‌دادند («اتوبار»→۰، «بارکدخوان»→۰، «تخلیه چاه»→کارگر بارگیری!)
-// سه قاعدهٔ اصلاحی:
-//   ۱) واژه‌های عمومی (نصب/تعمیر/خدمات/...) وزن ×۰٫۴ می‌گیرند تا تطبیقِ فقط-عمومی زیر آستانه بماند
-//   ۲) آستانهٔ نمایش ۵۰ — تطبیق‌های فازی ضعیف (امتیاز ۴۰ و ۴۶) حذف می‌شوند
-//   ۳) مترادف‌های عبارتی و محاوره‌ای (اتوبار→باربری/اسباب‌کشی، بارکدخوان→بارکد، تخلیه چاه→فاضلاب/لوله‌بازکنی، ...)
-// رفتار مرجع (الگوبرداری از سنجاق sanjagh.pro): نتایج کم، دقیق و عنوان‌محور + گشت‌وگذار دسته‌محور.
+// ─── پیام ۳۵ (۱۴۰۵/۱۰/۰۴): بازطراحی امتیازدهی جستجو بر اساس اولویت‌بندی صریح مالک ───
+// دستور مالک: جستجوی «تعمیر کامپیوتر» باید دقیقاً به همین ترتیب رتبه‌بندی کند:
+//   اولویت ۱) عبارت کامل «تعمیر کامپیوتر»  ۲) واژهٔ ممتاز «کامپیوتر»  ۳) واژهٔ عمومی «تعمیر»
+//   ۴) موارد دیگر — و همیشه نزدیک‌ترین گزینه‌ها اول نمایش داده شوند (بدون پرت‌شدن از جستجو).
+// معماری رتبه‌بندی پله‌ای (هر پله بالاتر از پلهٔ بعدی است):
+//   P1  عبارت کامل در نام‌فا ۱۰۰–۱۰۴ | نام‌ان ۹۲ | دسته/زیردسته ۷۸
+//   P2  واژهٔ ممتاز در نام ۷۰–۸۴ (+پاداش چندواژه‌ای تا +۱۲) | دسته/زیردسته ۶۲
+//   P3  مترادف واژهٔ ممتاز در نام ۵۸ (+۴) ← «تعمیر لپ‌تاپ» برای «تعمیر کامپیوتر»
+//   P4  فقط واژهٔ عمومی («تعمیر») در نام ۵۰–۵۶ — کپ‌شده تا زیر P2/P3 بماند (سقف ۱۲ نتیجه)
+//   P5  توضیح ۴۴ و فازی ≤۱ ویرایش ۵۰ — زیر آستانه مگر با پاداش عبور کنند
+// قواعد ضدنویز پیام ۳۳ حفظ شده: پرس‌وجوی کل‌جunk («سلام»، «ok») و چندواژهٔ کل‌عمومی
+// («در تهران») با ×۰٫۴ زیر آستانه می‌ماند؛ مترادفِ نامناسب «سیستم» از کامپیوتر حذف شد
+// (منبع نویز «آموزش تفکر سیستمی»، «اجرای سیستم ایمنی گاز»، «سیستم آبیاری» و...).
 // بدون وابستگی به React — هم سمت کلاینت (Catalog) و هم سمت سرور (/api/search) مصرف می‌شود.
 
 /** نرمال‌سازی فارسی: ي/ی و ك/ک عربی → فارسی، أ/إ/آ → ا، ة → ه، نیم‌فاصله → فاصله،
@@ -52,7 +55,8 @@ function levenshtein(a: string, b: string, cap: number): number {
 }
 
 /** مترادف‌های پرکاربرد مشتریان — تطبیق دوسویه (کلید ↔ مترادف‌ها)
- *  پیام ۳۳: مترادف‌های محاوره‌ای واقعی که در تست زنده صفر نتیجه می‌دادند اضافه شدند. */
+ *  پیام ۳۵: «سیستم» از مترادف‌های کامپیوتر حذف شد — با آزمون زنده ثابت شد منبع نویز است
+ *  («آموزش تفکر سیستمی»، «اجرای سیستم ایمنی گاز»، «سیستم آبیاری» برای «تعمیر کامپیوتر»). */
 const SYNONYMS: Record<string, string[]> = {
   'لباسشویی': ['کارواش', 'ماشین لباسشویی'],
   'کولر': ['اسپلیت', 'گازی', 'آبی'],
@@ -63,7 +67,7 @@ const SYNONYMS: Record<string, string[]> = {
   'تی\u200cوی': ['تلویزیون', 'tv'],
   'لوله': ['تاسیسات', 'شیرآلات', 'لوله کشی', 'تخلیه چاه'],
   'برق': ['برقکاری', 'تاسیسات', 'سیم کشی', 'برق ساختمان'],
-  // ── پیام ۳۳ — جستجوهای محاوره‌ای که قبلاً گم می‌شدند ──
+  // ── پیام ۳۳ — جستجوهای محاوره‌ای واقعی که قبلاً گم می‌شدند ──
   'اتوبار': ['باربری', 'اسباب کشی', 'حمل بار', 'نیسان', 'حمل اثاثیه'],
   'باربری': ['اتوبار', 'حمل بار', 'اسباب کشی', 'نیسان'],
   'اثاثیه': ['اسباب کشی', 'حمل بار', 'باربری', 'اتوبار', 'نیسان'],
@@ -73,9 +77,10 @@ const SYNONYMS: Record<string, string[]> = {
   'تخلیه': ['فاضلاب', 'چاه', 'لوله بازکنی', 'لوله کشی'],
   'چاه': ['فاضلاب', 'تخلیه', 'لوله بازکنی'],
   'تخلیه چاه': ['فاضلاب', 'لوله بازکنی', 'لوله کشی'],
-  'کامپیوتر': ['رایانه', 'لپ تاپ', 'لپتاپ', 'سیستم'],
-  'لپ تاپ': ['لپتاپ', 'کامپیوتر', 'رایانه'],
-  'لپتاپ': ['لپ تاپ', 'کامپیوتر', 'رایانه'],
+  // پیام ۳۵: مترادف‌های کامپیوتر بدون «سیستم» + سخت‌افزارهای نزدیک
+  'کامپیوتر': ['رایانه', 'لپ تاپ', 'لپتاپ', 'مادربرد', 'کیس', 'نوت بوک'],
+  'لپ تاپ': ['لپتاپ', 'کامپیوتر', 'رایانه', 'نوت بوک'],
+  'لپتاپ': ['لپ تاپ', 'کامپیوتر', 'رایانه', 'نوت بوک'],
   'روتر': ['شبکه', 'وای فای', 'مودم', 'کابل کشی'],
   'مودم': ['شبکه', 'وای فای', 'روتر', 'کابل کشی'],
   'گلاس': ['گلس', 'شیشه', 'صفحه نمایش'],
@@ -104,25 +109,42 @@ const SYN_LOOKUP: Map<string, string[]> = (() => {
   return m;
 })();
 
-/** پیام ۳۳: واژه‌های عمومی — تطبیقِ فقط-عمومی باید زیر آستانه بماند وگرنه «نصب ویندوز»
- *  همهٔ ۴۰+ خدمتِ «نصب …» را برمی‌گرداند و «سلام» کل دستهٔ سلامت را. */
-const GENERIC_WORDS: Set<string> = new Set(
+/** پیام ۳۵: واژه‌های متوقف‌کننده (junk) — هیچ‌وقت امتیاز نمی‌گیرند («سلام»، حروف اضافه، ضمیر و...)
+ *  حتی به‌صورت تنها یا در ترکیب، فقط تطبیق عبارتیِ کامل (که خودش ×۰٫۴ می‌شود) معنا دارند. */
+const JUNK_WORDS: Set<string> = new Set(
   [
-    'نصب', 'تعمیر', 'خدمات', 'سرویس', 'اجرا', 'راه', 'اندازی', 'کار', 'مشاوره',
-    'منزل', 'محل', 'ساختمان', 'خودرو', 'حمل', 'خرید', 'فروش', 'در', 'برای', 'با',
-    'تهران', 'دستگاه', 'انواع', 'هزینه', 'قیمت', 'برنامه',
-    'سلام', 'درود', 'ok', 'hi', 'hello', 'لطفا', 'میخوام', 'می خواهم', 'دارد', 'می',
+    'در', 'برای', 'با', 'و', 'تا', 'به', 'از', 'که', 'این', 'آن', 'است', 'هست', 'را', 'رو',
+    'هر', 'هم', 'یک', 'یکی', 'سلام', 'درود', 'ok', 'hi', 'hello', 'لطفا', 'میخوام', 'می خواهم', 'دارد', 'می',
   ].map((w) => normalizeFa(w))
 );
 
-/** وزن واژهٔ عمومی — تطبیقِ فقط-عمومی: ۸۵×۰٫۴=۳۴ زیر آستانهٔ ۵۰ */
-const GENERIC_WEIGHT = 0.4;
+/** پیام ۳۵: واژه‌های عمومیِ معنادار — فعل‌های کاری که در نام تقریباً همهٔ خدمات می‌آیند.
+ *  در پرس‌وجوی مختلط (مثل «تعمیر کامپیوتر») تطبیقِ فقط-عمومی پلهٔ ۳ را می‌سازد:
+ *  کپ‌شده روی ۵۰–۵۶ تا زیر واژهٔ ممتاز (P2) و مترادف (P3) بماند اما بالای آستانهٔ ۵۰ دیده شود.
+ *  در پرس‌وجوی کل-عمومی چندواژه‌ای («در تهران») با ×۰٫۴ زیر آستانه حذف می‌شود (قاعدهٔ پیام ۳۳). */
+const COMMON_WORDS: Set<string> = new Set(
+  [
+    'نصب', 'تعمیر', 'خدمات', 'سرویس', 'اجرا', 'راه', 'اندازی', 'کار', 'مشاوره',
+    'منزل', 'محل', 'ساختمان', 'خودرو', 'حمل', 'خرید', 'فروش', 'تهران', 'دستگاه',
+    'انواع', 'هزینه', 'قیمت', 'برنامه', 'نگهداری', 'بازدید',
+  ].map((w) => normalizeFa(w))
+);
 
-/** آستانهٔ نمایش نتیجه — تطبیق‌های فازی ضعیف (۴۰/۴۶) و فقط-عمومی (۳۴) حذف می‌شوند */
+/** وزن کپ واژهٔ عمومی در پرس‌وجوی مختلط — بالای آستانهٔ ۵۰ (پلهٔ ۳ مالک: «الویت سوم با تعمیر») */
+const COMMON_CAP_NAME = 56;
+const COMMON_CAP_CAT = 52;
+
+/** وزن مترادفِ واژهٔ ممتاز در نام — بین واژهٔ ممتاز (P2 ≥۶۲) و واژهٔ عمومی (P4 ≤۵۶) */
+const SYN_NAME_SCORE = 58;
+
+/** آستانهٔ نمایش نتیجه — تطبیق‌های ضعیف حذف می‌شوند */
 export const SEARCH_MIN_SCORE = 50;
 
-/** سقف نتایج فهرست اصلی میز خدمات — بعد از آستانه، نتایج محدود و دقیق می‌مانند */
+/** سقف نتایج فهرست اصلی میز خدمات */
 export const SEARCH_MAX_RESULTS = 36;
+
+/** سقف نتایج «فقط واژهٔ عمومی» (پلهٔ ۳) — دنبالهٔ فهرست را پرنویز نمی‌کند */
+export const COMMON_ONLY_MAX = 12;
 
 /** سند سبک برای امتیازدهی — خدمت/کالا/قطعه هر سه با همین قالب امتیاز می‌گیرند */
 export interface SearchDoc {
@@ -133,10 +155,23 @@ export interface SearchDoc {
   subcategory?: string | null;
 }
 
-/** امتیاز تطبیق یک سند با پرس‌وجوی نرمال‌شده؛ ۰ = بی‌تطبیق.
- *  ترتیب وزن‌ها: عبارت دقیق نام‌فا ۱۰۰ > نام‌ان ۹۲ > دسته/زیردسته ۷۵ > توضیح ۶۰ >
- *  توکن عنوان‌محور ۷۲–۸۵ > مترادف ۴۵–۶۸ > فازی ≤۲ (۴۰–۵۲، زیر آستانه می‌ماند مگر دقیق).
- *  واژهٔ عمومی ×۰٫۴ — بهترین امتیازِ توکن‌ها ملاک است (نه جمع). */
+/** تطبیق واژهٔ کامل دوطرفه — برای مترادف‌ها و تطبیق میانهٔ نام، تا «کیس» در «اسکیس» یا
+ *  «آبی» در «آبیاری» مثبت کاذب نسازد (پیام ۳۵). فقط واژهٔ مستقل یا آغاز/پایان واژهٔ مستقل. */
+function containsWord(hay: string, needle: string): boolean {
+  if (!hay || !needle) return false;
+  return hay === needle || hay.startsWith(`${needle} `) || hay.includes(` ${needle} `) || hay.endsWith(` ${needle}`);
+}
+
+/** طبقهٔ توکن پرس‌وجو — ممتاز / عمومی / متوقف‌کننده */
+type TokenClass = 'distinctive' | 'common' | 'junk';
+function tokenClass(tk: string): TokenClass {
+  if (JUNK_WORDS.has(tk)) return 'junk';
+  if (COMMON_WORDS.has(tk)) return 'common';
+  return 'distinctive';
+}
+
+/** امتیازدهی تک‌سند — پلهٔ هر تطبیق طبق معماری پیام ۳۵.
+ *  پاداش چندواژه‌ای: هر واژهٔ ممتازِ اضافی در نام +۴ و هر مترادفِ ممتاز در نام +۴ (سقف +۱۲). */
 export function scoreDoc(doc: SearchDoc, nq: string, tokens: string[]): number {
   if (!nq) return 0;
   const name = normalizeFa(doc.nameFa ?? '');
@@ -145,56 +180,141 @@ export function scoreDoc(doc: SearchDoc, nq: string, tokens: string[]): number {
   const sub = normalizeFa(doc.subcategory ?? '');
   const desc = normalizeFa(doc.descFa ?? '');
 
-  // پیام ۳۳: اگر خودِ عبارت واژهٔ عمومی باشد («سلام»، «ok»، «قیمت» و...)، تطبیق‌های عبارتی هم
-  // وزن عمومی می‌گیرند — وگرنه «سلام» کل دستهٔ سلامت را با substring می‌آورد و «ok» رزرو هتل را.
-  const gq = GENERIC_WORDS.has(nq);
-  const phraseW = (sc: number) => (gq ? Math.round(sc * GENERIC_WEIGHT) : sc);
-  // ۱) عبارت دقیق در نام فارسی — بالاترین امتیاز
-  if (name.includes(nq)) return phraseW(100);
-  // ۲) عبارت در نام انگلیسی
-  if (nameEn.includes(nq)) return phraseW(92);
-  // ۳) عبارت کامل در دسته/زیردسته یا توضیح — توضیح فقط برای عبارت ≥۴ حرف (ضدنویز «تست»)
-  if (cat.includes(nq) || sub.includes(nq)) return phraseW(75);
-  if (nq.length >= 4 && desc.includes(nq)) return phraseW(60);
+  const classes = tokens.map((t) => ({ tk: t, cl: tokenClass(t) }));
+  const hasDistinctive = classes.some((c) => c.cl === 'distinctive');
+  const hasJunkOnly = classes.length === 0 || classes.every((c) => c.cl === 'junk');
+  const allGeneric = classes.every((c) => c.cl !== 'distinctive'); // عمومی+junk
+  const isJunkQuery = hasJunkOnly; // «سلام»، «در تهران» (در=junk، تهران=عمومی؟ نه — عمومی نیست)
+  // توجه: «در تهران» → در=junk + تهران=common → allGeneric=true ولی junk-only=false.
+  // قاعدهٔ پیام ۳۳: پرس‌وجوی کل-عمومیِ چندواژه‌ای توکن‌سطحش ×۰٫۴ می‌شود.
+  const demoteTokens = isJunkQuery ? 0.4 : allGeneric && classes.length > 1 ? 0.4 : 1;
 
+  // ── پلهٔ عبارت کامل ──
+  // پرس‌وجوی تک‌واژهٔ عمومی ≥۴ حرف («تعمیر»، «نصب») عادی است — بدون کاهش.
+  const singleCommonQuery = classes.length === 1 && classes[0].cl === 'common' && nq.length >= 4;
+  const phraseW = (sc: number) => {
+    if (isJunkQuery) return Math.round(sc * 0.4);
+    if (allGeneric && classes.length > 1) return sc; // عبارت کامل، عبارت کامل است («خدمات منزل»)
+    return sc;
+  };
+  // ۱) عبارت دقیق در نام فارسی — بالاترین امتیاز؛ برابری کامل نام > شروع‌شدن > شامل‌شدن
+  // پیام ۳۵: عبارت تک‌واژه‌ای کوتاه (≤۴ حرف) مرزواژه‌ای می‌شود تا «کیس» در «اسکیس» نیفتد
+  const shortSolo = !nq.includes(' ') && nq.length <= 4;
+  if (name) {
+    if (name === nq) return phraseW(104);
+    if (name.startsWith(nq)) return phraseW(102);
+    if (shortSolo ? containsWord(name, nq) : name.includes(nq)) return phraseW(100);
+  }
+  // ۲) عبارت در نام انگلیسی
+  if (nameEn && nameEn.includes(nq)) return phraseW(92);
+  // ۳) عبارت کامل در دسته/زیردسته
+  if ((cat && cat.includes(nq)) || (sub && sub.includes(nq))) return phraseW(78);
+
+  // ── پلهٔ توکنی ──
   let best = 0;
-  for (const tk of tokens) {
+  let distinctNameHits = 0;
+  let synNameHits = 0;
+  for (const { tk, cl } of classes) {
     if (tk.length < 2) continue;
     let tsc = 0;
-    // توکن در نام‌ها
-    if (name.startsWith(tk)) tsc = Math.max(tsc, 85);
-    else if (name.includes(` ${tk}`) || name.includes(`${tk} `)) tsc = Math.max(tsc, 78);
-    else if (name.includes(tk)) tsc = Math.max(tsc, 72);
-    if (nameEn.includes(tk)) tsc = Math.max(tsc, 80);
-    if (cat.includes(tk) || sub.includes(tk)) tsc = Math.max(tsc, 65);
-    if (desc.includes(tk)) tsc = Math.max(tsc, 46); // پیام ۳۳: توضیحِ تک‌واژه‌ای ۴۶ — زیر آستانه، ضدنویز
-    // مترادف‌ها — هر دو جهت
+    if (tk.length >= 3 && name.startsWith(tk)) tsc = Math.max(tsc, 84);
+    else if (containsWord(name, tk)) tsc = Math.max(tsc, 78);
+    else if (tk.length >= 5 && name.includes(tk)) tsc = Math.max(tsc, 70); // فرورفته در واژهٔ بلند (مورفولوژی) — امتیاز کمتر
+    if (nameEn.includes(tk)) tsc = Math.max(tsc, 74);
+    if (cat.includes(tk) || sub.includes(tk)) tsc = Math.max(tsc, 62);
+    if (desc.includes(tk)) tsc = Math.max(tsc, 44); // توضیح — زیر آستانه، ضدنویز (پیام ۳۳)
+    // مترادف‌ها — هر دو جهت، مرزواژه‌ای (پیام ۳۵: ضد «اسکیس/کیس» و «آبیاری/آبی»)
+    let synInName = false;
     for (const sy of SYN_LOOKUP.get(tk) ?? []) {
-      if (name.includes(sy)) tsc = Math.max(tsc, 68);
-      else if (nameEn.includes(sy)) tsc = Math.max(tsc, 66);
-      else if (cat.includes(sy) || sub.includes(sy)) tsc = Math.max(tsc, 58);
-      else if (desc.includes(sy)) tsc = Math.max(tsc, 44);
-    }
-    // فازی سبک: توکن ≥۴ حرف با فاصلهٔ ≤۲ از کلمات نام/دسته
-    if (tk.length >= 4) {
-      const words = `${name} ${nameEn} ${cat} ${sub}`.split(' ');
-      for (const w of words) {
-        if (w.length < 3 || Math.abs(w.length - tk.length) > 2) continue;
-        const d = levenshtein(tk, w, 2);
-        if (d <= 2) tsc = Math.max(tsc, 52 - d * 6);
+      if (containsWord(name, sy)) {
+        tsc = Math.max(tsc, SYN_NAME_SCORE);
+        synInName = true;
+      } else if (containsWord(nameEn, sy)) {
+        tsc = Math.max(tsc, 56);
+      } else if (containsWord(cat, sy) || containsWord(sub, sy)) {
+        tsc = Math.max(tsc, 50);
+      } else if (desc.includes(sy)) {
+        tsc = Math.max(tsc, 40);
       }
     }
-    const eff = GENERIC_WORDS.has(tk) ? Math.round(tsc * GENERIC_WEIGHT) : tsc;
-    best = Math.max(best, eff);
+    // فازی سبک: فقط واژهٔ ممتاز ≥۴ حرف با فاصلهٔ ≤۱ از کلمات نام/دسته (غلط تایپی)
+    if (cl === 'distinctive' && tk.length >= 4) {
+      const words = `${name} ${nameEn} ${cat} ${sub}`.split(' ');
+      for (const w of words) {
+        if (w.length < 3 || Math.abs(w.length - tk.length) > 1) continue;
+        const d = levenshtein(tk, w, 1);
+        if (d <= 1) tsc = Math.max(tsc, 50);
+      }
+    }
+    // کپ طبقهٔ واژه: عمومی — تطبیق نام ≤۵۶ و تطبیق دسته ≤۵۲؛ متوقف‌کننده = صفر؛ ممتاز = کامل
+    if (cl === 'junk') tsc = 0;
+    else if (cl === 'common') {
+      if (tsc >= 70) tsc = COMMON_CAP_NAME; // تطبیق نام (۷۰–۸۴)
+      else if (tsc >= 62) tsc = COMMON_CAP_CAT; // تطبیق دسته/زیردسته (۶۲)
+      else tsc = Math.min(tsc, COMMON_CAP_NAME);
+    }
+    if (tsc >= 50 || (cl === 'common' && tsc >= COMMON_CAP_CAT && singleCommonQuery)) {
+      best = Math.max(best, tsc);
+    }
+    // شمارندهٔ پاداش چندواژه‌ای
+    if (cl === 'distinctive') {
+      if ((tk.length >= 3 && name.startsWith(tk)) || containsWord(name, tk) || (tk.length >= 5 && name.includes(tk))) distinctNameHits += 1;
+      if (synInName) synNameHits += 1;
+    }
   }
-  // مترادف عبارتی — کل عبارت جستجو ممکن است کلید مترادف باشد («تخلیه چاه»، «اسباب کشی» و...)
-  for (const sy of SYN_LOOKUP.get(nq) ?? []) {
-    if (name.includes(sy)) best = Math.max(best, 68);
-    else if (nameEn.includes(sy)) best = Math.max(best, 66);
-    else if (cat.includes(sy) || sub.includes(sy)) best = Math.max(best, 58);
-    else if (desc.includes(sy)) best = Math.max(best, 44);
+  // پاداش چندواژه‌ای — نزدیک‌ترین ترکیب‌ها بالا می‌روند («تعمیر لپ‌تاپ» برای «تعمیر کامپیوتر»)
+  const bonus = Math.min(12, Math.max(0, distinctNameHits - 1) * 4 + synNameHits * 4);
+  let sc = best > 0 ? best + bonus : 0;
+  if (demoteTokens < 1) sc = Math.round(sc * demoteTokens);
+  // پرس‌وجوی تک‌عمومی کوتاه («کار»، «راه») — زیر آستانه بماند (ضدنویز)
+  if (classes.length === 1 && classes[0].cl === 'common' && nq.length < 4) sc = Math.min(sc, 46);
+  return sc;
+}
+
+/** رتبه‌بندی کامل یک فهرست اسناد — مسیر واحد Catalog و /api/search (پیام ۳۵):
+ *  امتیاز ≥ آستانه → تفکیک پله‌ها → «فقط-عمومی» حداکثر ۱۲ → مرتب نزولی → سقف ۳۶.
+ *  تضمین می‌کند پلهٔ ۳ مالک (واژهٔ عمومی) دیده شود ولی فهرست را شلوغ نکند. */
+export function rankDocs<T extends SearchDoc & { key: string }>(
+  docs: T[],
+  q: string,
+  maxResults = SEARCH_MAX_RESULTS
+): T[] {
+  const { nq, tokens } = prepareQuery(q);
+  if (!nq) return docs.slice(0, maxResults);
+  const scored = docs
+    .map((d) => ({ d, sc: scoreDoc(d, nq, tokens) }))
+    .filter((x) => x.sc >= SEARCH_MIN_SCORE);
+  // تشخیص «فقط-عمومی»: پرس‌وجوی مختلط و سند بدون هیچ تطبیق ممتاز/مترادف‌ممتاز
+  const hasDistinctive = tokens.some((t) => tokenClass(t) === 'distinctive');
+  const main: { d: T; sc: number }[] = [];
+  const commonOnly: { d: T; sc: number }[] = [];
+  if (hasDistinctive) {
+    for (const x of scored) {
+      const name = normalizeFa(x.d.nameFa ?? '');
+      const nameEn = normalizeFa(x.d.nameEn ?? '');
+      const cat = normalizeFa(x.d.category ?? '');
+      const sub = normalizeFa(x.d.subcategory ?? '');
+      let distinctiveHit = false;
+      for (const tk of tokens) {
+        if (tokenClass(tk) !== 'distinctive') continue;
+        if (
+          containsWord(name, tk) || containsWord(nameEn, tk) || containsWord(cat, tk) || containsWord(sub, tk) ||
+          (SYN_LOOKUP.get(tk) ?? []).some((sy) => containsWord(name, sy) || containsWord(nameEn, sy) || containsWord(cat, sy) || containsWord(sub, sy))
+        ) {
+          distinctiveHit = true;
+          break;
+        }
+      }
+      if (distinctiveHit) main.push(x);
+      else commonOnly.push(x);
+    }
+  } else {
+    main.push(...scored);
   }
-  return best;
+  commonOnly.sort((a, b) => b.sc - a.sc);
+  const commonSliced = commonOnly.slice(0, COMMON_ONLY_MAX).map((x) => x.d);
+  const mainSorted = main.sort((a, b) => b.sc - a.sc).map((x) => x.d);
+  return [...mainSorted, ...commonSliced].slice(0, maxResults);
 }
 
 /** آماده‌سازی پرس‌وجو: نرمال‌سازی + توکنیزه — ورودی واحد امتیازدهی */
