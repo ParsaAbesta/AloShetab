@@ -14,6 +14,7 @@ import { PRICE_AUDIT_14051001C_ITEMS } from '@/lib/priceaudit-14051001c';
 import { SERVICE_AUDIT_14051003_ITEMS } from '@/lib/priceaudit-services-14051003';
 import { SERVICES_1405 } from '@/lib/catalog1405-services';
 import { SANJAG_DETAILS_14051003 } from '@/lib/catalog1405-sanjag-14051003';
+import { SANJAG_RATE_FIX_14051003, SANJAG_NEW_SERVICES_14051003, SANJAG_COMPLETE_DETAILS_14051003 } from '@/lib/catalog1405-sanjag-complete-14051003';
 
 let done = false;
 
@@ -390,6 +391,76 @@ export async function ensureBootstrap(): Promise<void> {
       }
     }
 
+    // ۷ه) پیام ۳۳ (۱۴۰۵/۱۰/۰۳) — تکمیل کامل میز خدمات با درخت کامل سنجاق (دستور مالک:
+    //    «Sanjaghapp.com و sanjagh.pro را با دقت بررسی کن»):
+    //    منبع: crawl کامل ۷۵۵ صفحهٔ قیمت sanjagh.pro (۹۲۸ خدمت، ۱۲ دسته/۹۶ زیردسته، جدول «قیمت میانهٔ بازار») — ۳ دی ۱۴۰۵.
+    //    ۱) ۱۳۹ خدمت موجود با سقف بازهٔ ردیف پایهٔ صفحهٔ سنجاق بازنویسی می‌شود (SANJAG_RATE_FIX — مستند با URL).
+    //    ۲) ۷۱۲ خدمت جدید از درخت کامل سنجاق ساخته می‌شود؛ صفحات بدون جدول قیمت با isMisc=true («برآورد کارشناسی»).
+    //    ۳) ~۵٬۰۰۰ ریزجزئیات سنجاق به خدمات موجود و جدید افزوده می‌شود (سقف بازه، همنام دوباره ساخته نمی‌شود).
+    //    همهٔ نوشتارها دسته‌ای (createMany) است تا راه‌اندازی کند نشود.
+    if (s.SANJAG_CATALOG_COMPLETE_14051003 !== '1') {
+      let fixedR = 0;
+      for (const f of SANJAG_RATE_FIX_14051003) {
+        const rowR = await db.service.findUnique({ where: { key: f.key }, select: { id: true } });
+        if (!rowR) continue;
+        await db.service.update({ where: { id: rowR.id }, data: { baseRate: Math.max(0, f.baseRate) } });
+        fixedR += 1;
+      }
+      // خدمات جدید — دسته‌ای
+      const newKeys = SANJAG_NEW_SERVICES_14051003.map((x) => x.key);
+      const existingKeys = new Set(
+        (await db.service.findMany({ where: { key: { in: newKeys } }, select: { key: true } })).map((x) => x.key)
+      );
+      const toCreate = SANJAG_NEW_SERVICES_14051003.filter((x) => !existingKeys.has(x.key));
+      const svcRows = toCreate.map((x) => ({
+        key: x.key, nameFa: x.nameFa, nameEn: x.nameEn,
+        descFa: x.descFa, descEn: 'Per sanjagh.pro full tree — Dey 1405', icon: x.icon,
+        baseRate: x.baseRate, remoteCapable: x.remoteCapable, isMisc: x.isMisc,
+        category: x.category, subcategory: x.subcategory, active: true, edition: 'IRAN', currency: 'IRT',
+        sortOrder: 300,
+      }));
+      for (let i = 0; i < svcRows.length; i += 400) {
+        await db.service.createMany({ data: svcRows.slice(i, i + 400) });
+      }
+      // ریزجزئیات — نگاشت کلید→id، حذف همنام‌ها، نوشتن دسته‌ای
+      const detKeys = [...new Set(SANJAG_COMPLETE_DETAILS_14051003.map((d) => d.serviceKey))];
+      const keyIdRows = await db.service.findMany({ where: { key: { in: detKeys } }, select: { id: true, key: true } });
+      const keyId = new Map(keyIdRows.map((r) => [r.key, r.id]));
+      const haveNames = new Set<string>();
+      const ids = [...new Set(keyIdRows.map((r) => r.id))];
+      for (let i = 0; i < ids.length; i += 200) {
+        const chunk = ids.slice(i, i + 200);
+        const rowsD = await db.serviceDetail.findMany({ where: { serviceId: { in: chunk } }, select: { serviceId: true, nameFa: true } });
+        for (const r of rowsD) haveNames.add(`${r.serviceId}::${r.nameFa.trim()}`);
+      }
+      const detRows = SANJAG_COMPLETE_DETAILS_14051003
+        .filter((d) => keyId.has(d.serviceKey))
+        .filter((d) => {
+          const sid = keyId.get(d.serviceKey) as string;
+          const nk = `${sid}::${d.nameFa.trim()}`;
+          if (haveNames.has(nk)) return false;
+          haveNames.add(nk);
+          return true;
+        })
+        .map((d, idx) => ({ serviceId: keyId.get(d.serviceKey) as string, nameFa: d.nameFa, nameEn: '', price: Math.max(0, d.price), sortOrder: 100 + idx }));
+      for (let i = 0; i < detRows.length; i += 500) {
+        await db.serviceDetail.createMany({ data: detRows.slice(i, i + 500) });
+      }
+      // غیرفعال‌سازی مجدد خدمات قدیمی خارج از درخت t1405 (ایدمپوتنت — ضد بازگشت seedها)
+      const legacyOff2 = await db.service.updateMany({
+        where: { edition: 'IRAN', active: true, key: { not: { startsWith: 't1405-' } } },
+        data: { active: false },
+      });
+      await setSetting('SANJAG_CATALOG_COMPLETE_14051003', '1');
+      await db.activityLog.create({
+        data: {
+          actor: 'SYSTEM',
+          action: 'تکمیل کامل میز خدمات با درخت سنجاق (۱۴۰۵/۱۰/۰۳) — پیام ۳۳',
+          detail: `${fixedR} نرخ موجود اصلاح شد | ${toCreate.length} خدمت جدید از ۷۱۲ قلم درخت سنجاق (${svcRows.length} نو) | ${detRows.length} ریزجزئیات افزوده شد | ${legacyOff2.count} خدمت قدیمی غیرفعال | منبع: crawl ۷۵۵ صفحهٔ sanjagh.pro — ۳ دی ۱۴۰۵`,
+        },
+      }).catch(() => undefined);
+    }
+
     // ۸) پیام ۳۰ — پنل‌های مدیریتی از سطوح عمومی حذف — در «هر» راه‌اندازی:
     //    seedهای هر دیپلوی ردیف own-* را با active:true بازنویسی می‌کنند؛ پس این گام هم بدون پرچم
     //    و در هر بوت اجرا می‌شود: «پنل مدیریت چیزی‌نی» در تولیدات ما همیشه غیرفعال می‌ماند.
@@ -410,8 +481,8 @@ export async function ensureBootstrap(): Promise<void> {
     }
 
     // ۹) نسخهٔ سامانه — خودترمیم در برابر مرحلهٔ fix_version وِرک‌فلو
-    // پیام ۳۳ (۱۴۰۵/۱۰/۰۳): بازسازی میز خدمات بر پایهٔ سنجاق + جلوگیری از بازنویسی نرخ‌ها توسط seedهای دیپلوی
-    if (s.VERSION !== 'v1.4.0') await setSetting('VERSION', 'v1.4.0');
+    // پیام ۳۳ (۱۴۰۵/۱۰/۰۳): تکمیل کامل میز خدمات با درخت کامل سنجاق + اصلاح ۱۳۹ نرخ
+    if (s.VERSION !== 'v1.4.1') await setSetting('VERSION', 'v1.4.1');
 
     done = true;
   } catch {
