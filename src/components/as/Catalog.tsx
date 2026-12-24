@@ -4,10 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { BadgeCheck, CircleDollarSign, HandHeart, Share2, Minus, Plus, BookOpen, ShoppingCart, Loader2, RemoteCorner, Search, Sparkles } from './icons';
+// پیام ۳۳: آیکون‌های گرید دسته‌ها به سبک سنجاق (sanjagh.pro) — انواع خدمات با آیکون و شمارنده
+import { Briefcase, Building2, GraduationCap, HeartPulse, Home, Laptop, LayoutGrid, Paintbrush, PawPrint, Scissors, ShieldCheck, Smartphone, Truck, Wrench, Droplets, Package as PackageIcon } from 'lucide-react';
 import { useAs } from './store';
 import { t, type Lang } from './i18n';
 import { money, faDigits, curLabel, ServiceIconView, svcDesc, svcName, type ServiceLite, type ServiceDetailLite } from './util';
 import { ArtTile, ArtWatermark, subjectForService } from './artwork'; // پیام ۲۷ (v11): آیکون طراحی‌شدهٔ هر خدمت
+import { normalizeFa, scoreDoc, prepareQuery, SEARCH_MIN_SCORE, SEARCH_MAX_RESULTS } from '@/lib/searchEngine'; // پیام ۳۳: موتور مشترک جستجو
+import { MIZKALA_PUBLIC_ENABLE } from '@/lib/constants'; // پیام ۳۱/۳۳: چیپ «کالاهای مرتبط» فقط وقتی میز کالا روشن است
 import { GetAppSection } from './GetApp';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -35,91 +39,43 @@ const JOURNEY = [
 ];
 
 function priceLabel(s: ServiceLite, lang: Lang): string {
-  if (s.isMisc) return lang === 'fa' ? 'برآورد هوشمند' : 'Smart estimate';
+  // پیام ۳۳: برچسب بدون هوش مصنوعی — «برآورد کارشناسی»
+  if (s.isMisc) return lang === 'fa' ? 'برآورد کارشناسی' : 'Expert estimate';
   if (s.percentValue != null) return `${faDigits(s.percentValue.toLocaleString('en-US', { maximumFractionDigits: 2 }))}٪`;
   return `${money(s.baseRate, lang)}${s.currency === 'USD' ? ' $' : ''}`;
 }
 
-// ═══ موتور جستجوی فوق‌پیشرفتهٔ فارسی (نرمال‌سازی + امتیازدهی + فازی سبک) ═══
-// قواعد: همهٔ مقایسه‌ها روی رشتهٔ نرمال‌شده انجام می‌شود؛ داده فقط سمت کلاینت
-// روی آرایهٔ بارگذاری‌شده جستجو می‌شود (جریان بارگذاری خدمات دست‌نخورده می‌ماند).
+// ═══ جستجوی میز خدمات — پیام ۳۳ (رفع باگ جستجو به دستور مالک) ═══
+// موتور نرمال‌سازی/امتیازدهی/مترادف به src/lib/searchEngine.ts منتقل شد (مشترک با /api/search).
+// باگ‌های رفع‌شده (تست تجربی روی دادهٔ زنده): نتایج پرنویز ۴۰–۸۲ نتیجهٔ بی‌ربط با وزن‌دهی واژهٔ عمومی
+// + آستانهٔ امتیاز ۵۰ حذف شد؛ جستجوهای محاوره‌ای گم‌شده (اتوبار، بارکدخوان، تخلیه چاه، روتر، مودم و...)
+// با مترادف‌های جدید پیدا می‌شوند؛ الگوی نمایش از سنجاق: گرید دسته‌ها با آیکون + شمارنده.
 
 /** مرتب‌سازی الفبایی فارسی — Collator فارسی (مقاوم به ي/ی و ك/ك و ه/ة) */
 const FA_COLLATOR = new Intl.Collator('fa', { sensitivity: 'base', numeric: true });
 
-/** نرمال‌سازی فارسی: ي/ی و ك/ک عربی → فارسی، أ/إ/آ → ا، ة → ه، نیم‌فاصله → فاصله،
- *  حذف اعراب و کشیده، فشرده‌سازی فاصله‌ها، lowercase برای لاتین. */
-export function normalizeFa(s: string): string {
-  return s
-    .replace(/[\u064B-\u065F\u0670\u0640]/g, '') // اعراب، تنوین، کشیده
-    .replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '') // کنترل‌کاراکترهای جهت
-    .replace(/\u064A|\u0649/g, '\u06CC') // ي ی عربی → ی فارسی
-    .replace(/\u0643/g, '\u06A9') // ك → ک
-    .replace(/\u0623|\u0625|\u0622/g, '\u0627') // أ إ آ → ا
-    .replace(/\u0629/g, '\u0647') // ة → ه
-    .replace(/\u200C/g, ' ') // نیم‌فاصله → فاصله
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
-}
-
-/** فاصلهٔ لونشتاین با سقف (بدون وابستگی) — برای تطبیق فازی توکن‌های ≥۴ حرف */
-function levenshtein(a: string, b: string, cap: number): number {
-  if (a === b) return 0;
-  if (Math.abs(a.length - b.length) > cap) return cap + 1;
-  const m = a.length;
-  const n = b.length;
-  let prev = new Array<number>(n + 1);
-  let cur = new Array<number>(n + 1);
-  for (let j = 0; j <= n; j++) prev[j] = j;
-  for (let i = 1; i <= m; i++) {
-    cur[0] = i;
-    let rowMin = cur[0];
-    for (let j = 1; j <= n; j++) {
-      const cost = a.charCodeAt(i - 1) === b.charCodeAt(j - 1) ? 0 : 1;
-      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
-      if (cur[j] < rowMin) rowMin = cur[j];
-    }
-    if (rowMin > cap) return cap + 1; // خروج زودهنگام
-    const tmp = prev;
-    prev = cur;
-    cur = tmp;
-  }
-  return prev[n];
-}
-
-/** مترادف‌های پرکاربرد مشتریان — تطبیق دوسویه (کلید ↔ مترادف‌ها) */
-const SYNONYMS: Record<string, string[]> = {
-  'لباسشویی': ['کارواش', 'ماشین لباسشویی'],
-  'کولر': ['اسپلیت', 'گازی', 'آبی'],
-  'پکیج': ['شوفاژ', 'بوتان', 'رادیاتور'],
-  'یخچال': ['فریزر', 'ساید بای ساید'],
-  'جک': ['پارکینگ', 'درب اتوماتیک', 'ریموت'],
-  'دوربین': ['مداربسته', 'cctv', 'نظارتی'],
-  'تی\u200cوی': ['تلویزیون', 'tv'],
-  'لوله': ['تاسیسات', 'شیرآلات', 'لوله کشی', 'تخلیه چاه'],
-  'برق': ['برقکاری', 'تاسیسات', 'سیم کشی', 'برق ساختمان'],
+// ─── گرید دسته‌ها به سبک سنجاق (پیام ۳۳) — انواع خدمات با آیکون و شمارنده ───
+const CATEGORY_ICONS: Record<string, typeof Home> = {
+  'دیجیتال': Laptop,
+  'موبایل و تبلت': Smartphone,
+  'خانه': Home,
+  'تاسیسات': Wrench,
+  'نظافت': Droplets,
+  'آموزش': GraduationCap,
+  'ساختمان': Building2,
+  'دکوراسیون و بازسازی': Paintbrush,
+  'سلامت': HeartPulse,
+  'خودرو و حمل\u200cونقل': Truck,
+  'کسب\u200cوکار': Briefcase,
+  'امنیت و نظارت': ShieldCheck,
+  'حیوانات': PawPrint,
+  'زیبایی': Scissors,
+  'نصب و راه\u200cاندازی': PackageIcon,
+  'فناوری اطلاعات و برنامه\u200cنویسی': Laptop,
 };
-
-/** نگاشت دوسویهٔ مترادف‌ها — یک‌بار در سطح ماژول ساخته می‌شود */
-const SYN_LOOKUP: Map<string, string[]> = (() => {
-  const m = new Map<string, string[]>();
-  const add = (from: string, tos: string[]) => {
-    const k = normalizeFa(from);
-    if (!k) return;
-    const arr = m.get(k) ?? [];
-    for (const t of tos) {
-      const nt = normalizeFa(t);
-      if (nt && nt !== k && !arr.includes(nt)) arr.push(nt);
-    }
-    m.set(k, arr);
-  };
-  for (const [k, vs] of Object.entries(SYNONYMS)) {
-    add(k, vs);
-    for (const v of vs) add(v, [k, ...vs.filter((x) => x !== v)]);
-  }
-  return m;
-})();
+function catIcon(c?: string | null) {
+  return (c && CATEGORY_ICONS[c]) || LayoutGrid;
+}
 
 // ═══ خدمات مرتبط (درخواست مالک ۱۴۰۵/۰۹/۲۹) ═══
 // مثال مالک: جستجوی «تعمیر کامپیوتر» باید نصب پرینتر، حسابداری، بارکدزن/بارکدخوان،
@@ -265,53 +221,6 @@ function findRelated(
   return out.sort((a, b) => b.score - a.score).slice(0, cap).map((x) => x.s);
 }
 
-/** امتیاز تطبیق یک خدمت با پرس‌وجوی نرمال‌شده؛ ۰ = بی‌تطبیق.
- *  ترتیب وزن‌ها: عبارت دقیق نام‌فا > شروع‌شدن > شامل‌شدن واژه > مترادف > فازی ≤۲. */
-function scoreService(s: ServiceLite, nq: string, tokens: string[]): number {
-  if (!nq) return 0;
-  const name = normalizeFa(s.nameFa);
-  const nameEn = normalizeFa(s.nameEn);
-  const cat = normalizeFa(s.category ?? '');
-  const sub = normalizeFa(s.subcategory ?? '');
-  const desc = normalizeFa(s.descFa);
-
-  // ۱) عبارت دقیق در نام فارسی — بالاترین امتیاز
-  if (name.includes(nq)) return 100;
-  // ۲) عبارت در نام انگلیسی
-  if (nameEn.includes(nq)) return 92;
-  // ۳) عبارت کامل در دسته/زیردسته یا توضیح
-  if (cat.includes(nq) || sub.includes(nq)) return 75;
-  if (desc.includes(nq)) return 60;
-
-  let best = 0;
-  for (const tk of tokens) {
-    if (tk.length < 2) continue;
-    // توکن در نام‌ها
-    if (name.startsWith(tk)) best = Math.max(best, 85);
-    else if (name.includes(` ${tk}`) || name.includes(`${tk} `)) best = Math.max(best, 78);
-    else if (name.includes(tk)) best = Math.max(best, 72);
-    if (nameEn.includes(tk)) best = Math.max(best, 80);
-    if (cat.includes(tk) || sub.includes(tk)) best = Math.max(best, 65);
-    if (desc.includes(tk)) best = Math.max(best, 50);
-    // مترادف‌ها — هر دو جهت
-    for (const sy of SYN_LOOKUP.get(tk) ?? []) {
-      if (name.includes(sy)) best = Math.max(best, 68);
-      else if (nameEn.includes(sy)) best = Math.max(best, 66);
-      else if (cat.includes(sy) || sub.includes(sy)) best = Math.max(best, 58);
-      else if (desc.includes(sy)) best = Math.max(best, 45);
-    }
-    // فازی سبک: توکن ≥۴ حرف با فاصلهٔ ≤۲ از کلمات نام/دسته
-    if (tk.length >= 4) {
-      const words = `${name} ${nameEn} ${cat} ${sub}`.split(' ');
-      for (const w of words) {
-        if (w.length < 3 || Math.abs(w.length - tk.length) > 2) continue;
-        const d = levenshtein(tk, w, 2);
-        if (d <= 2) best = Math.max(best, 52 - d * 6);
-      }
-    }
-  }
-  return best;
-}
 
 /** نگاشت نرمال‌سازی با حفظ اندیس کاراکتر خام — برای هایلایت دقیق عبارت منطبق */
 function normIndexMap(raw: string): { norm: string; idx: number[] } {
@@ -507,7 +416,7 @@ function ServiceCard({ s, lang, hlQuery = '' }: { s: ServiceLite; lang: Lang; hl
                     <span className="text-muted-foreground">{t('baseRate', lang)}:</span>
                     <span className="font-bold text-primary">
                       {s.isMisc
-                        ? (lang === 'fa' ? 'قیمت‌گذاری هوشمند/کارشناسی' : 'AI / expert pricing')
+                        ? (lang === 'fa' ? 'قیمت‌گذاری کارشناسی' : 'Expert pricing')
                         : s.percentValue != null
                           ? `${faDigits(s.percentValue.toLocaleString('en-US', { maximumFractionDigits: 2 }))}٪ ${t('percentLbl', lang)}`
                           : `${money(s.baseRate, lang)} ${curLabel(s.currency, lang)}`}
@@ -533,12 +442,6 @@ function ServiceCard({ s, lang, hlQuery = '' }: { s: ServiceLite; lang: Lang; hl
                   )}
                 </DialogContent>
               </Dialog>
-              {s.aiGenerated && (
-                <Badge variant="outline" className="text-[10px] gap-1 border-amber-500/50 text-amber-600 dark:text-amber-400">
-                  <Sparkles className="h-3 w-3" />
-                  {t('aiBadge', lang)}
-                </Badge>
-              )}
             </div>
             <p className="mt-1 line-clamp-2 text-xs text-muted-foreground leading-5">{svcDesc(s, lang)}</p>
           </div>
@@ -661,7 +564,7 @@ export default function Catalog() {
   const [sub, setSub] = useState<string | null>(null); // پیام ۲۳: زیرشاخه فعال
   const [q, setQ] = useState('');
   const [dq, setDq] = useState(''); // پرس‌وجوی debounce‌شدهٔ ۱۵۰ میلی‌ثانیه‌ای
-  const [aiState, setAiState] = useState<'idle' | 'loading' | 'created' | 'exists' | 'forbidden' | 'fail'>('idle');
+  // پیام ۳۳: حالت و منطق «ساخت خدمت با هوش مصنوعی» به‌کلی حذف شد — جستجوی خالی فقط پیشنهاد می‌دهد
 
   // جستجوی زنده با debounce ~۱۵۰ms — پرس‌وجو فقط روی آرایهٔ بارگذاری‌شده
   useEffect(() => {
@@ -696,29 +599,28 @@ export default function Catalog() {
     return seen.sort(FA_COLLATOR.compare);
   }, [services, cat]);
 
-  // جستجوی امتیازدهی‌شده: نرمال‌سازی فارسی + مترادف دوسویه + فازی ≤۲ — مرتب‌شده بر اساس امتیاز
+  // پیام ۳۳: جستجوی امتیازدهی‌شده با موتور مشترک — آستانهٔ ۵۰ ضدنویز + سقف ۳۶ نتیجهٔ دقیق
   const filtered = useMemo(() => {
     if (!services) return [];
-    const nq = normalizeFa(dq);
+    const { nq, tokens } = prepareQuery(dq);
     const inScope = services.filter((s) => (!cat || s.category === cat) && (!sub || s.subcategory === sub));
     if (!nq) return inScope;
-    const tokens = nq.split(' ').filter(Boolean);
     return inScope
-      .map((s) => ({ s, score: scoreService(s, nq, tokens) }))
-      .filter((x) => x.score > 0)
+      .map((s) => ({ s, score: scoreDoc(s, nq, tokens) }))
+      .filter((x) => x.score >= SEARCH_MIN_SCORE)
       .sort((a, b) => b.score - a.score)
+      .slice(0, SEARCH_MAX_RESULTS)
       .map((x) => x.s);
   }, [services, cat, sub, dq]);
 
-  // دسته‌های منطبق با پرس‌وجوی جاری — چیپ‌های فیلتر زیر جستجو (مرتب الفبایی)
+  // دسته‌های منطبق با پرس‌وجوی جاری — چیپ‌های فیلتر زیر جستجو (مرتب الفبایی؛ همان آستانهٔ فهرست اصلی)
   const matchedCats = useMemo(() => {
     if (!services) return [];
-    const nq = normalizeFa(dq);
+    const { nq, tokens } = prepareQuery(dq);
     if (!nq) return [];
-    const tokens = nq.split(' ').filter(Boolean);
     const out: string[] = [];
     for (const s of services) {
-      if (s.category && !out.includes(s.category) && scoreService(s, nq, tokens) > 0) out.push(s.category);
+      if (s.category && !out.includes(s.category) && scoreDoc(s, nq, tokens) >= SEARCH_MIN_SCORE) out.push(s.category);
     }
     return out.sort(FA_COLLATOR.compare);
   }, [services, dq]);
@@ -737,10 +639,10 @@ export default function Catalog() {
     return findRelated(nq, services, filtered, relatedActive);
   }, [services, dq, filtered, relatedActive]);
 
-  // کالاهای مرتبط — بارگذاری تنبل میز کالا فقط وقتی خوشهٔ فعال واژهٔ کالایی دارد
+  // کالاهای مرتبط — بارگذاری تنبل میز کالا فقط وقتی میز کالا روشن است و خوشهٔ فعال واژهٔ کالایی دارد
   const [prodLite, setProdLite] = useState<ProductLite[] | null>(null);
   useEffect(() => {
-    if (!relatedActive.goodsKw.length || prodLite !== null) return;
+    if (!MIZKALA_PUBLIC_ENABLE || !relatedActive.goodsKw.length || prodLite !== null) return;
     // بارگذاری با تلاش مجدد — خطای گذرای 500 در isolate سرد Cloudflare (بعد از دیپلوی) نباید چیپ‌ها را از بین ببرد
     const tryFetch = (left: number) => {
       fetch('/api/products')
@@ -752,7 +654,7 @@ export default function Catalog() {
   }, [relatedActive, prodLite]);
 
   const relatedGoods = useMemo(() => {
-    if (!prodLite || !relatedActive.goodsKw.length || !dq.trim()) return [];
+    if (!MIZKALA_PUBLIC_ENABLE || !prodLite || !relatedActive.goodsKw.length || !dq.trim()) return [];
     const kws = relatedActive.goodsKw;
     return prodLite
       .filter((p) => {
@@ -766,42 +668,6 @@ export default function Catalog() {
   function clearSearch() {
     setQ('');
     setDq('');
-    setAiState('idle');
-  }
-
-  async function createWithAi() {
-    if (q.trim().length < 3) return;
-    setAiState('loading');
-    try {
-      const res = await fetch('/api/ai/service', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: q.trim(), lang, edition }),
-      });
-      const d = await res.json();
-      if (d.created) {
-        setAiState('created');
-        toast.success(t('aiMade', lang));
-        setCat(null);
-        fetchServices(edition);
-        setQ('');
-      } else if (d.reason === 'EXISTS') {
-        setAiState('exists');
-        toast.info(t('aiExists', lang));
-        setCat(null);
-        fetchServices(edition);
-        setQ('');
-      } else if (d.reason === 'FORBIDDEN') {
-        setAiState('forbidden');
-        toast.error(t('aiForbidden', lang));
-      } else {
-        setAiState('fail');
-        toast.error(d.message ?? 'AI_FAIL');
-      }
-    } catch {
-      setAiState('fail');
-      toast.error('AI_FAIL');
-    }
   }
 
   const cartCount = cart.reduce((s, c) => s + c.qty, 0);
@@ -870,7 +736,7 @@ export default function Catalog() {
                 <Search className="absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <input
                   value={q}
-                  onChange={(e) => { setQ(e.target.value); setAiState('idle'); }}
+                  onChange={(e) => setQ(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Escape') clearSearch(); }}
                   placeholder={t('searchPh', lang)}
                   aria-label={t('searchPh', lang)}
@@ -910,23 +776,46 @@ export default function Catalog() {
                   ))}
                 </div>
               )}
-              <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1.5 [scrollbar-width:thin]">
-                <button
-                  onClick={() => setCat(null)}
-                  className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${cat === null ? 'bg-primary text-primary-foreground border-primary' : 'bg-background hover:bg-secondary'}`}
-                >
-                  {t('catAll', lang)} ({faDigits(services.length)})
-                </button>
-                {categories.map((c) => (
+              {/* پیام ۳۳: گرید انواع خدمات به سبک سنجاق (sanjagh.pro) — آیکون + شمارنده؛ فقط در حالت گشت‌وگذار */}
+              {!dq.trim() && (
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
                   <button
-                    key={c}
-                    onClick={() => { setCat(cat === c ? null : c); setSub(null); }}
-                    className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${cat === c ? 'bg-primary text-primary-foreground border-primary' : 'bg-background hover:bg-secondary'}`}
+                    onClick={() => { setCat(null); setSub(null); }}
+                    className={`flex items-center gap-2.5 rounded-xl border p-3 text-start transition-colors ${cat === null ? 'bg-primary text-primary-foreground border-primary' : 'glass glass-card hover:bg-secondary'}`}
                   >
-                    {c} ({faDigits(services.filter((s) => s.category === c).length)})
+                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${cat === null ? 'bg-white/15' : 'bg-primary/10 text-primary'}`}>
+                      <LayoutGrid className="h-4.5 w-4.5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-xs font-extrabold">{t('catAll', lang)}</span>
+                      <span className={`block text-[10px] ${cat === null ? 'opacity-80' : 'text-muted-foreground'}`}>
+                        {faDigits(services.length)} {fa ? 'خدمت' : 'services'}
+                      </span>
+                    </span>
                   </button>
-                ))}
-              </div>
+                  {categories.map((c) => {
+                    const Icon = catIcon(c);
+                    const cnt = services.filter((s) => s.category === c).length;
+                    return (
+                      <button
+                        key={c}
+                        onClick={() => { setCat(cat === c ? null : c); setSub(null); }}
+                        className={`flex items-center gap-2.5 rounded-xl border p-3 text-start transition-colors ${cat === c ? 'bg-primary text-primary-foreground border-primary' : 'glass glass-card hover:bg-secondary'}`}
+                      >
+                        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${cat === c ? 'bg-white/15' : 'bg-primary/10 text-primary'}`}>
+                          <Icon className="h-4.5 w-4.5" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-xs font-extrabold">{c}</span>
+                          <span className={`block text-[10px] ${cat === c ? 'opacity-80' : 'text-muted-foreground'}`}>
+                            {faDigits(cnt)} {fa ? 'خدمت' : 'services'}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
             {cat && subCats.length > 0 && (
               <div className="mt-1.5 -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
@@ -942,7 +831,7 @@ export default function Catalog() {
             )}
             {filtered.length === 0 ? (
               <div className="mt-6 rounded-2xl border border-dashed border-primary/40 bg-primary/[0.04] p-6 text-center">
-                <Sparkles className="mx-auto h-7 w-7 text-primary" />
+                <Search className="mx-auto h-7 w-7 text-primary" />
                 <p className="mt-2 text-sm font-bold">{t('noResult', lang)}</p>
                 {dq.trim() && (
                   <p className="mx-auto mt-1 max-w-md text-xs leading-6 text-muted-foreground">
@@ -960,7 +849,7 @@ export default function Catalog() {
                       {related.slice(0, 8).map((s) => (
                         <button
                           key={s.key}
-                          onClick={() => { const v = fa ? s.nameFa : s.nameEn || s.nameFa; setQ(v); setDq(v); setAiState('idle'); }}
+                          onClick={() => { const v = fa ? s.nameFa : s.nameEn || s.nameFa; setQ(v); setDq(v); }}
                           className="glass glass-card rounded-full px-3 py-1.5 text-xs font-bold text-primary transition-colors hover:bg-secondary"
                         >
                           {s.nameFa}
@@ -974,7 +863,7 @@ export default function Catalog() {
                     {POPULAR_SUGGESTIONS.map((p) => (
                       <button
                         key={p.fa}
-                        onClick={() => { const v = fa ? p.fa : p.en; setQ(v); setDq(v); setAiState('idle'); }}
+                        onClick={() => { const v = fa ? p.fa : p.en; setQ(v); setDq(v); }}
                         className="glass glass-card neon-border-green rounded-full px-3.5 py-1.5 text-xs font-bold text-primary transition-transform hover:-translate-y-0.5"
                       >
                         <Search className="me-1 inline h-3 w-3" />
@@ -983,15 +872,12 @@ export default function Catalog() {
                     ))}
                   </div>
                 )}
-                <p className="mx-auto mt-3 max-w-md text-xs leading-6 text-muted-foreground">{t('aiNote', lang)}</p>
-                {q.trim().length >= 3 ? (
-                  <Button className="mt-4 gap-2 font-bold" onClick={createWithAi} disabled={aiState === 'loading'}>
-                    {aiState === 'loading' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                    {aiState === 'loading' ? t('aiMaking', lang) : t('aiMake', lang)}
-                  </Button>
-                ) : (
-                  <p className="mt-3 text-[11px] text-muted-foreground">{t('searchPh', lang)}…</p>
-                )}
+                {/* پیام ۳۳: جای دکمهٔ «ساخت با هوش مصنوعی» — مسیر انسانی: هماهنگی با پشتیبانی */}
+                <p className="mx-auto mt-4 max-w-md text-xs leading-6 text-muted-foreground">
+                  {fa
+                    ? 'خدمت موردنیازتان در فهرست نیست؟ با پشتیبانی هماهنگ کنید — تلفن تماس در پایین صفحهٔ سایت (فوتر) درج شده است.'
+                    : "Can't find the service you need? Coordinate with support — the phone number is in the site footer."}
+                </p>
               </div>
             ) : (
               <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

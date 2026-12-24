@@ -209,7 +209,7 @@ export default function Track() {
                 </>
               )}
               {data.status === 'EXPERT_REVIEW' && (
-                <p className="rounded-xl bg-amber-500/10 p-3 text-xs leading-6 text-amber-700 dark:text-amber-400">{t('miscAiWait', lang)}</p>
+                <p className="rounded-xl bg-amber-500/10 p-3 text-xs leading-6 text-amber-700 dark:text-amber-400">{t('miscExpertWait', lang)}</p>
               )}
             </CardContent>
           </Card>

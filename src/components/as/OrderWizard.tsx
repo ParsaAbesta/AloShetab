@@ -252,7 +252,7 @@ export default function OrderWizard() {
               <p className="rounded-xl bg-secondary px-4 py-2 text-2xl font-extrabold tracking-wider" dir="ltr">{doneCode}</p>
               <p className="text-xs text-muted-foreground">{t('keepCode', lang)}</p>
               {quote?.needsExpertise && (
-                <p className="rounded-xl bg-amber-500/10 p-3 text-xs leading-6 text-amber-700 dark:text-amber-400">{t('miscAiWait', lang)}</p>
+                <p className="rounded-xl bg-amber-500/10 p-3 text-xs leading-6 text-amber-700 dark:text-amber-400">{t('miscExpertWait', lang)}</p>
               )}
               <div className="mt-2 flex flex-wrap justify-center gap-2">
                 <Button onClick={() => setView('track')}>{t('trackIt', lang)}</Button>
@@ -530,7 +530,7 @@ export default function OrderWizard() {
           <ArtWatermark subject={wmSubject} className="rounded-xl" />
           <CardContent className="relative p-4 space-y-3">
             {quote.needsExpertise ? (
-              <p className="rounded-xl bg-amber-500/10 p-3 text-xs leading-6 text-amber-700 dark:text-amber-400">{t('miscAiWait', lang)}</p>
+              <p className="rounded-xl bg-amber-500/10 p-3 text-xs leading-6 text-amber-700 dark:text-amber-400">{t('miscExpertWait', lang)}</p>
             ) : (
               <>
                 <div className="grid gap-2 sm:grid-cols-2">

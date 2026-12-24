@@ -39,14 +39,12 @@ function GlobalSearchBar({ lang }: { lang: 'fa' | 'en' }) {
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
-  const [aiHint, setAiHint] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const fa = lang === 'fa';
 
   useEffect(() => {
     if (q.trim().length < 2) {
       setHits(null);
-      setAiHint(false);
       return;
     }
     setBusy(true);
@@ -55,7 +53,6 @@ function GlobalSearchBar({ lang }: { lang: 'fa' | 'en' }) {
         const r = await fetch(`/api/search?q=${encodeURIComponent(q.trim())}`);
         const d = await r.json();
         setHits(d.results ?? []);
-        setAiHint(!!d.empty);
         setOpen(true);
       } catch {
         setHits([]);
@@ -104,13 +101,7 @@ function GlobalSearchBar({ lang }: { lang: 'fa' | 'en' }) {
         <div className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border bg-background shadow-xl as-scroll max-h-80 overflow-y-auto">
           {hits.length === 0 ? (
             <div className="p-4 text-center text-xs leading-6 text-muted-foreground">
-              {fa ? 'نتیجه‌ای یافت نشد.' : 'No results.'}{' '}
-              {aiHint && (
-                <span className="flex items-center justify-center gap-1.5 font-bold text-primary">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  {fa ? 'در میز خدمات دکمهٔ «افزودن خدمت جدید» را بزنید تا هوش مصنوعی آن را بسازد.' : 'Use “Add new service” in the services desk so the AI can create it.'}
-                </span>
-              )}
+              {fa ? 'نتیجه‌ای یافت نشد — عبارت دیگری را امتحان کنید یا مستقیم در میز خدمات جستجو کنید.' : 'No results — try another phrase or search directly in the services desk.'}
             </div>
           ) : (
             <div className="divide-y">

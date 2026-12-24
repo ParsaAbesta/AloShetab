@@ -14,7 +14,7 @@ export default function Help() {
     ? [
         { q: 'سفارش را چطور ثبت کنم؟', a: 'از صفحهٔ خدمات، یک یا چند خدمت را با دکمهٔ «افزودن» انتخاب کنید، دکمهٔ راهنمای کنار هر خدمت شرح کامل آن را نشان می‌دهد. سپس مشخصات، آدرس و نحوهٔ انجام را تکمیل کنید؛ پیش‌فاکتور شفاف می‌گیرید و پس از پرداخت، کد رهگیری AS-XXXXXX دریافت می‌کنید.' },
         { q: 'قیمت چطور محاسبه می‌شود؟', a: 'قیمت = نرخ پایه × ضریب روز هفته (شنبه تا چهارشنبه ×۱، پنجشنبه ×۱٫۱، جمعه ×۱٫۲) × ضریب ساعت (۸–۱۷ ×۱، ۱۷–۲۲ ×۱٫۱، ۲۲–۸ ×۱٫۲۵) × نرخ روز خدمت (تعطیلات رسمی از پنل ادمین) × حالت انجام (در محل ×۱، از راه دور ×۰٫۷) − تخفیف ۲۰۰٬۰۰۰ تومانی خرید اول با کد معرف. همهٔ محاسبات سمت سرور انجام می‌شود.' },
-        { q: 'گزینهٔ «متفرقه» چگونه قیمت می‌گیرد؟', a: 'نیاز خود را می‌نویسید؛ هوش مصنوعی نرخ انجام پروژه را برآورد می‌کند و اگر کار نیاز به بررسی داشته باشد، برچسب «نیاز به بررسی و کارشناسی» می‌خورد. پس از تعیین تکلیف کارشناس، قیمت قطعی می‌شود و کار استارت می‌خورد.' },
+        { q: 'گزینهٔ «متفرقه» چگونه قیمت می‌گیرد؟', a: 'نیاز خود را می‌نویسید؛ نرخ انجام پروژه به‌صورت کارشناسی برآورد می‌شود و اگر کار نیاز به بررسی داشته باشد، برچسب «نیاز به بررسی و کارشناسی» می‌خورد. پس از تعیین تکلیف کارشناس، قیمت قطعی می‌شود و کار استارت می‌خورد.' },
         { q: 'پرداخت چگونه است؟', a: 'پرداخت فقط از طریق میز خدمات و فقط به حساب‌های شرکت (با نام چیزی‌نی) انجام می‌شود: درگاه اینترنتی شاپرک/شتاب (کارت ← رمز دوم ← OTP) یا کارت‌به‌کارت با ثبت رسید و تأیید ادمین. کل مبلغ ابتدا در کیف پول شرکت امانت می‌ماند.' },
         { q: 'تسویهٔ انجام‌دهنده چگونه است؟', a: 'پس از اعلام رضایت شما، تسویهٔ انجام‌دهنده به‌صورت خودکار و در همان لحظه انجام می‌شود؛ جزئیات سهم‌ها مطابق قرارداد، نزد چیزی‌نی محرمانه می‌ماند و حق معرف (در صورت وجود) نیز طبق فرایند داخلی واریز می‌شود.' },
         { q: 'کد معرف چیست؟', a: 'هر کد ملی، یک کد معرفی یکتاست. اگر دوستانتان کد ملی شما را هنگام سفارش وارد کنند، ۲۰۰٬۰۰۰ تومان تخفیف خرید اول می‌گیرند و حق معرف شما (۵۰٪ سود خالص چیزی‌نی از هر خرید معرفی‌شده) نیز ثبت و طبق فرایند داخلی واریز می‌شود. مشتری و معرف نمی‌توانند یک نفر باشند.' },
@@ -25,7 +25,7 @@ export default function Help() {
     : [
         { q: 'How do I place an order?', a: 'From the Services page, add one or more services; the help button next to each shows the full description. Then fill in your details, address and mode. You get a transparent proforma and receive an AS-XXXXXX tracking code after payment.' },
         { q: 'How is pricing calculated?', a: 'Price = base rate × weekday factor (Sat–Wed ×1, Thu ×1.1, Fri ×1.2) × hour factor (8–17 ×1, 17–22 ×1.1, 22–8 ×1.25) × special day rate (holidays set by admin) × mode (on-site ×1, remote ×0.7) − 5% referral discount. All calculations run server-side.' },
-        { q: 'How does "Miscellaneous" get priced?', a: 'Describe your need; AI estimates the project rate, or the system flags it "needs expert review". Once the expert sets the final price, the work starts.' },
+        { q: 'How does "Miscellaneous" get priced?', a: 'Describe your need; the project rate is estimated by our experts, or the system flags it "needs expert review". Once the expert sets the final price, the work starts.' },
         { q: 'How do I pay?', a: 'Payment only through the Service Desk to company accounts named "ChiziNi": Shaparak/Shetab gateway (card → PIN2 → OTP) or card-to-card with a receipt confirmed by admin. The full amount is held in the company wallet first.' },
         { q: 'How is the worker settled?', a: 'After you declare satisfaction, the worker settlement runs automatically and instantly; share details stay confidential to ChiziNi per the contract, and the referral fee (if any) is paid per the internal process.' },
         { q: 'What is a referral code?', a: 'Every national ID is a unique referral code. Friends entering it get 5% off and a referral fee is recorded for you, paid per the internal process. Customer and referrer cannot be the same person.' },
@@ -78,7 +78,7 @@ export default function Help() {
 
       <Card className="mt-8 bg-primary text-primary-foreground">
         <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-          <p className="text-sm font-bold">{isFa ? 'سؤال دیگری دارید؟ پشتیبانی هوشمند و کارشناسان ما در دسترس‌اند. تلفن تماس پشتیبانی در پایین صفحهٔ سایت (فوتر) درج شده است.' : 'More questions? Our smart support and experts are available. The support phone number is listed in the site footer.'}</p>
+          <p className="text-sm font-bold">{isFa ? 'سؤال دیگری دارید؟ کارشناسان و تیم پشتیبانی ما در دسترس‌اند. تلفن تماس پشتیبانی در پایین صفحهٔ سایت (فوتر) درج شده است.' : 'More questions? Our experts and support team are available. The support phone number is listed in the site footer.'}</p>
         </CardContent>
       </Card>
     </div>

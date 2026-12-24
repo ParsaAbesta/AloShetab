@@ -59,10 +59,7 @@ export const DICT = {
   locationFail: { fa: 'ثبت لوکیشن ناموفق بود', en: 'Could not get location' },
   locationView: { fa: 'مشاهده در نقشه', en: 'View on map' },
   miscNotes: { fa: 'توضیح نیاز خود را بنویسید', en: 'Describe your need' },
-  miscAiBtn: { fa: 'برآورد قیمت با هوش مصنوعی', en: 'AI price estimate' },
-  miscAiOk: { fa: 'برآورد هوش مصنوعی', en: 'AI estimate' },
-  miscAiExpert: { fa: 'نیاز به بررسی و کارشناسی', en: 'Needs expert review' },
-  miscAiWait: { fa: 'در حال تحلیل…', en: 'Analyzing…' },
+  miscExpertWait: { fa: 'این سفارش نیازمند بررسی و کارشناسی است؛ پس از اعلام کارشناس، قیمت قطعی و پرداخت فعال می‌شود.', en: 'This order needs expert review; the final price and payment activate once the expert confirms.' },
   modeTitle: { fa: 'حالت انجام خدمت', en: 'Service mode' },
   onsite: { fa: 'در محل مشتری', en: 'On-site' },
   onsiteHint: { fa: 'مجری در محل شما حاضر می‌شود (ضریب ۱)', en: 'Specialist visits your location (×1)' },
@@ -299,15 +296,8 @@ export const DICT = {
   referralLbl: { fa: 'معرف', en: 'Referrer' },
   paymentsLbl: { fa: 'پرداخت‌ها', en: 'Payments' },
   ratingLbl: { fa: 'امتیاز مشتری', en: 'Customer rating' },
-  miscAiPriceLbl: { fa: 'برآورد هوش مصنوعی', en: 'AI estimate' },
   adminNoteSettled: { fa: 'پس از ثبت رضایت مشتری، تسویهٔ خودکار انجام می‌شود؛ حق معرف در تب «معرفی‌ها» برای واریز ظاهر می‌شود.', en: 'After the customer rates, automatic settlement runs; the referral fee appears in the Referrals tab for payout.' },
 
-  // ─── چت‌بات پشتیبانی هوشمند (PRD §11) ───
-  chatTitle: { fa: 'پشتیبانی هوشمند چیزی‌نی', en: 'ChiziNi smart support' },
-  chatWelcome: { fa: 'سلام! دربارهٔ خدمات، قیمت، پرداخت، کد معرف یا وضعیت سفارش بپرسید. برای پیگیری، کد رهگیری (AS-XXXXXX) و موبایل را بفرستید.', en: 'Hi! Ask about services, pricing, payment, referrals or order status. For tracking, send the code (AS-XXXXXX) and mobile.' },
-  chatPlaceholder: { fa: 'سؤال خود را بنویسید…', en: 'Type your question…' },
-  chatSend: { fa: 'ارسال', en: 'Send' },
-  chatOpen: { fa: 'پشتیبانی هوشمند', en: 'Smart support' },
 
   // ─── دریافت برنامه (لینک + QR) ───
   navGetApp: { fa: 'دریافت برنامه', en: 'Get the app' },
@@ -446,7 +436,7 @@ export const DICT = {
   kindContribute: { fa: 'مشارکت', en: 'Contribution' },
   noRequests: { fa: 'درخواستی ثبت نشده است', en: 'No requests yet' },
   noProductOrders: { fa: 'سفارش محصولی ثبت نشده است', en: 'No product orders yet' },
-  // ─── پیام ۱۰: نسخهٔ ایران/جهانی، ریز جزئیات، قطعات، هوش مصنوعی ──
+  // ─── پیام ۱۰: نسخهٔ ایران/جهانی، ریز جزئیات، قطعات — پیام ۳۳: کلیدهای هوش مصنوعی حذف شدند ──
   editionIRAN: { fa: 'نسخهٔ ایران', en: 'Iran edition' },
   editionWORLD: { fa: 'نسخهٔ جهانی', en: 'World edition' },
   editionHint: { fa: 'نسخهٔ ایران فارسی (fa) — نسخهٔ جهانی انگلیسی (en)؛ قیمت‌های نسخهٔ جهانی به دلار آمریکا است.', en: 'Iran edition is Persian (fa) — World edition is English (en); World prices are in USD.' },
@@ -460,13 +450,6 @@ export const DICT = {
   detailPrice: { fa: 'قیمت پیشنهادی (اختیاری)', en: 'Suggested price (optional)' },
   yourContact: { fa: 'موبایل یا ایمیل شما', en: 'Your mobile or email' },
   detailSent: { fa: 'ثبت شد؛ پس از تأیید پشتیبانی برای همیشه افزوده می‌شود.', en: 'Saved; it is added permanently once support approves.' },
-  aiNote: { fa: 'خدمت موردنیازتان در فهرست نیست؟ هوش مصنوعی — در صورت مجاز بودن — فوراً آن را می‌سازد و موجود می‌کند.', en: 'Missing a service? AI will create it instantly if lawful.' },
-  aiMake: { fa: 'با هوش مصنوعی بساز', en: 'Create with AI' },
-  aiMaking: { fa: 'در حال ساخت خدمت…', en: 'Creating the service…' },
-  aiMade: { fa: 'ساخته شد و همین حالا در میز خدمات موجود است.', en: 'Created and now available in the service desk.' },
-  aiExists: { fa: 'این خدمت از قبل موجود است؛ فهرست به‌روزرسانی شد.', en: 'This service already exists; the list was refreshed.' },
-  aiForbidden: { fa: 'این درخواست مجاز نیست و ساخته نمی‌شود.', en: 'This request is not allowed and cannot be created.' },
-  aiBadge: { fa: 'ساخته‌شدهٔ هوش مصنوعی', en: 'AI-created' },
   partsTitle: { fa: 'سفارش خرید قطعات', en: 'Hardware & parts purchase' },
   partsSub: { fa: 'قطعه را تیک بزنید، مدل را بنویسید و تعداد را بدهید؛ قیمت روز تقویمی اعمال می‌شود.', en: 'Tick a part, write its model and set the quantity; the calendar day-rate applies.' },
   partModelPh: { fa: 'مدل / مشخصات…', en: 'model / specs…' },

@@ -350,7 +350,8 @@ export async function ensureBootstrap(): Promise<void> {
     }
 
     // ۹) نسخهٔ سامانه — خودترمیم در برابر مرحلهٔ fix_version وِرک‌فلو
-    if (s.VERSION !== 'v1.3.7') await setSetting('VERSION', 'v1.3.7');
+    // پیام ۳۳ (۱۴۰۵/۱۰/۰۳): رفع باگ جستجوی میز خدمات + الگوبرداری از سنجاق + حذف دخالت هوش مصنوعی از سایت
+    if (s.VERSION !== 'v1.3.8') await setSetting('VERSION', 'v1.3.8');
 
     done = true;
   } catch {

@@ -20,7 +20,7 @@ import Contact from './Contact';
 import Join from './Join';
 import Admin from './Admin';
 import Hamkar from './Hamkar'; // v1.0.1 — پنل همکار/معرف
-import ChatBot from './ChatBot';
+// پیام ۳۳: چت‌بات «پشتیبانی هوشمند» به‌کلی از سایت حذف شد (حذف دخالت هوش مصنوعی به دستور مالک)
 import GetAppButton from './GetApp';
 import { MIZKALA_PUBLIC_ENABLE, OWN_PUBLIC_ENABLE } from '@/lib/constants';
 import { Button } from '@/components/ui/button';
@@ -398,7 +398,6 @@ export default function AsApp({ initialView }: { initialView?: View } = {}) {
           {view === 'admin' && <Admin />}
         </main>
         <Footer />
-        <ChatBot />
       </div>
     </ThemeProvider>
   );
