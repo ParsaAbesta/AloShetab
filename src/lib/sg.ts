@@ -4,7 +4,7 @@
 // به مسیر /order اشاره می‌کنند. پیکربندی کامل در PROMPT-SOFARESHGIR-v0.2.md — کد، حقیقت است.
 import { formatJalali, formatJalaliTime } from '@/lib/jalali';
 
-export const SG_VERSION = 'v0.3';
+export const SG_VERSION = 'v0.4'; // v0.4: الگوبرداری دقیق ثبت سفارش از sanjagh.pro و sanjaghapp.com
 export const SG_PRICE_DATE = '1405/09/16';
 
 // ─── هویت رسمی برنامهٔ سفارش‌گیر (ChiziNi Order) ───
@@ -48,18 +48,37 @@ export type SgStatus = keyof typeof SG_STATUS;
 
 export const SG_STATUS_FLOW: SgStatus[] = ['NEW', 'CONFIRMED', 'SCHEDULED', 'IN_PROGRESS', 'DONE'];
 
+// v0.4 — برچسب‌ها با واژگان رسمی سنجاق (پیگیری سفارش‌ها + پذیرش پیشنهاد)
 export const SG_STATUS_FA: Record<string, string> = {
-  NEW: 'ثبت‌شده — در انتظار بررسی',
-  CONFIRMED: 'تأییدشده',
+  NEW: 'ثبت‌شده — در انتظار بررسی متخصص‌ها',
+  CONFIRMED: 'پذیرش پیشنهاد — در حال هماهنگی',
   SCHEDULED: 'زمان‌بندی‌شده',
   IN_PROGRESS: 'در حال انجام',
   DONE: 'انجام‌شده',
   CANCELLED: 'لغوشده',
 };
 
+/** برچسب کوتاه برای نوار وضعیت پیگیری سفارش‌ها (الگوبرداری سنجاق) */
+export const SG_STATUS_SHORT_FA: Record<string, string> = {
+  NEW: 'ثبت درخواست',
+  CONFIRMED: 'پذیرش پیشنهاد',
+  SCHEDULED: 'زمان‌بندی',
+  IN_PROGRESS: 'در حال انجام',
+  DONE: 'انجام شد',
+  CANCELLED: 'لغو شد',
+};
+export const SG_STATUS_SHORT_EN: Record<string, string> = {
+  NEW: 'Request submitted',
+  CONFIRMED: 'Offer accepted',
+  SCHEDULED: 'Scheduled',
+  IN_PROGRESS: 'In progress',
+  DONE: 'Done',
+  CANCELLED: 'Cancelled',
+};
+
 export const SG_STATUS_EN: Record<string, string> = {
-  NEW: 'Registered — under review',
-  CONFIRMED: 'Confirmed',
+  NEW: 'Registered — awaiting expert review',
+  CONFIRMED: 'Offer accepted — coordinating',
   SCHEDULED: 'Scheduled',
   IN_PROGRESS: 'In progress',
   DONE: 'Done',

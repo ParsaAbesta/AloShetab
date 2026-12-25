@@ -6,10 +6,11 @@
 import { useMemo } from 'react';
 import { Printer, X } from 'lucide-react';
 import { useAs } from './store';
-import { SG_STATUS_FA, SG_PAY_METHOD_FA } from '@/lib/sg';
+import { SG_STATUS_FA, SG_STATUS_EN, SG_STATUS_SHORT_FA, SG_STATUS_SHORT_EN, SG_STATUS_FLOW, SG_PAY_METHOD_FA } from '@/lib/sg';
 import { formatJalali, formatJalaliTime } from '@/lib/jalali';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 export interface SgOrderView {
   code: string;
@@ -79,6 +80,46 @@ export function SgInvoiceView({ order, onClose }: { order: SgOrderView; onClose?
                   {en ? 'Address' : 'آدرس'}: {order.city ? `${order.city}، ` : ''}{order.address || '—'}
                 </p>
               ) : null}
+            </div>
+
+            {/* نوار وضعیت سفارش — الگوبرداری از «پیگیری سفارش‌ها» سنجاق (v0.4) */}
+            <div className="mt-3 rounded-xl border bg-secondary/30 p-3">
+              {order.status === 'CANCELLED' ? (
+                <p className="text-xs font-bold text-destructive">
+                  {en ? 'This order has been cancelled.' : 'این سفارش لغو شده است.'}
+                </p>
+              ) : (
+                <>
+                  <div className="grid grid-cols-5 gap-1">
+                    {SG_STATUS_FLOW.map((st, i) => {
+                      const cur = Math.max(0, SG_STATUS_FLOW.indexOf(order.status as (typeof SG_STATUS_FLOW)[number]));
+                      const reached = i <= cur;
+                      return (
+                        <div key={st} className="flex flex-col items-center gap-1 text-center">
+                          <span
+                            className={cn(
+                              'h-3 w-3 rounded-full',
+                              reached ? 'bg-emerald-600' : 'border border-border bg-background'
+                            )}
+                          />
+                          <span
+                            className={cn(
+                              'text-[9px] leading-4',
+                              reached ? 'font-bold text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground'
+                            )}
+                          >
+                            {en ? SG_STATUS_SHORT_EN[st] ?? st : SG_STATUS_SHORT_FA[st] ?? st}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-2 border-t border-dashed pt-1.5 text-[11px] text-muted-foreground">
+                    {en ? 'Current status' : 'وضعیت فعلی'}:{' '}
+                    <b className="text-foreground">{en ? SG_STATUS_EN[order.status] ?? order.status : SG_STATUS_FA[order.status] ?? order.status}</b>
+                  </p>
+                </>
+              )}
             </div>
 
             {/* اقلام */}
@@ -170,7 +211,7 @@ export function SgInvoiceView({ order, onClose }: { order: SgOrderView; onClose?
             <p className="mt-4 border-t border-dashed pt-2 text-[11px] leading-5 text-muted-foreground">
               {en
                 ? 'This invoice is registered and organized on the ChiziNi server and sent to the company email and admin panel. Support: info@chizini.ir'
-                : 'این فاکتور روی سرور الو شتاب ثبت و سازماندهی شده و به ایمیل شرکت و پنل ادمین ارسال می‌شود. پشتیبانی: info@chizini.ir'}
+                : 'این فاکتور روی سرور چیزینی ثبت و سازماندهی شده و به ایمیل شرکت و پنل ادمین ارسال می‌شود. پشتیبانی: info@chizini.ir'}
             </p>
           </div>
         </div>
