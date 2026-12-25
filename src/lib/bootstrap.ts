@@ -547,7 +547,7 @@ export async function ensureBootstrap(): Promise<void> {
 
     // ۹) نسخهٔ سامانه — خودترمیم در برابر مرحلهٔ fix_version وِرک‌فلو
     // پیام ۳۵ (۱۴۰۵/۱۰/۰۴): رتبه‌بندی اولویت‌دار جستجو + ضدپرش رفرش + قیمت‌گذاری منطقی برآوردها
-    if (s.VERSION !== 'v1.4.4') await setSetting('VERSION', 'v1.4.4');
+    if (s.VERSION !== 'v1.4.5') await setSetting('VERSION', 'v1.4.5');
 
     done = true;
   } catch {

@@ -73,7 +73,7 @@ function isTransientConnError(e: unknown): boolean {
   const code = (e as { code?: unknown })?.code;
   if (typeof code === 'string' && /^P(1001|1002|1008|1017|2024)$/.test(code)) return true;
   const msg = e instanceof Error ? e.message : String(e);
-  return /network error|non-200 status|WebSocket|fetch failed|handshake|connection (refused|closed|terminated|reset|error|timed)|ECONNRESET|ECONNREFUSED|ETIMEDOUT|Cannot reach the database server|total deconnection time|terminated unexpectedly|elapsed time exceeded|Failed to connect|connection pool/i.test(msg);
+  return /network error|non-200 status|WebSocket|fetch failed|handshake|connection (refused|closed|terminated|reset|error|timed)|ECONNRESET|ECONNREFUSED|ETIMEDOUT|Cannot reach the database server|total deconnection time|terminated unexpectedly|elapsed time exceeded|Failed to connect|connection pool|perform I\/O|different request|runtime canceled|had hung/i.test(msg);
 }
 
 function retryClient(base: PrismaClient): PrismaClient {
@@ -97,7 +97,30 @@ function retryClient(base: PrismaClient): PrismaClient {
   }) as unknown as PrismaClient;
 }
 
+// ─── v0.4 (پیام ۴۰b) — کلاینت در سطح درخواست ────────────────────────────────
+// کش سراسریِ globalThis با اداپتر Neon روی Workers درست کار نمی‌کند: سوکت‌های
+// WebSocketِ Pool به «context همان درخواستِ سازنده» گره خورده‌اند؛ درخواست بعدی که
+// از همین کلاینتِ کش‌شده استفاده کند دقیقاً این خطاها را می‌دهد (در لاگ ورکر تأیید شد):
+//   • «Cannot perform I/O on behalf of a different request» (خطای 1101 گذرا)
+//   • درخواست‌های hangشده که ران‌تایم آن‌ها را cancel می‌کند
+// درمان: context شیءِ یکتای هر درخواست است (AsyncLocalStorage در ورکر) → WeakMap
+// بر همان شیء = کلاینتِ یکتای هر درخواست؛ سوکت‌ها همیشه در context خودِ درخواست.
+const prismaByRequestCtx = new WeakMap<object, PrismaClient>();
+
 function getDb(): PrismaClient {
+  try {
+    const ctx = getCloudflareContext() as unknown as object;
+    if (ctx && typeof ctx === 'object') {
+      let c = prismaByRequestCtx.get(ctx);
+      if (!c) {
+        c = retryClient(createClient());
+        prismaByRequestCtx.set(ctx, c);
+      }
+      return c;
+    }
+  } catch {
+    // خارج از بافت درخواست (بوت‌استراپ محلی/تست) → کش سراسری همان روش قدیمی
+  }
   if (!globalForPrisma.prisma) globalForPrisma.prisma = retryClient(createClient());
   return globalForPrisma.prisma;
 }
