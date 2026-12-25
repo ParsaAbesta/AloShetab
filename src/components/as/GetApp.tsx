@@ -21,11 +21,11 @@ function useAppUrl(): string {
 // بسته‌ها در GitHub Releases منتشر می‌شوند؛ لینکِ releases/latest همیشه
 // آخرین نسخه را می‌دهد. نصب اصلی روی هر سه پلتفرم همان PWA رسمی است.
 const RELEASES = 'https://github.com/parsaabesta/ChiziNi/releases';
-const VER = 'v1.4.3'; // v1.4.3 — شماره‌گذاری جدید پنل‌ها: P1 مشتری ایران | P2 مشتری جهانی | P4 همکار | P5 تست درگاه (P3 مدیریت فقط در بستهٔ تحویلی مالک)
+const VER = 'v1.4.4'; // v1.4.4 — شماره‌گذاری جدید پنل‌ها: P1 مشتری ایران | P2 مشتری جهانی | P4 همکار | P5 تست درگاه (P3 مدیریت فقط در بستهٔ تحویلی مالک)
 const APK_IR = `${RELEASES}/latest/download/ChiziNi-P1-Customer-IR-${VER}.apk`;
 const APK_WORLD = `${RELEASES}/latest/download/ChiziNi-P2-Customer-World-${VER}.apk`;
 const WIN_PKG = `${RELEASES}/latest/download/ChiziNi-P1-Customer-Windows-x64-${VER}.zip`;
-// پنل همکار و معرف (ChiziNiHamkar) — پنل ۴ — v1.4.3
+// پنل همکار و معرف (ChiziNiHamkar) — پنل ۴ — v1.4.4
 // (پیام ۳۰ — ۱۴۰۵/۰۹/۲۹: به درخواست جدید مالک، APK تست درگاه دوباره به بخش دانلود اضافه شد؛
 //  APK پنل ادمین همچنان حذف است — ورود ادمین فقط از مسیر مستقیم /admin)
 const APK_HAMKAR = `${RELEASES}/latest/download/ChiziNi-P4-Hamkar-${VER}.apk`;

@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────
-# build_ipa_chizini_v136.sh — ساخت ۵ IPA چیزینی v1.4.3 (فقط روی macOS با Xcode) — پیام ۳۸
+# build_ipa_chizini_v136.sh — ساخت ۵ IPA چیزینی v1.4.4 (فقط روی macOS با Xcode) — پیام ۳۸
 #  اجرا: bash scripts/build_ipa_chizini_v136.sh   (نیازمند xcodegen + Xcode 15+)
 #  خروجی‌ها — شماره‌گذاری جدید (IPA بدون امضا — نصب با Sideloadly/AltStore یا امضای Apple Developer):
-#    download/ChiziNi-P1-Customer-IR-v1.4.3.ipa
-#    download/ChiziNi-P2-Customer-World-v1.4.3.ipa
-#    download/ChiziNi-P3-Admin-v1.4.3.ipa
-#    download/ChiziNi-P4-Hamkar-v1.4.3.ipa
-#    download/ChiziNi-P5-GatewayTest-v1.4.3.ipa
+#    download/ChiziNi-P1-Customer-IR-v1.4.4.ipa
+#    download/ChiziNi-P2-Customer-World-v1.4.4.ipa
+#    download/ChiziNi-P3-Admin-v1.4.4.ipa
+#    download/ChiziNi-P4-Hamkar-v1.4.4.ipa
+#    download/ChiziNi-P5-GatewayTest-v1.4.4.ipa
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VER="1.4.3"
+VER="1.4.4"
 mkdir -p "$REPO_ROOT/download"
 
 command -v xcodegen >/dev/null 2>&1 || { echo "xcodegen not found — run: brew install xcodegen"; exit 1; }

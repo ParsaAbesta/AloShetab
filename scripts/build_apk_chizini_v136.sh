@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────
-# build_apk_chizini_v136.sh — APK چیزی‌نی v1.4.3 با شماره‌گذاری جدید پنل‌ها (پیام ۳۸ — ۱۴۰۵/۱۰/۰۴)
+# build_apk_chizini_v136.sh — APK چیزی‌نی v1.4.4 با شماره‌گذاری جدید پنل‌ها (پیام ۳۸ — ۱۴۰۵/۱۰/۰۴)
 #  استفاده: ANDROID_HOME=/path/to/sdk bash scripts/build_apk_chizini_v136.sh <IR|WORLD|ADMIN|HAMKAR|GATEWAYTEST>
 #  پیش‌نیاز: build-tools/34.0.0 و platforms/android-34 (و java 17+؛ ecj.jar در app-build/)
 #  خروجی‌ها — شماره‌گذاری جدید:
-#    download/ChiziNi-P1-Customer-IR-v1.4.3.apk     → پنل ۱ — مشتری ایران (fa/IRAN)
-#    download/ChiziNi-P2-Customer-World-v1.4.3.apk  → پنل ۲ — مشتری جهانی (en/WORLD)
-#    download/ChiziNi-P3-Admin-v1.4.3.apk           → پنل ۳ — پنل مدیریت (/admin)
-#    download/ChiziNi-P4-Hamkar-v1.4.3.apk          → پنل ۴ — پنل همکار و معرف (/hamkar)
-#    download/ChiziNi-P5-GatewayTest-v1.4.3.apk     → پنل ۵ — تست درگاه پرداخت (/pay-test)
+#    download/ChiziNi-P1-Customer-IR-v1.4.4.apk     → پنل ۱ — مشتری ایران (fa/IRAN)
+#    download/ChiziNi-P2-Customer-World-v1.4.4.apk  → پنل ۲ — مشتری جهانی (en/WORLD)
+#    download/ChiziNi-P3-Admin-v1.4.4.apk           → پنل ۳ — پنل مدیریت (/admin)
+#    download/ChiziNi-P4-Hamkar-v1.4.4.apk          → پنل ۴ — پنل همکار و معرف (/hamkar)
+#    download/ChiziNi-P5-GatewayTest-v1.4.4.apk     → پنل ۵ — تست درگاه پرداخت (/pay-test)
 #  امضا: keystore رسمی مالک (chizini.keystore — alias: chizini) — در مخزن commit نمی‌شود.
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
@@ -19,8 +19,8 @@ BT="$SDK/build-tools/34.0.0"
 PLAT="$SDK/platforms/android-34/android.jar"
 ECJ="$REPO_ROOT/app-build/ecj.jar"
 KS_PASS=aloshetab1405
-VER="1.4.3"
-VCODE=143
+VER="1.4.4"
+VCODE=144
 W=/tmp/apkbuild-chizini-v136-$EDITION
 
 mkdir -p "$W/classes" "$W/dexout" "$REPO_ROOT/download"
@@ -77,7 +77,7 @@ esac
 
 cd "$SRC"
 
-# config.json مخصوص نسخه — ChiziNi v1.4.3 (شماره‌گذاری جدید پنل‌ها)
+# config.json مخصوص نسخه — ChiziNi v1.4.4 (شماره‌گذاری جدید پنل‌ها)
 mkdir -p "$W/assets"
 cat > "$W/assets/config.json" <<EOF
 {

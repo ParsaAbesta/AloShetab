@@ -8,7 +8,7 @@
 // پس از ثبت «سفارش برای متخصص‌های حوزه ارسال می‌شود» + «پیگیری سفارش‌ها» +
 // نوار وضعیت (ثبت درخواست → پذیرش پیشنهاد → زمان‌بندی → انجام) + کارت پرداخت آفلاین.
 // قیمت‌گذاری فقط سمت سرور انجام می‌شود؛ اقلام کارشناسی با برچسب «پس از کارشناسی».
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, Loader2, PackageSearch, Plus, Search, Trash2 } from 'lucide-react';
 import { useAs } from './store';
@@ -95,6 +95,35 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<SgResult | null>(null);
   const [invoiceOrder, setInvoiceOrder] = useState<SgOrderView | null>(null);
+
+  // ── پیام ۴۰ — باگ «برگشت به صفحه قبل» در اپ مستقل (مسیر /order):
+  // کل ویزارد یک ورودی تاریخچه می‌گیرد؛ برگشت سیستم به‌جای خروج از اپ، به کاتالوگ (مرحلهٔ ۱)
+  // برمی‌گردد — همان رفتار دکمهٔ «بازگشت» خود اپ. برگشت بین مراحل با دکمه‌های خود ویزارد است.
+  const wizEntryRef = useRef(false);
+  useEffect(() => {
+    if (!standalone || typeof window === 'undefined') return;
+    if (!wizEntryRef.current) {
+      wizEntryRef.current = true;
+      try { window.history.replaceState({ cnWiz: 'root' }, ''); } catch { /* noop */ }
+      return;
+    }
+    if (step > 1 && (window.history.state as { cnWiz?: string } | null)?.cnWiz !== 'wiz') {
+      try { window.history.pushState({ cnWiz: 'wiz' }, ''); } catch { /* noop */ }
+    }
+  }, [step, standalone]);
+  useEffect(() => {
+    if (!standalone) return;
+    const onPop = (e: PopStateEvent) => {
+      // back از ویزارد به ریشه: e.state همان ورودی «root» است (نه wiz)
+      const st = (e.state ?? null) as { cnWiz?: string } | null;
+      if (st?.cnWiz !== 'wiz') {
+        // بازگشت کامل به کاتالوگ — بدون خروج از اپ
+        setCart([]); setSvc(null); setStep(1); setResult(null); setInvoiceOrder(null); setRegion(''); setTimePref('');
+      }
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [standalone]);
 
   // ── پیگیری سفارش
   const [trackCode, setTrackCode] = useState('');

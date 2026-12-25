@@ -163,7 +163,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (web != null && web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        else moveTaskToBack(true); // پیام ۴۰: به‌جای خروج کامل، اپ به پس‌زمینه می‌رود
     }
 
     @Override

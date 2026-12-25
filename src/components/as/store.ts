@@ -34,7 +34,8 @@ interface AsState {
   // عبارت همراهش به جستجوی میز خدمات منتقل می‌شود و همان‌جا نتایجش را می‌بیند.
   pendingSearch: string | null;
   setLang: (l: Lang) => void;
-  setView: (v: View) => void;
+  /** پیام ۴۰ — mode پیش‌فرض push است (ورودی تاریخچهٔ جدید)؛ replace برای بازسازی‌های اولیهٔ mount */
+  setView: (v: View, mode?: 'push' | 'replace') => void;
   setEdition: (e: 'IRAN' | 'WORLD') => void;
   setPendingSearch: (q: string | null) => void;
   addToCart: (key: string, details?: string[]) => void;
@@ -59,7 +60,20 @@ export const useAs = create<AsState>()(
       trackPrefill: null,
       pendingSearch: null,
       setLang: (lang) => set({ lang }),
-      setView: (view) => set({ view }),
+      // پیام ۴۰ — باگ «برگشت به صفحه قبل»: تا امروز کل اپ یک SPA با viewهای state-based بود و
+      // تاریخچهٔ مرورگر/WebView هرگز پر نمی‌شد؛ نتیجه: دکمهٔ برگشت به‌جای نمای قبلی، به‌کلی از
+      // اپ/سایت خارج می‌شد. حالا هر تغییر نما یک ورودی تاریخچهٔ واقعی (pushState) می‌سازد و
+      // popstate در App.tsx همان نما را بازیابی می‌کند — برگشت = صفحهٔ قبل، نه خروج.
+      setView: (view, mode) => {
+        set({ view });
+        try {
+          if (typeof window === 'undefined') return;
+          const url = `${window.location.pathname}${window.location.search}#${view}`;
+          const st = window.history.state as { cnView?: string } | null;
+          if (mode === 'replace') window.history.replaceState({ cnView: view }, '', url);
+          else if (st?.cnView !== view) window.history.pushState({ cnView: view }, '', url);
+        } catch { /* noop */ }
+      },
       setEdition: (edition) => set({ edition }),
       setPendingSearch: (pendingSearch) => set({ pendingSearch }),
       addToCart: (key, details) =>

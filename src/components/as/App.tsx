@@ -312,14 +312,20 @@ export default function AsApp({ initialView }: { initialView?: View } = {}) {
   const { view, edition, setEdition, setLang, setView } = useAs();
 
   // پیام ۳۵: پس از رفرش، کاربر روی همان صفحه می‌ماند — صفحه به خانه «نمی‌پرد»
+  // پیام ۴۰: اولویت با هش آدرس است (#services و…) تا لینک عمقی هم کار کند؛ بعد localStorage
   const restoredRef = useRef(false);
   useEffect(() => {
     if (restoredRef.current || initialView) return;
     restoredRef.current = true;
     try {
-      const saved = localStorage.getItem('chizini-view') as View | null;
       const valid: View[] = ['home', 'services', 'sg', 'products', 'own', 'market', 'invest', 'fund', 'order', 'track', 'help', 'contact', 'join', 'hamkar'];
-      if (saved && valid.includes(saved)) setView(saved);
+      const fromHash = (window.location.hash || '').replace(/^#/, '') as View;
+      if (valid.includes(fromHash)) {
+        setView(fromHash, 'replace');
+        return;
+      }
+      const saved = localStorage.getItem('chizini-view') as View | null;
+      if (saved && valid.includes(saved)) setView(saved, 'replace');
     } catch { /* noop */ }
   }, []);
 
@@ -372,8 +378,30 @@ export default function AsApp({ initialView }: { initialView?: View } = {}) {
 
   // نمای اولیهٔ اختصاصی (مثلاً مسیر مستقل پنل مدیریت /admin — پیام ۱۴)
   useEffect(() => {
-    if (initialView) setView(initialView);
+    if (initialView) setView(initialView, 'replace'); // پیام ۴۰: replace — ورودی تاریخچهٔ اضافه نسازد
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // پیام ۴۰ — باگ «برگشت به صفحه قبل»: تا امروز هیچ ورودی تاریخچه‌ای ساخته نمی‌شد و دکمهٔ
+  // برگشت (اندروید/مرورگر) به‌جای نمای قبلی به‌کلی از اپ/سایت خارج می‌شد. با pushState در
+  // store.setView هر نما ورودی خودش را دارد؛ اینجا popstate همان نما را بازیابی می‌کند.
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      const valid: View[] = ['home', 'services', 'sg', 'products', 'own', 'market', 'invest', 'fund', 'order', 'track', 'help', 'contact', 'join', 'admin', 'hamkar'];
+      const st = e.state as { cnView?: View } | null;
+      const fromHash = (window.location.hash || '').replace(/^#/, '') as View;
+      const v = st?.cnView && valid.includes(st.cnView) ? st.cnView : valid.includes(fromHash) ? fromHash : null;
+      // v=null یعنی آخرین ورودی مصرف شده است — برگشت بعدی طبق عادت به محیط بیرون اپ می‌رود
+      if (v && v !== useAs.getState().view) useAs.setState({ view: v });
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener('popstate', onPop);
+    // نخستین ورودی تاریخچه هم شناسنامهٔ نما را بگیرد (replace — ورودی اضافه نمی‌سازد)
+    try {
+      const cur = useAs.getState().view;
+      window.history.replaceState({ cnView: cur }, '', `${window.location.pathname}${window.location.search}#${cur}`);
+    } catch { /* noop */ }
+    return () => window.removeEventListener('popstate', onPop);
   }, []);
 
   // نسخهٔ ایران fa / نسخهٔ جهانی en — پارامتر آدرس (برای APK نسخهٔ جهانی):
