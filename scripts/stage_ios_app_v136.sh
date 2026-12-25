@@ -55,6 +55,20 @@ rm -rf "$TGT"; mkdir -p "$TGT"
 # ۱) سورس‌های Swift همان پوسته (فایل‌های ChiziNi*)
 cp "$SRC"/ChiziNi*.swift "$TGT/"
 
+# ۱-ب) پاکسازی برند در سورس — فقط دامنهٔ chizini.ir (قاعدهٔ پیام ۳۷؛ AloShetab سایت مجزا است)
+python3 - "$TGT" <<'PYEOF'
+import sys, glob, io, os
+tgt = sys.argv[1]
+for f in glob.glob(os.path.join(tgt, "ChiziNi*.swift")):
+    s = io.open(f, encoding="utf-8").read()
+    s = s.replace("aloshetab.ir", "chizini.ir")
+    s = s.replace('host.hasSuffix("chizini.ir") || host.hasSuffix("chizini.ir")',
+                  'host.hasSuffix("chizini.ir")')
+    s = s.replace("// chizini.ir (تا انتقال DNS) و chizini.ir (دامنهٔ جدید)",
+                  "// chizini.ir — دامنهٔ رسمی")
+    io.open(f, "w", encoding="utf-8", newline="").write(s)
+PYEOF
+
 # ۲) config.json مخصوص پنل — فقط https
 cat > "$TGT/config.json" <<EOF
 {
