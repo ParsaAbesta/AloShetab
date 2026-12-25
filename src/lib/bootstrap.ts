@@ -338,83 +338,45 @@ export async function ensureBootstrap(): Promise<void> {
     //    شرح خدمات، ریزجزئیات و گزارش‌های ذخیره‌شده با متن بی‌طرف «مرجع بازار» بازنویسی می‌شوند —
     //    اعداد قیمت و دادهٔ عملیاتی دست‌نخورده می‌مانند. یک‌بارمصرف و ایدمپوتنت.
     if (s.BRAND_PURGE_14051004 !== '1') {
+      // چانک‌دار (سبک گام ۵ز) — در هر بوت حداکثر ۵۰ ردیف از هر جدول تا اتمام؛ پرچم فقط در پایان
       const OLD_BASIS = ' — تعرفهٔ سقف بازار تهران، اصلاح ۱۴۰۵/۱۰/۰۳ بر اساس جدول قیمت سنجاق (sanjagh.pro)';
       const NEW_BASIS = ' — تعرفهٔ سقف بازار تهران، اصلاح ۱۴۰۵/۱۰/۰۳';
       const refWord = 'سنجاق';
+      const CH = 50;
       const scrub = (t: string) =>
         t.split(OLD_BASIS).join(NEW_BASIS)
           .split('sanjagh.pro').join('مرجع بازار')
           .split('sanjaghapp.com').join('مرجع بازار')
           .split(refWord).join('مرجع بازار')
-          .split('مرجع بازار').join('مرجع بازار');
-      const svcRows = await db.service.findMany({
-        where: { OR: [{ descFa: { contains: refWord } }, { descFa: { contains: 'sanjagh' } }, { descEn: { contains: 'sanjagh' } }] },
-        select: { id: true, descFa: true, descEn: true },
-      });
+          .split('مرجع بازار مرجع بازار').join('مرجع بازار');
+      const svcWhere = { OR: [{ descFa: { contains: refWord } }, { descFa: { contains: 'sanjagh' } }, { descEn: { contains: 'sanjagh' } }] } as const;
+      const svcRows = await db.service.findMany({ where: svcWhere, select: { id: true, descFa: true, descEn: true }, take: CH });
       for (const row of svcRows) {
         await db.service.update({ where: { id: row.id }, data: { descFa: scrub(row.descFa), ...(row.descEn ? { descEn: scrub(row.descEn) } : {}) } });
       }
-      const detRows = await db.serviceDetail.findMany({
-        where: { OR: [{ nameFa: { contains: refWord } }, { nameFa: { contains: 'sanjagh' } }] },
-        select: { id: true, nameFa: true },
-      });
+      const moreSvc = svcRows.length === CH ? await db.service.count({ where: svcWhere }) : 0;
+      const detWhere = { OR: [{ nameFa: { contains: refWord } }, { nameFa: { contains: 'sanjagh' } }] } as const;
+      const detRows = await db.serviceDetail.findMany({ where: detWhere, select: { id: true, nameFa: true }, take: CH });
       for (const row of detRows) {
         await db.serviceDetail.update({ where: { id: row.id }, data: { nameFa: scrub(row.nameFa) } });
       }
-      const logRows = await db.activityLog.findMany({
-        where: { OR: [{ action: { contains: refWord } }, { action: { contains: 'sanjagh' } }, { detail: { contains: refWord } }, { detail: { contains: 'sanjagh' } }] },
-        select: { id: true, action: true, detail: true },
-      });
+      const moreDet = detRows.length === CH ? await db.serviceDetail.count({ where: detWhere }) : 0;
+      const logWhere = { OR: [{ action: { contains: refWord } }, { action: { contains: 'sanjagh' } }, { detail: { contains: refWord } }, { detail: { contains: 'sanjagh' } }] } as const;
+      const logRows = await db.activityLog.findMany({ where: logWhere, select: { id: true, action: true, detail: true }, take: CH });
       for (const l of logRows) {
         await db.activityLog.update({ where: { id: l.id }, data: { action: scrub(l.action), detail: l.detail ? scrub(l.detail) : l.detail } });
       }
-      await setSetting('BRAND_PURGE_14051004', '1');
-      await db.activityLog.create({
-        data: {
-          actor: 'SYSTEM',
-          action: 'پاکسازی ارجاع برند خارجی از رکوردهای ذخیره‌شده — پیام ۳۹',
-          detail: `${svcRows.length} شرح خدمت | ${detRows.length} ریزجزئیات | ${logRows.length} گزارش — متن‌ها به «مرجع بازار» بازنویسی شد`,
-        },
-      }).catch(() => undefined);
-    }
-
-    // ۵ط) بازبینی قیمت ۱۴۰۵/۱۰/۰۴ (پیام ۳۹ — دستور مالک: «باز هم تمام قیمت‌ها را با دقت
-    //    بازبینی و در صورت نیاز اصلاح کن»): ۴۰ قلمِ بازبینی‌نشدهٔ تعرفهٔ ۹/۲۴ با لیستینگ زندهٔ
-    //    ۳–۴ دی (ترب/دیجی‌کالا/ایمالز/زوبیت/سالام‌بابا/نمایندگی بوتان/ایران‌رادیاتور) مقایسه شد؛
-    //    ۱۳ قلم اصلاح می‌شود. گریدها: A=لیستینگ زندهٔ مستند، B=برآورد از لیستینگ، C=برآورد
-    //    کارشناسی — نیازمند تأیید مالک. فقط refPrice (+ دو قلم basePrice) بازنویسی می‌شود؛
-    //    فروش با قاعدهٔ «مرجع − ۱٬۰۰۰ تومان» بازمحاسبه می‌گردد.
-    if (s.PRICE_AUDIT_14051004 !== '1') {
-      const undercutD = Math.max(0, parseInt(s.GOODS_MARKET_UNDERCUT || '1000', 10) || 1000);
-      const todayD = priceStamp();
-      let fixedD = 0, missingD = 0;
-      for (const item of PRICE_AUDIT_14051004_ITEMS) {
-        const rowD = await db.product.findUnique({ where: { key: item.key }, select: { id: true } });
-        if (!rowD) { missingD += 1; continue; }
-        const targetD = Math.max(1000, Math.round((item.refPrice - undercutD) / 1000) * 1000);
-        await db.product.update({
-          where: { id: rowD.id },
+      const moreLog = logRows.length === CH ? await db.activityLog.count({ where: logWhere }) : 0;
+      if (moreSvc + moreDet + moreLog === 0) {
+        await setSetting('BRAND_PURGE_14051004', '1');
+        await db.activityLog.create({
           data: {
-            refPrice: item.refPrice,
-            refSource: item.refSource,
-            ...(item.basePrice ? { basePrice: item.basePrice, baseSource: 'بازار تهران — لسیتینگ زندهٔ ۱۴۰۵/۱۰/۰۴' } : {}),
-            price: targetD,
-            priceRule: 'PLAN19-MARKET-UNDERCUT',
-            priceStatus: 'ACTIVE',
-            priceDate: todayD,
-            priceUpdatedAt: new Date(),
+            actor: 'SYSTEM',
+            action: 'پاکسازی ارجاع برند خارجی از رکوردهای ذخیره‌شده — پیام ۳۹',
+            detail: 'متن‌های شرح خدمات/ریزجزئیات/گزارش‌ها به «مرجع بازار» بازنویسی شد — اعداد قیمت دست‌نخورده',
           },
-        });
-        fixedD += 1;
+        }).catch(() => undefined);
       }
-      await setSetting('PRICE_AUDIT_14051004', '1');
-      await db.activityLog.create({
-        data: {
-          actor: 'SYSTEM',
-          action: 'بازبینی قیمت ۱۴۰۵/۱۰/۰۴ — لیستینگ زندهٔ امروز',
-          detail: `${fixedD} کالا اصلاح شد | ${missingD} قلم یافت نشد | از ${PRICE_AUDIT_14051004_SUMMARY.checked} قلم بازبینی‌نشدهٔ ۹/۲۴، ${PRICE_AUDIT_14051004_SUMMARY.untouchedValid} قلم معتبر ماند | گریدها: A/B/C`,
-        },
-      }).catch(() => undefined);
     }
 
     // ۶) پیام ۳۰ (۱۴۰۵/۰۹/۲۹) — تکمیل سبد کالا «تمام کالاها موجود باشند» (دستور مالک):
