@@ -1,11 +1,11 @@
 name: diag-worker-tail
-# موقت — تشخیص 1101های گذرا: چند ثانیه tail لاگ ورکر + ترافیک هدفمند + چاپ استک کامل
+# موقت — تشخیص 1101های گذرا: tail لاگ ورکر + ترافیک هدفمند + آپلود کامل لاگ به آرتیفکت
 on:
   workflow_dispatch:
     inputs:
       hits:
-        description: 'تعداد درخواست به /api/debug/dbprobe'
-        default: '60'
+        description: 'دورهای درخواست به سه مسیر API'
+        default: '30'
 jobs:
   tail:
     runs-on: ubuntu-latest
@@ -35,33 +35,13 @@ jobs:
           sleep 6
           kill $TAIL_PID 2>/dev/null || true
           sleep 2
-          echo "=== tail.err ==="; cat tail.err | head -5
-          echo "=== tail lines: $(wc -l < tail.log) ==="
-          # استک کامل استثناها — مقادیر مخفی را گیت‌هاب خودش ماسک می‌کند
-          grep -c "exceptions" tail.log || true
-          python3 - <<'PY'
-          import json
-          rows=[]
-          with open('tail.log') as f:
-              for line in f:
-                  line=line.strip()
-                  if not line: continue
-                  try: rows.append(json.loads(line))
-                  except Exception: pass
-          exc=[r for r in rows if r.get('event',{}).get('exceptions')]
-          print(f"total tail rows: {len(rows)} | rows with exceptions: {len(exc)}")
-          seen=set()
-          for r in exc[:12]:
-              ex=r['event']['exceptions']
-              key=str(ex)[:200]
-              if key in seen: continue
-              seen.add(key)
-              print('--- EXCEPTION ---')
-              print(json.dumps(ex, ensure_ascii=False)[:1500])
-              os_=r['event'].get('scriptName'); print('script:', os_)
-          # پیام‌های console خطا
-          logs=[r for r in rows if str(r.get('event',{}).get('outcome','')) not in ('','ok')]
-          print(f"non-ok outcome rows: {len(logs)}")
-          for r in logs[:8]:
-              print('outcome:', json.dumps(r['event'].get('outcome'), ensure_ascii=False)[:100])
-          PY
+          wc -l tail.log || true
+      - name: Upload tail log artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tail-log
+          path: |
+            tail.log
+            tail.err
+          retention-days: 1
