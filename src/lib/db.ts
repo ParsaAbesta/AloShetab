@@ -63,8 +63,42 @@ function createClient(): PrismaClient {
   });
 }
 
+// ─── v0.3 (پیام ۴۰b) — لایهٔ مقاوم‌سازی اتصال ────────────────────────────────
+// در محیط Cloudflare Workers + اداپتر Neon (Pool/WebSocket) بخشی از اتصال‌های
+// تازه در هندشیک WebSocket رد می‌شود؛ نتیجه در مرورگر «خطای تصادفی» است: همان
+// درخواست گاهی 200 و گاهی 500 (1101) می‌شود — بی‌آنکه دادهٔ خرابی وجود داشته باشد.
+// درمان استاندارد: هر کوئریِ مدل فقط برای خطاهای «گذرا/حمل‌ونقل» تا ۲ بار دیگر
+// با تأخیر کوتاه تکرار می‌شود؛ خطاهای منطقی (اعتبارسنجی/یافتن‌نشدن/یکتایی) هرگز.
+function isTransientConnError(e: unknown): boolean {
+  const code = (e as { code?: unknown })?.code;
+  if (typeof code === 'string' && /^P(1001|1002|1008|1017|2024)$/.test(code)) return true;
+  const msg = e instanceof Error ? e.message : String(e);
+  return /network error|non-200 status|WebSocket|fetch failed|handshake|connection (refused|closed|terminated|reset|error|timed)|ECONNRESET|ECONNREFUSED|ETIMEDOUT|Cannot reach the database server|total deconnection time|terminated unexpectedly|elapsed time exceeded|Failed to connect|connection pool/i.test(msg);
+}
+
+function retryClient(base: PrismaClient): PrismaClient {
+  const RETRIES = 2;
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  return base.$extends({
+    query: {
+      $allModels: {
+        async $allOperations({ args, query }) {
+          for (let attempt = 0; ; attempt += 1) {
+            try {
+              return await query(args);
+            } catch (e) {
+              if (attempt >= RETRIES || !isTransientConnError(e)) throw e;
+              await sleep(150 * (attempt + 1));
+            }
+          }
+        },
+      },
+    },
+  }) as unknown as PrismaClient;
+}
+
 function getDb(): PrismaClient {
-  if (!globalForPrisma.prisma) globalForPrisma.prisma = createClient();
+  if (!globalForPrisma.prisma) globalForPrisma.prisma = retryClient(createClient());
   return globalForPrisma.prisma;
 }
 
