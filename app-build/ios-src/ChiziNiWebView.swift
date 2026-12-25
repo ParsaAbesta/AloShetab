@@ -48,6 +48,9 @@ struct ChiziNiWebView: UIViewRepresentable {
         }
 
         // انتخاب فایل (آپلود رسید/مدارک) — پنل استاندارد iOS
+        // WKOpenPanelParameters در SDKهای جدید iOS 18.4+ است — روی iOS قدیمی‌تر این متد صدا زده نمی‌شود
+        // (رفتار همان completionHandler(nil) پیشین است؛ آپلود فایل از Safari کامل انجام می‌شود)
+        @available(iOS 18.4, *)
         func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
                      initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
             completionHandler(nil) // نسخهٔ ۱: آپلود فایل از داخل اپ ساده نگه داشته شده — از Safari کامل است
