@@ -168,12 +168,12 @@ export async function POST(req: Request) {
 }
 
 // ─── پیگیری سفارش — فقط با کد + موبایل (دو عامل) ────────────────────────────
-// GET /api/sg/orders?code=SG-123456&phone=09… → سفارش + اقلام + پرداخت‌ها
+// GET /api/sg/orders?code=CNR-123456&phone=09… → سفارش + اقلام + پرداخت‌ها
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const code = (url.searchParams.get('code') ?? '').trim().toUpperCase();
   const phone = (url.searchParams.get('phone') ?? '').trim();
-  if (!/^SG-\d{6}$/.test(code) || !sgValidPhone(phone)) {
+  if (!/^(CNR|SG)-\d{6}$/.test(code) || !sgValidPhone(phone)) {
     return NextResponse.json({ error: 'INVALID_INPUT', message: 'کد سفارش و شمارهٔ تماس را کامل و صحیح وارد کنید' }, { status: 400 });
   }
   const order = await db.sgOrder.findUnique({ where: { code }, include: { items: true, payments: true } });

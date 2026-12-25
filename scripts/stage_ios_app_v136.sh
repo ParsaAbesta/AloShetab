@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────
-# stage_ios_app_v136.sh — آماده‌سازی سورس Xcode هر پنل — ChiziNi v1.3.6 (پیام ۳۸)
+# stage_ios_app_v136.sh — آماده‌سازی سورس Xcode هر پنل — ChiziNi v1.4.3 (پیام ۳۸)
 #  استفاده: bash scripts/stage_ios_app_v136.sh <IR|WORLD|ADMIN|HAMKAR|GATEWAYTEST> <TARGET_DIR>
 #  خروجی: سورس آمادهٔ xcodegen (Swift + config.json + Assets.xcassets + project.yml + README)
 # ─────────────────────────────────────────────────────────────
@@ -8,7 +8,7 @@ set -euo pipefail
 KIND="${1:?kind required}"
 TGT="${2:?target dir required}"
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VER="1.3.6"
+VER="1.4.3"
 VCODE=136
 
 case "$KIND" in

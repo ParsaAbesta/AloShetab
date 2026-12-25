@@ -17,7 +17,7 @@
 
 ## ۱) هویت پروژه
 
-- **نام:** چیزی‌نی — دامنهٔ رسمی **ChiziNi.ir** (خانوادهٔ برند: AloShetab.ir برای شبکهٔ پیک/خدمات).
+- **نام:** چیزی‌نی — دامنهٔ رسمی **ChiziNi.ir** (خانوادهٔ برند: ChiziNi.ir برای شبکهٔ پیک/خدمات).
 - **شعار تجاری رسمی:** «هرچی واسه شما مسئله‌است...، واس ما چیزی‌نی.» — کلید `slogan` در `src/components/as/i18n.ts`؛ در هیرو، فوتر، متادیتا و مانیفست.
 - **شعار نصب/درآمد:** «)( چیزی‌نی )( رو نصب و کسب‌ درآمد کنید.» — کلید `installEarn` (بنر سه‌رنگ در دریافت برنامه + CTA نارنجی هیرو).
 - **پالت رسمی سه‌رنگ (پوست و استخوان قالب — مهندسی‌شده):** سبز `#177A67→#0B3D34` (هویت اصلی: دکمه، ناوبری، رینگ) + بنفش `#7C3AED` (لایهٔ ویژه: هاور/accent، سطح «مشتری همکار») + نارنجی `#F97316` (انرژی: CTA، قیمت، تخفیف، سطح «مشتری»). توکن‌ها و ابزارها در `globals.css`: `--brand-green/purple/orange` + کلاس‌های `brand-tricolor-bar / brand-tricolor-bg / brand-tricolor-soft / brand-tricolor-text / loyalty-badge-customer / loyalty-badge-partner`. رنگ خام ممنوع؛ فقط توکن‌ها (به‌جز هاله‌های گرادیانی هیرو).
@@ -32,10 +32,10 @@
 - **نکتهٔ حساس اداپتر:** کلاس `PrismaNeon` فکتوری است و `{ connectionString: url }` می‌گیرد؛ اداپتر فقط برای URL پسگرس یا اجرا روی workerd انتخاب می‌شود (`isPostgresUrl()` در `src/lib/db.ts`). الگوی قدیمی `new PrismaNeon(neon(url))` ممنوع — خطای «No database host…» می‌دهد (باگ v0.2d).
 - توسعهٔ محلی: SQLite (`prisma/schema.prisma`)؛ در دیپلوی، workflow اسکیمای sqlite را به postgresql تبدیل می‌کند — **دو اسکیما را همیشه هم‌گام نگه دار**.
 - `$transaction` در ۴ مسیر (payments، admin/orders، admin/orders/[id]، settlement) → اداپتر Pool/WebSocket، نه HTTP.
-- ریپو: `github.com/parsaabesta/aloshetab` (main) — push با `GH_TOKEN='<توکن>' bash scripts/push_aloshetab.sh` (rsync با استثناهای امنیتی keystore/idsig/jks/logins/env/dev.db/.git/.next/node_modules).
-- دو workflow دستی (workflow_dispatch): `aloshetab-deploy-cloudflare.yml` (دیپلوی اصلی) و `deploy-neon.yml` (سید دیتابیس) — هر دو `prisma db push --accept-data-loss` + seedهای idempotent + گام `seed_p27_chizini_14050918.mjs`. seedهای مخرب (deleteMany) فقط با متغیر مخزن `SEED_FULL=1`.
+- ریپو: `github.com/parsaabesta/chizini` (main) — push با `GH_TOKEN='<توکن>' bash scripts/push_chizini.sh` (rsync با استثناهای امنیتی keystore/idsig/jks/logins/env/dev.db/.git/.next/node_modules).
+- دو workflow دستی (workflow_dispatch): `chizini-deploy-cloudflare.yml` (دیپلوی اصلی) و `deploy-neon.yml` (سید دیتابیس) — هر دو `prisma db push --accept-data-loss` + seedهای idempotent + گام `seed_p27_chizini_14050918.mjs`. seedهای مخرب (deleteMany) فقط با متغیر مخزن `SEED_FULL=1`.
 - health: `GET /api/health` → `{ok, db:"up", version:"v1.0", counts:{services,products,orders}, peyks:{total,active}, sg:{version:"v0.2",services:25,orders}}`
-- کرن شبانه: `curl https://www.chizini.ir/api/tick?key=AloShetab-Tick-1405` (کلید `TICK_SECRET` از تنظیمات).
+- کرن شبانه: `curl https://www.chizini.ir/api/tick?key=ChiziNi-Tick-1405` (کلید `TICK_SECRET` از تنظیمات).
 
 ## ۳) ماژول‌های اصلی موجود (بازتولید دقیق)
 
@@ -54,7 +54,7 @@
 
 ### ۳-۳) جستجوی هوشمند فارسی
 - `src/lib/searchFa.ts`: نرمال‌سازی + ۴۷ گروه مترادف/هم‌خانواده (از جمله «اسمارت لانچ») + فازی Levenshtein + امتیازدهی؛ `/api/search` جستجوی سراسری خدمات/کالا/قطعه **+ پارامتر شهر** (جستجوی شهری).
-- مرجع طراحی: سنجاق/آچاره/خدمت از ما (میز خدمات) + کامپیوتر افق انبار (میز کالا) — خدمات نصب/تعمیر ۱۲ مورد تازه در `seed_p27`.
+- مرجع طراحی: مرجع بازار/آچاره/خدمت از ما (میز خدمات) + کامپیوتر افق انبار (میز کالا) — خدمات نصب/تعمیر ۱۲ مورد تازه در `seed_p27`.
 
 ### ۳-۴) وفاداری مشتری (قواعد مالک — پیاده‌شده در v1.0)
 1. **کد معرف فقط یک‌بار:** هر مشتری فقط در «فاکتور اول» عمر خود تخفیف معرف می‌گیرد — تشخیص یکپارچهٔ دو میز در `referral.ts` (`isFirstInvoiceAnyDesk`: خدمات + کالا). پس از آن معرف فقط پورسانت/پاداش دوره‌ای دارد.

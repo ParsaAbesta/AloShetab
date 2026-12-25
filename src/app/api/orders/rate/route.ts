@@ -7,7 +7,7 @@ import { formatJalaliTime } from '@/lib/jalali';
 export const dynamic = 'force-dynamic';
 
 const schema = z.object({
-  code: z.string().trim().regex(/^AS-\d{6}$/),
+  code: z.string().trim().regex(/^(CN|AS)-\d{6}$/),
   mobile: z.string().trim().regex(/^09\d{9}$/),
   skill: z.number().int().min(0).max(5),
   ethics: z.number().int().min(0).max(5),

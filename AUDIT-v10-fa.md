@@ -1,19 +1,19 @@
 # گزارش ممیزی و بازسازی بستهٔ انتشار — پیام ۲۷ (۱۴۰۵/۰۹/۱۵)
 
-> بررسی دقیق `aloshetab-v10-release.zip` (SHA-256: `d0cfe78e…5ac645`، ۱۳۴ فایل) خلاف ادعای README («این بسته همه‌چیز است») نشان داد که بسته یک **روی‌گذاری ناقص** است، نه کل کد. طبق قانون پرامپت جامع («کد ملاک است») همهٔ فایل‌های جاافتاده با خواندن کامل کد موجود (حدود ۸ هزار خط) و اسکیما بازسازی شد — **بدون تغییر حتی یک فایل از بستهٔ اصلی** (diff تاییدشده: صفر تغییر).
+> بررسی دقیق `chizini-v10-release.zip` (SHA-256: `d0cfe78e…5ac645`، ۱۳۴ فایل) خلاف ادعای README («این بسته همه‌چیز است») نشان داد که بسته یک **روی‌گذاری ناقص** است، نه کل کد. طبق قانون پرامپت جامع («کد ملاک است») همهٔ فایل‌های جاافتاده با خواندن کامل کد موجود (حدود ۸ هزار خط) و اسکیما بازسازی شد — **بدون تغییر حتی یک فایل از بستهٔ اصلی** (diff تاییدشده: صفر تغییر).
 
 ## ۱) روش کار — هیچ حدسی در کار نبود
 
 - **نقشهٔ import**: همهٔ importهای `src/` استخراج شد → لیست دقیق ماژول‌های جاافتاده.
 - **نقشهٔ API**: همهٔ فراخوانی‌های `fetch` و `post` کد موجود استخراج شد → شکل دقیق بدنه/پاسخ هر endpoint از خود مصرف‌کننده (Gateway، Products، Catalog، Holding، Contact، AdminExtra و…) قرائت شد.
-- **قالب db.ts**: عیناً از مرحلهٔ «Apply Cloudflare adaptation» داخل `aloshetab-deploy-cloudflare.yml` برداشته شد تا CI و مخزن یکسان بمانند.
+- **قالب db.ts**: عیناً از مرحلهٔ «Apply Cloudflare adaptation» داخل `chizini-deploy-cloudflare.yml` برداشته شد تا CI و مخزن یکسان بمانند.
 - **نسخه‌ها**: دقیقاً همان پین‌های workflow — next 16.4.5، @prisma/adapter-neon 6.19.3، @neondatabase/serverless ^1.2.1، @opennextjs/cloudflare 1.20.18، wrangler ^4.166.0 (وجودشان در رجیستری تست شد).
 
 ## ۲) ۶۴ فایل بازسازی‌شده (همه با کامنت «پیام ۲۷»)
 
 **زیرساخت بیلد (۷):** `package.json` · `tsconfig.json` · `postcss.config.mjs` (Tailwind v4 — کلاس‌های `h-4.5/h-42` کد موجود فقط در v4 کار می‌کنند) · `src/app/globals.css` (توکن‌های برند #177A67/#F5B841 + RTL + ltr-num/as-scroll) · `src/app/page.tsx` (روت «/» — اپ مشتری) · `src/lib/utils.ts` · `public/icon.svg` (لوگوی برداری آذرخش+موج برای `/icon.svg` که layout ارجاع می‌دهد)
 
-**کتابخانه‌ها (۸):** `lib/db.ts` · `lib/jalali.ts` (جلالی کامل) · `lib/settings.ts` · `lib/reports.ts` · `lib/adminAuth.ts` (نشست HMAC + بوت‌استریپ مالک با `AloShetab1404`) · `lib/pricing.ts` (ضرایب پنجشنبه/جمعه، ساعت، REMOTE_FACTOR، پلن ۳۳٪، تخفیف معرف، حداقل فاکتور) · `lib/settlement.ts` (پلن ۱۸: ۶۷٪ مهر / شرکت ملی / پورسانت فقط فاکتور اول + پاداش دوره‌ای + تسویهٔ پورسانت کالا) · `lib/inventory.ts` (گیت تازگی، پیک، گرد هزارتومانی، گزارش روزانه، اعمال گزارش)
+**کتابخانه‌ها (۸):** `lib/db.ts` · `lib/jalali.ts` (جلالی کامل) · `lib/settings.ts` · `lib/reports.ts` · `lib/adminAuth.ts` (نشست HMAC + بوت‌استریپ مالک با `ChiziNi1404`) · `lib/pricing.ts` (ضرایب پنجشنبه/جمعه، ساعت، REMOTE_FACTOR، پلن ۳۳٪، تخفیف معرف، حداقل فاکتور) · `lib/settlement.ts` (پلن ۱۸: ۶۷٪ مهر / شرکت ملی / پورسانت فقط فاکتور اول + پاداش دوره‌ای + تسویهٔ پورسانت کالا) · `lib/inventory.ts` (گیت تازگی، پیک، گرد هزارتومانی، گزارش روزانه، اعمال گزارش)
 
 **کامپوننت‌های UI (۱۶):** ۱۴ کامپوننت shadcn (`button`، `card`، `dialog`، `sheet`، `select`، `tabs`، …) + `toaster` + `hooks/use-toast`
 
@@ -34,7 +34,7 @@
   2. seed پیام ۲۳ → ۱۴ خدمت جدید + ۵۱ کالا/محصول ✓
   3. ثبت سفارش خدمات `AS-217401` → پرداخت درگاه (RRN) → پیگیری → وضعیت `PAID` ✓
   4. مبلغ ۱٬۴۹۰٬۰۰۰ → تعدیل به حداقل فاکتور ۵٬۰۰۰٬۰۰۰ ✓ (قاعدهٔ پیام ۱۲)
-  5. ورود مالک با بوت‌استریپ `AloShetab1404` → نقش OWNER ✓ | بدون کوکی → 401 ✓
+  5. ورود مالک با بوت‌استریپ `ChiziNi1404` → نقش OWNER ✓ | بدون کوکی → 401 ✓
   6. `/api/settings` → **بدون هیچ رمز/کلید/کارت** ✓
   7. سفارش کالا `ASP-474064` با کد معرف → شبا فعال، lead 3-7 ✓
   8. حسابرسی شبانه → ۲ خطا و توقف عملیات → فرمان ادامه توسط مالک ✓
@@ -53,19 +53,19 @@
 
 ## ۵) تحویل و گام بعدی
 
-- **بستهٔ کامل**: `download/aloshetab-v10-release-full.zip` (۲۸۰ مسیر شامل پوشه‌ها، ~۳MB) — این بسته جایگزین ZIP قبلی برای آپلود است؛ آپلود با همان مسیرها روی مخزن، سپس Actions → سلامت → Release طبق چک‌لیست.
+- **بستهٔ کامل**: `download/chizini-v10-release-full.zip` (۲۸۰ مسیر شامل پوشه‌ها، ~۳MB) — این بسته جایگزین ZIP قبلی برای آپلود است؛ آپلود با همان مسیرها روی مخزن، سپس Actions → سلامت → Release طبق چک‌لیست.
 - اگر مخزن فعلی همهٔ فایل‌های v5.1 را دارد، ZIP قبلی هم کار می‌کرد؛ اما این بسته حتی روی مخزن نو هم دیپلوی می‌شود (چون package.json/page.tsx/ui و بقیه الان داخلش هست).
-- فایل `aloshetab-logins.md` محرمانه باقی است و به مخزن داده نشد.
+- فایل `chizini-logins.md` محرمانه باقی است و به مخزن داده نشد.
 
 ## ۶) تکمیل نهایی با بستهٔ مرجع v5.1 — ادامهٔ پیام ۲۷ (۱۴۰۵/۰۹/۱۵)
 
 پس از دریافت بستهٔ مرجع `alo_shetab_release_v5.1.zip`، فایل‌های اندروید/پیکربندی که در هیچ‌یک از دو ZIP وجود نداشتند از آن بسته بازیابی و به پروژه اضافه شد — باز هم **بدون تغییر حتی یک فایل از کد v1.0** (بخش وب دست‌نخورده ماند):
 
 **بازیابی از v5.1 (۱۰ مورد):**
-- `app-build/android-src/aloshetab.keystore` — کلید امضای رسمی؛ SHA-256 گواهی با APK منتشرشدهٔ v1.0 مو‌به‌مو برابر است (`99:5E:A9:0A:…:A8:C2`) → قابلیت ساخت/امضای APK دوباره کامل شد.
-- `app-build/android-src/java/ir/aloshetab/app/MainActivity.java` — پوستهٔ WebView که مانیفست به `.MainActivity` ارجاع می‌دهد.
+- `app-build/android-src/chizini.keystore` — کلید امضای رسمی؛ SHA-256 گواهی با APK منتشرشدهٔ v1.0 مو‌به‌مو برابر است (`99:5E:A9:0A:…:A8:C2`) → قابلیت ساخت/امضای APK دوباره کامل شد.
+- `app-build/android-src/java/ir/chizini/app/MainActivity.java` — پوستهٔ WebView که مانیفست به `.MainActivity` ارجاع می‌دهد.
 - `app-build/android-src/res/drawable/splash.xml` — اسپلش برند؛ `styles.xml` به `@drawable/splash` ارجاع می‌داد.
-- `app-build/admin-src/aloshetab.keystore` + منابع مانیفست ادمین (`res/mipmap/ic_launcher.png`, `ic_launcher_big.png`).
+- `app-build/admin-src/chizini.keystore` + منابع مانیفست ادمین (`res/mipmap/ic_launcher.png`, `ic_launcher_big.png`).
 - `prisma/schema.postgres.prisma` — ۳۴ مدل، provider PostgreSQL + `driverAdapters`؛ دقیقاً همان خروجی مرحلهٔ workflow (برای `vercel.json` و `npm run db:push:pg`).
 - `components.json` (پیکربندی shadcn) · `scripts/seed_v2.mjs` و `scripts/seed_p11.mjs` (دو اسکریپت مسیر اختیاری `SEED_FULL=1`).
 - آیکون‌های ادمین با **لوگوی رسمی پیام ۲۵** جایگزین شدند (ic_launcher_big == آیکون ۵۱۲ سایت).
@@ -89,14 +89,14 @@
 - ۸۳۴ زیرشاخهٔ قیمت (ServiceDetail) با تعدیل ارزی مستند +۱٫۲۷٪ (دلار ۲۹۴٬۰۵۰→۲۹۷٬۸۰۰) و upsert بر اساس نام — بدون حذف رکورد
 - کارمزدهای عرفی املاک: اجاره ۲۵٪ یک‌ماه، رهن ۱٪، خرید/فروش ۰٫۵٪ (هر طرف) + بازاریابی درصدی «برآورد هوشمند»
 - کالاها: تأیید لپ‌تاپ لنوو و کولر تراست با مرجع امروز؛ اصلاح DU8000 (۱۰۷M)، تکسان (۸۰٫۲M)، مانیتور U411 (۲۸M)؛ تاریخ قیمت همهٔ کالاها = ۱۴۰۵/۰۹/۱۵
-- تنظیمات: VERSION=v1.1، SUPPORT_EMAIL=info@aloshetab.ir، MIZKALA_OPENED_AT=۱۴۰۵/۰۹/۱۵
+- تنظیمات: VERSION=v1.1، SUPPORT_EMAIL=info@chizini.ir، MIZKALA_OPENED_AT=۱۴۰۵/۰۹/۱۵
 
 **UI هوشمند:** `src/components/as/artwork.tsx` (۳۴ تابلوی SVG برند) — واترمارک همهٔ گام‌های ثبت سفارش خدمات + سفارش کالا + کارت کالاها + پنجرهٔ خدمت کاتالوگ + آیکون ArtTile. واکنش‌گرا، RTL، بدون تصویر سنگین.
 
-**گیت‌ها و برند:** `OWN_PUBLIC_ENABLE=false` (میز محصولات + نمونه‌کارها → صفحهٔ برند‌شدهٔ «به‌زودی»؛ دادهٔ OWN در DB حفظ شد) · میز کالا فعال · ایمیل دامنه‌دار info@aloshetab.ir (حذف Gmail از Contact و DEFAULT_SETTING_VALUES) · اصلاح «ألو شتاب»→«الوشتاب» در میز محصولات
+**گیت‌ها و برند:** `OWN_PUBLIC_ENABLE=false` (میز محصولات + نمونه‌کارها → صفحهٔ برند‌شدهٔ «به‌زودی»؛ دادهٔ OWN در DB حفظ شد) · میز کالا فعال · ایمیل دامنه‌دار info@chizini.ir (حذف Gmail از Contact و DEFAULT_SETTING_VALUES) · اصلاح «چیزی‌نی»→«چیزی‌نی» در میز محصولات
 
 **نسخه‌گذاری v1.1/code 11:** AndroidManifest + `scripts/build_apk_v11.sh` + workflows (seed پیام ۲۷ + VERSION v1.1) + `constants.ts`
 
-**بسته‌های جدید:** `scripts/build_win_v11.sh` → `download/AloShetab-Windows-v11.zip` (پرتابل WebView2/Edge + آیکون ICO ساخته‌شده از لوگوی ۵۱۲) · `app-build/ios-src/` (SwiftUI/WKWebView + config.json + آیکون ۱۰۲۴ + راهنمای Xcode) · `UPLOAD-GUIDE-v11.md` (آپلود/Actions با لینک مستقیم) · `README-v11-fa.md`
+**بسته‌های جدید:** `scripts/build_win_v11.sh` → `download/ChiziNi-Windows-v11.zip` (پرتابل WebView2/Edge + آیکون ICO ساخته‌شده از لوگوی ۵۱۲) · `app-build/ios-src/` (SwiftUI/WKWebView + config.json + آیکون ۱۰۲۴ + راهنمای Xcode) · `UPLOAD-GUIDE-v11.md` (آپلود/Actions با لینک مستقیم) · `README-v11-fa.md`
 
 **امنیت:** keystoreها فقط در `LockData-v11.zip` (با رمز) — از ZIP سورس حذف؛ قاعدهٔ gitignore روی keystore برداشته شد تا فایل‌ها در محیط کار حذف نشوند (بازچرخانی محیط فایل‌های gitignore-شده را می‌اندازد — درس این نوبت).

@@ -1,16 +1,16 @@
-// ─── ریزجزئیات خدمات پرتقاضا — الگوبرداری مستقیم از جداول «قیمت میانهٔ بازار» سنجاق ──
-// منبع: صفحات /price/<خدمت> در sanjagh.pro — آخرین به‌روزرسانی سایت سنجاق: ۳ دی ۱۴۰۵
-// قاعدهٔ قیمت: سقف بازهٔ سنجاق (همان قاعدهٔ «سقف بازار تهران» تعرفهٔ ۱۴۰۵) با گردشده به ۵٬۰۰۰ تومان.
+// ─── ریزجزئیات خدمات پرتقاضا — الگوبرداری مستقیم از جداول «قیمت میانهٔ بازار» مرجع ──
+// منبع: صفحات قیمت مرجع — آخرین به‌روزرسانی سایت مرجع: ۳ دی ۱۴۰۵
+// قاعدهٔ قیمت: سقف بازهٔ مرجع (همان قاعدهٔ «سقف بازار تهران» تعرفهٔ ۱۴۰۵) با گردشده به ۵٬۰۰۰ تومان.
 // در بوت‌استراپ (گام SANJAG_CATALOG_14051003) برای هر خدمت اعمال می‌شود؛ ریزجزئیات همنام دوباره ساخته نمی‌شود.
 
 export interface ServiceSeedDetail {
   serviceKey: string;
   nameFa: string;
   nameEn: string;
-  price: number; // تومان — سقف بازهٔ سنجاق ۱۴۰۵/۱۰/۰۳
+  price: number; // تومان — سقف بازهٔ مرجع ۱۴۰۵/۱۰/۰۳
 }
 
-export const SANJAG_DETAILS_14051003: ServiceSeedDetail[] = [
+export const MARKET_DETAILS_14051003: ServiceSeedDetail[] = [
   // نظافت منزل — /price/نظافت-منزل
   { serviceKey: 't1405-s078', nameFa: 'نظافت ۴ ساعته (کل کار)', nameEn: '4-hour cleaning (per job)', price: 1500000 },
   { serviceKey: 't1405-s078', nameFa: 'نظافت ۶ ساعته (کل کار)', nameEn: '6-hour cleaning (per job)', price: 2070000 },
@@ -55,7 +55,7 @@ export const SANJAG_DETAILS_14051003: ServiceSeedDetail[] = [
   { serviceKey: 't1405-s029', nameFa: 'نصب شلنگ درین', nameEn: 'Drain hose install', price: 500000 },
   { serviceKey: 't1405-s029', nameFa: 'ایاب و ذهاب (هر سرویس)', nameEn: 'Travel fee (per visit)', price: 460000 },
 
-  // برق‌کاری و خرده‌کاری برق — /price/برق-کاری (خدمت جدید سنجاق‌محور)
+  // برق‌کاری و خرده‌کاری برق — /price/برق-کاری (خدمت جدید بازارمحور)
   { serviceKey: 't1405-s195', nameFa: 'رفع اتصالی در روز عادی (ساعتی)', nameEn: 'Fault fixing, weekday (hourly)', price: 1000000 },
   { serviceKey: 't1405-s195', nameFa: 'رفع اتصالی در روز تعطیل (ساعتی)', nameEn: 'Fault fixing, holiday (hourly)', price: 1200000 },
   { serviceKey: 't1405-s195', nameFa: 'نصب و سربندی لامپ و سرپیچ (هر عدد)', nameEn: 'Lamp & holder install (per unit)', price: 300000 },
@@ -71,11 +71,11 @@ export const SANJAG_DETAILS_14051003: ServiceSeedDetail[] = [
   { serviceKey: 't1405-s195', nameFa: 'داکت‌کشی روکار (هر متر)', nameEn: 'Surface duct wiring (per m)', price: 150000 },
   { serviceKey: 't1405-s195', nameFa: 'نصب تابلو ۱ ردیفه ۱۲ فیدر', nameEn: '12-feeder panel install', price: 850000 },
 
-  // سرویس کولر آبی — از جدول برق‌کاری سنجاق (خدمت جدید)
+  // سرویس کولر آبی — از جدول برق‌کاری مرجع بازار (خدمت جدید)
   { serviceKey: 't1405-s196', nameFa: 'سرویس کامل کولر آبی', nameEn: 'Full cooler service', price: 1500000 },
   { serviceKey: 't1405-s196', nameFa: 'نصب هواکش تا سایز ۱۲ بدون برشکاری', nameEn: 'Vent install up to size 12', price: 600000 },
 
-  // نصب لوستر و روشنایی — از جدول برق‌کاری سنجاق (خدمت جدید)
+  // نصب لوستر و روشنایی — از جدول برق‌کاری مرجع بازار (خدمت جدید)
   { serviceKey: 't1405-s197', nameFa: 'نصب لوستر LED تا ۴۰ شعله', nameEn: 'LED chandelier install (up to 40)', price: 1000000 },
   { serviceKey: 't1405-s197', nameFa: 'نصب لوستر ساده (هر شاخه)', nameEn: 'Simple chandelier install (per branch)', price: 500000 },
   { serviceKey: 't1405-s197', nameFa: 'عیب‌یابی و تعمیر لوستر', nameEn: 'Chandelier troubleshooting', price: 1000000 },
@@ -92,7 +92,7 @@ export const SANJAG_DETAILS_14051003: ServiceSeedDetail[] = [
   { serviceKey: 't1405-s072', nameFa: 'تعویض المنت', nameEn: 'Element replacement', price: 2300000 },
   { serviceKey: 't1405-s072', nameFa: 'ایاب و ذهاب (هر سرویس)', nameEn: 'Travel fee (per visit)', price: 520000 },
 
-  // آیفون تصویری و اینترکام — از جدول برق‌کاری سنجاق
+  // آیفون تصویری و اینترکام — از جدول برق‌کاری مرجع بازار
   { serviceKey: 't1405-s046', nameFa: 'نصب و سربندی آیفون تصویری', nameEn: 'Video intercom install', price: 1500000 },
   { serviceKey: 't1405-s046', nameFa: 'تعمیر آیفون تصویری', nameEn: 'Video intercom repair', price: 1500000 },
   { serviceKey: 't1405-s046', nameFa: 'نصب و سربندی آیفون صوتی', nameEn: 'Audio intercom install', price: 1200000 },

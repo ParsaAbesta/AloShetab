@@ -10,12 +10,12 @@
 
 ## هویت پروژه
 
-- **نام:** چیزی‌نی — دامنهٔ رسمی **ChiziNi.ir** (قبلاً «الوشتاب / AloShetab» بود؛ ری‌برند کامل انجام شده است).
+- **نام:** چیزی‌نی — دامنهٔ رسمی **ChiziNi.ir** (قبلاً «چیزی‌نی / ChiziNi» بود؛ ری‌برند کامل انجام شده است).
 - **شعار تجاری رسمی:** «هرچی واسه شما مسئله‌است...، واس ما چیزی‌نی.» — کلید `slogan` در `src/components/as/i18n.ts`؛ در هیرو، فوتر، متادیتا و مانیفست اعمال شده است.
 - **پالت رسمی سه‌رنگ:** سبز `#177A67` (اصلی) + بنفش `#7C3AED` + نارنجی `#F97316` — توکن‌ها در `globals.css`؛ آیکون برند سه‌رنگ بازطراحی شد.
 - **نسخهٔ عمومی:** **v1.0** (`VERSION` در constants و seed و health) — SG ثابت روی v0.2.
 - بازارگاه خدمات و کالای فارسی: میز خدمات (کاتالوگ + جادوگر سفارش)، سفارش‌گیر SG v0.2 (۲۵ خدمت/۱۲۴ ریزخدمت)، میز کالا (قاعدهٔ v4: دیجی‌کالا − ۱٬۰۰۰ تومان)، ترمینال بازار (نرخ‌های tgju)، پنل ادمین، جذب همکار، سرمایه‌گذار، صندوق حمایت، پیگیری سفارش.
-- سایت زندهٔ فعلی (تا انتقال DNS): https://www.aloshetab.ir — پس از اتصال DNS باید روی **www.chizini.ir** سرو شود.
+- سایت زندهٔ فعلی (تا انتقال DNS): https://www.chizini.ir — پس از اتصال DNS باید روی **www.chizini.ir** سرو شود.
 - پنل ادمین: `/admin` — کوکی HMAC — owner / رمز فعلی دست‌نخورده است (مالک باید خودش از پنل تغییر دهد).
 
 ## معماری و زیرساخت
@@ -25,8 +25,8 @@
 - **نکتهٔ حساس اداپتر:** کلاس `PrismaNeon` فکتوری است و `{ connectionString: url }` می‌گیرد؛ اداپتر فقط برای URL پسگرس یا اجرا روی workerd انتخاب می‌شود (`isPostgresUrl()` در `src/lib/db.ts`). الگوی قدیمی `new PrismaNeon(neon(url))` ممنوع است.
 - توسعهٔ محلی: SQLite (`prisma/schema.prisma`)؛ در دیپلوی، workflow اسکیمای sqlite را به postgresql تبدیل می‌کند — **دو اسکیما را همیشه هم‌گام نگه دار**.
 - `$transaction` در ۴ مسیر استفاده می‌شود → حتماً اداپتر Pool/WebSocket، نه HTTP.
-- ریپو: `github.com/parsaabesta/aloshetab` (main) — push با `GH_TOKEN='<token>' bash scripts/push_aloshetab.sh` (rsync با استثناهای امنیتی keystore/idsig/jks/logins/env/dev.db/.git/.next/node_modules). توکن قبلی باطل شد؛ توکن جدید لازم است.
-- دو workflow دستی (workflow_dispatch): `aloshetab-deploy-cloudflare.yml` و `deploy-neon.yml` — هر دو `prisma db push` + seedهای idempotent + گام `node scripts/seed_p27_chizini_14050918.mjs`.
+- ریپو: `github.com/parsaabesta/chizini` (main) — push با `GH_TOKEN='<token>' bash scripts/push_chizini.sh` (rsync با استثناهای امنیتی keystore/idsig/jks/logins/env/dev.db/.git/.next/node_modules). توکن قبلی باطل شد؛ توکن جدید لازم است.
+- دو workflow دستی (workflow_dispatch): `chizini-deploy-cloudflare.yml` و `deploy-neon.yml` — هر دو `prisma db push` + seedهای idempotent + گام `node scripts/seed_p27_chizini_14050918.mjs`.
 - health: `GET /api/health` → `{ok, db:"up", version:"v1.0", counts:{services,products,orders}, sg:{version:"v0.2",services:25,orders}}`
 
 ## فایل‌های کلیدی (نقشهٔ کد)
@@ -66,10 +66,10 @@
 | سورس کامل | `ChiziNi-v1.0-source.zip` | بدون هیچ فایل امنیتی (بررسی خودکار) |
 | کلیدها | `ChiziNi-v1.0-Locks.zip` | رمزدار — keystore + الگوی logins + env.example |
 
-- APKها: versionCode 10 / versionName 1.0، minSdk 24 / targetSdk 34، امضای v1+v2+v3 با keystore مشترک (`aloshetab.keystore`، پسورد در اسکریپت بیلد داخل مخزن).
+- APKها: versionCode 10 / versionName 1.0، minSdk 24 / targetSdk 34، امضای v1+v2+v3 با keystore مشترک (`chizini.keystore`، پسورد در اسکریپت بیلد داخل مخزن).
 - iOS: کامپایل IPA فقط روی مک با Xcode ممکن است؛ بستهٔ سورس + راهنمای فارسی کامل آماده است. مسیر جایگزین فعلی کاربر iOS: PWA (Add to Home Screen).
 - ویندوز: پرتابل بدون نصب، موتور WebView2 خود ویندوز (Edge/Chrome App Mode).
-- دامنه: configهای همهٔ پوسته‌ها الان به `https://www.aloshetab.ir` اشاره می‌کنند؛ پس از انتقال DNS فقط `url` در configها عوض و با اسکریپت‌ها بازسازی می‌شود (WebView/iOS/VBS هر دو دامنه را می‌پذیرند).
+- دامنه: configهای همهٔ پوسته‌ها الان به `https://www.chizini.ir` اشاره می‌کنند؛ پس از انتقال DNS فقط `url` در configها عوض و با اسکریپت‌ها بازسازی می‌شود (WebView/iOS/VBS هر دو دامنه را می‌پذیرند).
 
 ## قواعد قیمت‌گذاری فعلی
 
@@ -80,8 +80,8 @@
 
 ## کارهای باقی‌مانده (ادامهٔ مسیر)
 
-1. **انتقال دامنه:** در Cloudflare دامنهٔ `www.chizini.ir` را اضافه و DNS را منتقل کن؛ ریدایرکت ۳۰۱ از aloshetab.ir؛ آپدیت `RESEND_FROM` و اتصال ایمیل‌های chizini.ir. سپس configهای پوسته‌ها را به chizini.ir ببر و APKها را با اسکریپت‌ها بازساز.
-2. **push مخزن با توکن جدید** (توکن قبلی `ghp_5BM…170FEI` باطل است): `GH_TOKEN='<توکن جدید>' bash scripts/push_aloshetab.sh`؛ سپس هر دو workflow_dispatch را اجرا و `/api/health` را چک کن (`version:"v1.0"`, products≈۹۷, services≈۱۹۰).
+1. **انتقال دامنه:** در Cloudflare دامنهٔ `www.chizini.ir` را اضافه و DNS را منتقل کن؛ ریدایرکت ۳۰۱ از chizini.ir؛ آپدیت `RESEND_FROM` و اتصال ایمیل‌های chizini.ir. سپس configهای پوسته‌ها را به chizini.ir ببر و APKها را با اسکریپت‌ها بازساز.
+2. **push مخزن با توکن جدید** (توکن قبلی `ghp_5BM…170FEI` باطل است): `GH_TOKEN='<توکن جدید>' bash scripts/push_chizini.sh`؛ سپس هر دو workflow_dispatch را اجرا و `/api/health` را چک کن (`version:"v1.0"`, products≈۹۷, services≈۱۹۰).
 3. **انتشار بسته‌ها در GitHub Releases:** فایل‌های `ChiziNi-v1.0.apk`, `ChiziNi-World.apk`, `ChiziNi-Admin-v1.0.apk`, `ChiziNi-Windows-x64.zip`, `ChiziNi-Admin-Windows-x64.zip` را در Releases آپلود کن تا لینک‌های «دریافت برنامه» سایت کار کنند (`GetApp.tsx` همین نام‌ها را صدا می‌زند).
 4. **تأیید قیمت‌های مرجع در پنل** (تب گزارش روزانه/میز کالا) و ثبت مرجع برای کالاهای بدون `refPrice`.
 5. **سئو/برند:** آپدیت سرچ‌کنسول و اسکیما پس از انتقال دامنه؛ افزودن کالاهای بیشتر به گروه‌های کم‌تعداد؛ اتصال فید زندهٔ دیجی‌کالا (کوکی DIGIKALA_COOKIE).

@@ -1,7 +1,7 @@
 'use client';
 
 // ─── پیام ۲۷ (بازسازی): Track — پیگیری سفارش با کد رهگیری + موبایل؛ خط زمانی؛ رضایت مشتری (۵+۵)
-// سفارش خدمات (AS-…) و سفارش کالا (ASP-…) هر دو پشتیبانی می‌شوند.
+// سفارش خدمات (CN-…) و سفارش کالا (CNP-…) — کدهای قدیمی AS-/ASP- هم پذیرفته می‌شوند.
 import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -146,7 +146,7 @@ export default function Track() {
           <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
             <div className="space-y-1">
               <Label>{t('yourCode', lang)}</Label>
-              <Input dir="ltr" className="ltr-num text-start uppercase" placeholder="AS-123456 / ASP-123456" value={code} onChange={(e) => setCode(e.target.value)} />
+              <Input dir="ltr" className="ltr-num text-start uppercase" placeholder="CN-123456 / CNP-123456" value={code} onChange={(e) => setCode(e.target.value)} />
             </div>
             <div className="space-y-1">
               <Label>{t('mobile', lang)}</Label>

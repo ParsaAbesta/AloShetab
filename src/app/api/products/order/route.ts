@@ -141,12 +141,12 @@ export async function POST(req: Request) {
   const purchaseAmount = policy.buyTarget ? policy.buyTarget * d.qty : 0;
 
   // گارد معرف در بلوک وفاداری بالا انجام شد؛ متغیرها همان‌جا پر می‌شوند
-  // کد یکتا ASP-XXXXXX
-  let code = `ASP-${Math.floor(100000 + Math.random() * 900000)}`;
+  // کد یکتا CNP-XXXXXX (کدهای قدیمی ASP- پذیرفته می‌مانند)
+  let code = `CNP-${Math.floor(100000 + Math.random() * 900000)}`;
   for (let i = 0; i < 5; i++) {
     const ex = await db.productOrder.findUnique({ where: { code }, select: { id: true } });
     if (!ex) break;
-    code = `ASP-${Math.floor(100000 + Math.random() * 900000)}`;
+    code = `CNP-${Math.floor(100000 + Math.random() * 900000)}`;
   }
 
   const paySheba = total >= shebaThreshold;

@@ -164,8 +164,9 @@ export const DEFAULT_SETTING_VALUES = {
   PLAN19_MIGRATED: '0', // پلن ۱۹ — مهاجرت یک‌بارمصرف نرخ‌ها (bootstrap) — هم‌ترازسازی قیمت کالا در هر بوت اجرا می‌شود
 } as const;
 
+/** کد یکتای سفارش خدمات — CN-XXXXXX (کدهای قدیمی AS- در پیگیری پذیرفته می‌مانند) */
 export function orderCode(): string {
-  return `AS-${Math.floor(100000 + Math.random() * 900000)}`;
+  return `CN-${Math.floor(100000 + Math.random() * 900000)}`;
 }
 
 /** ماسک شماره کارت برای نمایش: ****-****-****-4550 */

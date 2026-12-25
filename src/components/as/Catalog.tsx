@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { BadgeCheck, CircleDollarSign, HandHeart, Share2, Minus, Plus, BookOpen, ShoppingCart, Loader2, RemoteCorner, Search, Sparkles } from './icons';
-// پیام ۳۳: آیکون‌های گرید دسته‌ها به سبک سنجاق (sanjagh.pro) — انواع خدمات با آیکون و شمارنده
+// پیام ۳۳: آیکون‌های گرید دسته‌ها به سبک گرید خدمات — انواع خدمات با آیکون و شمارنده
 import { Briefcase, Building2, GraduationCap, HeartPulse, Home, Laptop, LayoutGrid, Paintbrush, PawPrint, Scissors, ShieldCheck, Smartphone, Truck, Wrench, Droplets, Package as PackageIcon } from 'lucide-react';
 import { useAs } from './store';
 import { t, type Lang } from './i18n';
@@ -49,12 +49,12 @@ function priceLabel(s: ServiceLite, lang: Lang): string {
 // موتور نرمال‌سازی/امتیازدهی/مترادف به src/lib/searchEngine.ts منتقل شد (مشترک با /api/search).
 // باگ‌های رفع‌شده (تست تجربی روی دادهٔ زنده): نتایج پرنویز ۴۰–۸۲ نتیجهٔ بی‌ربط با وزن‌دهی واژهٔ عمومی
 // + آستانهٔ امتیاز ۵۰ حذف شد؛ جستجوهای محاوره‌ای گم‌شده (اتوبار، بارکدخوان، تخلیه چاه، روتر، مودم و...)
-// با مترادف‌های جدید پیدا می‌شوند؛ الگوی نمایش از سنجاق: گرید دسته‌ها با آیکون + شمارنده.
+// با مترادف‌های جدید پیدا می‌شوند؛ الگوی نمایش از مرجع بازار: گرید دسته‌ها با آیکون + شمارنده.
 
 /** مرتب‌سازی الفبایی فارسی — Collator فارسی (مقاوم به ي/ی و ك/ك و ه/ة) */
 const FA_COLLATOR = new Intl.Collator('fa', { sensitivity: 'base', numeric: true });
 
-// ─── گرید دسته‌ها به سبک سنجاق (پیام ۳۳) — انواع خدمات با آیکون و شمارنده ───
+// ─── گرید دسته‌ها به سبک گرید خدمات (پیام ۳۳) — انواع خدمات با آیکون و شمارنده ───
 const CATEGORY_ICONS: Record<string, typeof Home> = {
   'دیجیتال': Laptop,
   'موبایل و تبلت': Smartphone,
@@ -801,7 +801,7 @@ export default function Catalog() {
                   ))}
                 </div>
               )}
-              {/* پیام ۳۳: گرید انواع خدمات به سبک سنجاق (sanjagh.pro) — آیکون + شمارنده؛ فقط در حالت گشت‌وگذار */}
+              {/* پیام ۳۳: گرید انواع خدمات به سبک گرید خدمات — آیکون + شمارنده؛ فقط در حالت گشت‌وگذار */}
               {!dq.trim() && (
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
                   <button

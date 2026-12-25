@@ -24,7 +24,7 @@ export function newPayToken(): string {
 }
 
 export function isValidOrderCode(code: string): boolean {
-  return /^AS-\d{6}$/.test(code);
+  return /^(CN|AS)-\d{6}$/.test(code);
 }
 
 export function isValidMobile(mobile: string): boolean {

@@ -4,7 +4,7 @@ import { ORDER_STATUS } from '@/lib/constants';
 
 export const dynamic = 'force-dynamic';
 
-// ─── پیام ۲۷ (بازسازی): پیگیری سفارش — کد رهگیری + موبایل (AS-… خدمات | ASP-… کالا)
+// ─── پیام ۲۷ (بازسازی): پیگیری سفارش — کد رهگیری + موبایل (CN-… خدمات | CNP-… کالا — کدهای قدیمی AS-/ASP- پذیرفته می‌مانند)
 // محرمانگی: سهم‌ها و اطلاعات مالی داخلی هرگز در پاسخ نمی‌آید؛ فقط وضعیت و رویدادها.
 
 function faStatus(s: string): string {
@@ -25,13 +25,13 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const codeRaw = (url.searchParams.get('code') ?? '').toUpperCase().replace(/\s+/g, '');
   const mobile = (url.searchParams.get('mobile') ?? '').trim();
-  if (!/^(AS|ASP)-\d{6}$/.test(codeRaw) || !/^09\d{9}$/.test(mobile)) {
+  if (!/^(CN|AS|CNP|ASP)-\d{6}$/.test(codeRaw) || !/^09\d{9}$/.test(mobile)) {
     return NextResponse.json({ error: 'INVALID_INPUT', message: 'کد رهگیری و موبایل را درست وارد کنید' }, { status: 400 });
   }
-  const code = codeRaw.startsWith('ASP-') ? `ASP-${codeRaw.slice(4)}` : `AS-${codeRaw.slice(3)}`;
+  const code = codeRaw;
 
   try {
-    if (code.startsWith('ASP-')) {
+    if (code.startsWith('ASP-') || code.startsWith('CNP-')) {
       // سفارش کالا
       const po = await db.productOrder.findUnique({
         where: { code },

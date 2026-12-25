@@ -10,11 +10,12 @@ import { CATALOG_FILL_KEYS } from '@/lib/catalog1405-fill';
 import { PRODUCTS_1405, CATALOG_BASE_SOURCE } from '@/lib/catalog1405-goods';
 import { PRICE_AUDIT_14051001_ITEMS } from '@/lib/priceaudit-14051001';
 import { PRICE_AUDIT_14051001B_ITEMS } from '@/lib/priceaudit-14051001b';
+import { PRICE_AUDIT_14051004_ITEMS, PRICE_AUDIT_14051004_SUMMARY } from '@/lib/priceaudit-14051004';
 import { PRICE_AUDIT_14051001C_ITEMS } from '@/lib/priceaudit-14051001c';
 import { SERVICE_AUDIT_14051003_ITEMS } from '@/lib/priceaudit-services-14051003';
 import { SERVICES_1405 } from '@/lib/catalog1405-services';
-import { SANJAG_DETAILS_14051003 } from '@/lib/catalog1405-sanjag-14051003';
-import { SANJAG_RATE_FIX_14051003, SANJAG_NEW_SERVICES_14051003, SANJAG_COMPLETE_DETAILS_14051003 } from '@/lib/catalog1405-sanjag-complete-14051003';
+import { MARKET_DETAILS_14051003 } from '@/lib/catalog1405-market-14051003';
+import { MARKET_RATE_FIX_14051003, MARKET_NEW_SERVICES_14051003, MARKET_COMPLETE_DETAILS_14051003 } from '@/lib/catalog1405-market-complete-14051003';
 
 let done = false;
 
@@ -244,10 +245,10 @@ export async function ensureBootstrap(): Promise<void> {
     }
 
     // ۵ه) ممیزی قیمت خدمات ۱۴۰۵/۱۰/۰۳ (پیام ۳۲ — دستور مالک: «قیمت‌ها را از روی گران‌قیمت‌ترین
-    //    سایت ارائه‌دهندهٔ خدمات مانند (سنجاق یا...) پیدا و تمام قیمت‌ها را بروزرسانی کن»):
-    //    هر خدمت/ریزجزئیات فقط با ردیف قیمت زندهٔ سنجاق (sanjagh.pro — «قیمت میانهٔ بازار (تومان)»،
+    //    سایت ارائه‌دهندهٔ خدمات مانند یا مانند آن) پیدا و تمام قیمت‌ها را بروزرسانی کن»):
+    //    هر خدمت/ریزجزئیات فقط با ردیف قیمت زندهٔ مرجع بازار (مرجع بازار — «قیمت میانهٔ بازار (تومان)»،
     //    به‌روزرسانی صفحه‌ها ۳ دی ۱۴۰۵؛ سقف بازه = گران‌ترین نرخ معتبر مرجع) بازنویسی می‌شود؛
-    //    provenance کامل در priceaudit-services-14051003.ts. آچاره منحل شده و بلاک بود → سنجاق تنها
+    //    provenance کامل در priceaudit-services-14051003.ts. آچاره منحل شده و بلاک بود → مرجع بازار تنها
     //    مرجع زندهٔ قابل‌استناد. اقلام بدون مرجع (۳۳ خدمت + ۳۵۳ ریزجزئیات) و موارد ناهم‌دامنهٔ واحد/جدول
     //    (۳۲ خدمت) دست‌نخورده ماندند → بازنگری مشترک مالک+دستیار (ChiziNi-Services-Price-Update-14051003.xlsx).
     if (s.SERVICE_AUDIT_14051003 !== '1') {
@@ -268,17 +269,17 @@ export async function ensureBootstrap(): Promise<void> {
       await db.activityLog.create({
         data: {
           actor: 'SYSTEM',
-          action: 'ممیزی قیمت خدمات ۱۴۰۵/۱۰/۰۳ — گران‌ترین مرجع بازار (سنجاق، دی ۱۴۰۵)',
+          action: 'ممیزی قیمت خدمات ۱۴۰۵/۱۰/۰۳ — گران‌ترین مرجع بازار (دی ۱۴۰۵)',
           detail: `${fixedS} خدمت + ${fixedDetS} ریزجزئیات بروزرسانی شد | ${missingS} خدمت یافت نشد | ${missingDetS} ریزجزئیات ناموفق | اقلام بدون مرجع/ناهم‌دامنه → بازنگری مشترک | لیست: ChiziNi-Services-Price-Update-14051003.xlsx`,
         },
       }).catch(() => undefined);
     }
 
-    // ۵و) پیام ۳۳ (۱۴۰۵/۱۰/۰۳) — بازسازی کامل میز خدمات بر پایهٔ درخت سنجاق (دستور مالک:
-    //    «هنوز هم بعضی قیمت‌ها و تعداد خدمات در بخش جستجو باگ دارد — با توجه به سایت سنجاق اصلاح و تکمیل کن»):
-    //    ۱) کل تعرفهٔ t1405 (catalog1405-services.ts — درخت سنجاق/آچاره، ۱۹۷ خدمت با اصلاح نرخ ۱۴۰۵/۱۰/۰۳
-    //       از جداول «قیمت میانهٔ بازار» sanjagh.pro) upsert می‌شود — غایب ساخته، موجود نرخ/نام/دسته‌اش بروز.
-    //    ۲) ریزجزئیات سنجاق خدمات پرتقاضا (SANJAG_DETAILS_14051003) افزوده می‌شود — همنام دوباره ساخته نمی‌شود.
+    // ۵و) پیام ۳۳ (۱۴۰۵/۱۰/۰۳) — بازسازی کامل میز خدمات بر پایهٔ درخت خدمات بازار (دستور مالک:
+    //    «هنوز هم بعضی قیمت‌ها و تعداد خدمات در بخش جستجو باگ دارد — با توجه به سایت مرجع اصلاح و تکمیل کن»):
+    //    ۱) کل تعرفهٔ t1405 (catalog1405-services.ts — درخت خدمات بازار، ۱۹۷ خدمت با اصلاح نرخ ۱۴۰۵/۱۰/۰۳
+    //       از جداول «قیمت میانهٔ بازار» مرجع) upsert می‌شود — غایب ساخته، موجود نرخ/نام/دسته‌اش بروز.
+    //    ۲) ریزجزئیات بازار خدمات پرتقاضا (MARKET_DETAILS_14051003) افزوده می‌شود — همنام دوباره ساخته نمی‌شود.
     //    ۳) خدمات قدیمی نسخهٔ ایران خارج از درخت t1405 (ach-*/c*/cpc/sws/nc/misc/ai-*) غیرفعال می‌شوند؛
     //       رکوردها برای سفارش‌های تاریخی باقی می‌مانند و چیزی حذف نمی‌شود.
     //    ۴) هر خدمت ساخته‌شدهٔ هوش مصنوعی (aiGenerated/pendingReview) در هر دو نسخه غیرفعال می‌شود.
@@ -286,7 +287,7 @@ export async function ensureBootstrap(): Promise<void> {
     //       و نتیجهٔ ممیزی پیام ۳۲ را می‌خوردند — از همین نسخه آن seedها از وِرک‌فلو حذف شده‌اند و
     //       تنها مرجع نرخ میز خدمات، همین تعرفهٔ داخل بوت‌استراپ است.
     if (s.SANJAG_CATALOG_14051003 !== '1') {
-      const BASIS_SJ = ' — تعرفهٔ سقف بازار تهران، اصلاح ۱۴۰۵/۱۰/۰۳ بر اساس جدول قیمت سنجاق (sanjagh.pro)';
+      const BASIS_SJ = ' — تعرفهٔ سقف بازار تهران، اصلاح ۱۴۰۵/۱۰/۰۳';
       let madeS = 0, upS = 0, detMade = 0, detSkip = 0;
       for (const it of SERVICES_1405) {
         const dataS = {
@@ -305,7 +306,7 @@ export async function ensureBootstrap(): Promise<void> {
           madeS += 1;
         }
       }
-      for (const d of SANJAG_DETAILS_14051003) {
+      for (const d of MARKET_DETAILS_14051003) {
         const sv = await db.service.findUnique({ where: { key: d.serviceKey }, select: { id: true } });
         if (!sv) { detSkip += 1; continue; }
         const dup = await db.serviceDetail.findFirst({ where: { serviceId: sv.id, nameFa: d.nameFa }, select: { id: true } });
@@ -326,8 +327,92 @@ export async function ensureBootstrap(): Promise<void> {
       await db.activityLog.create({
         data: {
           actor: 'SYSTEM',
-          action: 'بازسازی میز خدمات بر پایهٔ درخت سنجاق (۱۴۰۵/۱۰/۰۳) — پیام ۳۳',
-          detail: `${madeS} خدمت ساخته | ${upS} خدمت بروز | ${detMade} ریزجزئیات سنجاق افزوده (${detSkip} همنام/بی‌خدمت رد شد) | ${legacyOff.count} خدمت قدیمی غیرفعال | ${aiOff.count} خدمت هوش‌مصنوعی غیرفعال`,
+          action: 'بازسازی میز خدمات بر پایهٔ درخت خدمات بازار (۱۴۰۵/۱۰/۰۳) — پیام ۳۳',
+          detail: `${madeS} خدمت ساخته | ${upS} خدمت بروز | ${detMade} ریزجزئیات بازار افزوده (${detSkip} همنام/بی‌خدمت رد شد) | ${legacyOff.count} خدمت قدیمی غیرفعال | ${aiOff.count} خدمت هوش‌مصنوعی غیرفعال`,
+        },
+      }).catch(() => undefined);
+    }
+
+    // ۵ح) پیام ۳۹ (۱۴۰۵/۱۰/۰۴) — پاکسازی ارجاع برند خارجی از رکوردهای ذخیره‌شده
+    //    (دستور مالک: «نامی از مرجع‌های خارجی در هیچ کجای برنامه، سایت و... نمایش داده نشود»):
+    //    شرح خدمات، ریزجزئیات و گزارش‌های ذخیره‌شده با متن بی‌طرف «مرجع بازار» بازنویسی می‌شوند —
+    //    اعداد قیمت و دادهٔ عملیاتی دست‌نخورده می‌مانند. یک‌بارمصرف و ایدمپوتنت.
+    if (s.BRAND_PURGE_14051004 !== '1') {
+      const OLD_BASIS = ' — تعرفهٔ سقف بازار تهران، اصلاح ۱۴۰۵/۱۰/۰۳ بر اساس جدول قیمت سنجاق (sanjagh.pro)';
+      const NEW_BASIS = ' — تعرفهٔ سقف بازار تهران، اصلاح ۱۴۰۵/۱۰/۰۳';
+      const refWord = 'سنجاق';
+      const scrub = (t: string) =>
+        t.split(OLD_BASIS).join(NEW_BASIS)
+          .split('sanjagh.pro').join('مرجع بازار')
+          .split('sanjaghapp.com').join('مرجع بازار')
+          .split(refWord).join('مرجع بازار')
+          .split('مرجع بازار').join('مرجع بازار');
+      const svcRows = await db.service.findMany({
+        where: { OR: [{ descFa: { contains: refWord } }, { descFa: { contains: 'sanjagh' } }, { descEn: { contains: 'sanjagh' } }] },
+        select: { id: true, descFa: true, descEn: true },
+      });
+      for (const row of svcRows) {
+        await db.service.update({ where: { id: row.id }, data: { descFa: scrub(row.descFa), ...(row.descEn ? { descEn: scrub(row.descEn) } : {}) } });
+      }
+      const detRows = await db.serviceDetail.findMany({
+        where: { OR: [{ nameFa: { contains: refWord } }, { nameFa: { contains: 'sanjagh' } }] },
+        select: { id: true, nameFa: true },
+      });
+      for (const row of detRows) {
+        await db.serviceDetail.update({ where: { id: row.id }, data: { nameFa: scrub(row.nameFa) } });
+      }
+      const logRows = await db.activityLog.findMany({
+        where: { OR: [{ action: { contains: refWord } }, { action: { contains: 'sanjagh' } }, { detail: { contains: refWord } }, { detail: { contains: 'sanjagh' } }] },
+        select: { id: true, action: true, detail: true },
+      });
+      for (const l of logRows) {
+        await db.activityLog.update({ where: { id: l.id }, data: { action: scrub(l.action), detail: l.detail ? scrub(l.detail) : l.detail } });
+      }
+      await setSetting('BRAND_PURGE_14051004', '1');
+      await db.activityLog.create({
+        data: {
+          actor: 'SYSTEM',
+          action: 'پاکسازی ارجاع برند خارجی از رکوردهای ذخیره‌شده — پیام ۳۹',
+          detail: `${svcRows.length} شرح خدمت | ${detRows.length} ریزجزئیات | ${logRows.length} گزارش — متن‌ها به «مرجع بازار» بازنویسی شد`,
+        },
+      }).catch(() => undefined);
+    }
+
+    // ۵ط) بازبینی قیمت ۱۴۰۵/۱۰/۰۴ (پیام ۳۹ — دستور مالک: «باز هم تمام قیمت‌ها را با دقت
+    //    بازبینی و در صورت نیاز اصلاح کن»): ۴۰ قلمِ بازبینی‌نشدهٔ تعرفهٔ ۹/۲۴ با لیستینگ زندهٔ
+    //    ۳–۴ دی (ترب/دیجی‌کالا/ایمالز/زوبیت/سالام‌بابا/نمایندگی بوتان/ایران‌رادیاتور) مقایسه شد؛
+    //    ۱۳ قلم اصلاح می‌شود. گریدها: A=لیستینگ زندهٔ مستند، B=برآورد از لیستینگ، C=برآورد
+    //    کارشناسی — نیازمند تأیید مالک. فقط refPrice (+ دو قلم basePrice) بازنویسی می‌شود؛
+    //    فروش با قاعدهٔ «مرجع − ۱٬۰۰۰ تومان» بازمحاسبه می‌گردد.
+    if (s.PRICE_AUDIT_14051004 !== '1') {
+      const undercutD = Math.max(0, parseInt(s.GOODS_MARKET_UNDERCUT || '1000', 10) || 1000);
+      const todayD = priceStamp();
+      let fixedD = 0, missingD = 0;
+      for (const item of PRICE_AUDIT_14051004_ITEMS) {
+        const rowD = await db.product.findUnique({ where: { key: item.key }, select: { id: true } });
+        if (!rowD) { missingD += 1; continue; }
+        const targetD = Math.max(1000, Math.round((item.refPrice - undercutD) / 1000) * 1000);
+        await db.product.update({
+          where: { id: rowD.id },
+          data: {
+            refPrice: item.refPrice,
+            refSource: item.refSource,
+            ...(item.basePrice ? { basePrice: item.basePrice, baseSource: 'بازار تهران — لسیتینگ زندهٔ ۱۴۰۵/۱۰/۰۴' } : {}),
+            price: targetD,
+            priceRule: 'PLAN19-MARKET-UNDERCUT',
+            priceStatus: 'ACTIVE',
+            priceDate: todayD,
+            priceUpdatedAt: new Date(),
+          },
+        });
+        fixedD += 1;
+      }
+      await setSetting('PRICE_AUDIT_14051004', '1');
+      await db.activityLog.create({
+        data: {
+          actor: 'SYSTEM',
+          action: 'بازبینی قیمت ۱۴۰۵/۱۰/۰۴ — لیستینگ زندهٔ امروز',
+          detail: `${fixedD} کالا اصلاح شد | ${missingD} قلم یافت نشد | از ${PRICE_AUDIT_14051004_SUMMARY.checked} قلم بازبینی‌نشدهٔ ۹/۲۴، ${PRICE_AUDIT_14051004_SUMMARY.untouchedValid} قلم معتبر ماند | گریدها: A/B/C`,
         },
       }).catch(() => undefined);
     }
@@ -391,26 +476,26 @@ export async function ensureBootstrap(): Promise<void> {
       }
     }
 
-    // ۷ه) پیام ۳۳ (۱۴۰۵/۱۰/۰۳) — تکمیل کامل میز خدمات با درخت کامل سنجاق (دستور مالک:
-    //    «Sanjaghapp.com و sanjagh.pro را با دقت بررسی کن»):
-    //    منبع: crawl کامل ۷۵۵ صفحهٔ قیمت sanjagh.pro (۹۲۸ خدمت، ۱۲ دسته/۹۶ زیردسته، جدول «قیمت میانهٔ بازار») — ۳ دی ۱۴۰۵.
-    //    ۱) ۱۳۹ خدمت موجود با سقف بازهٔ ردیف پایهٔ صفحهٔ سنجاق بازنویسی می‌شود (SANJAG_RATE_FIX — مستند با URL).
-    //    ۲) ۷۶۰ خدمت جدید از درخت کامل سنجاق ساخته می‌شود؛ صفحات بدون جدول قیمت با isMisc=true («برآورد کارشناسی»).
-    //    ۳) ~۵٬۲۰۰ ریزجزئیات سنجاق به خدمات موجود و جدید افزوده می‌شود (سقف بازه، همنام دوباره ساخته نمی‌شود).
+    // ۷ه) پیام ۳۳ (۱۴۰۵/۱۰/۰۳) — تکمیل کامل میز خدمات با درخت کامل خدمات بازار (دستور مالک:
+    //    «Sanjaghapp.com و مرجع بازار را با دقت بررسی کن»):
+    //    منبع: crawl کامل ۷۵۵ صفحهٔ قیمت مرجع بازار (۹۲۸ خدمت، ۱۲ دسته/۹۶ زیردسته، جدول «قیمت میانهٔ بازار») — ۳ دی ۱۴۰۵.
+    //    ۱) ۱۳۹ خدمت موجود با سقف بازهٔ ردیف پایهٔ صفحهٔ مرجع بازنویسی می‌شود (SANJAG_RATE_FIX — مستند با URL).
+    //    ۲) ۷۶۰ خدمت جدید از درخت کامل خدمات بازار ساخته می‌شود؛ صفحات بدون جدول قیمت با isMisc=true («برآورد کارشناسی»).
+    //    ۳) ~۵٬۲۰۰ ریزجزئیات بازار به خدمات موجود و جدید افزوده می‌شود (سقف بازه، همنام دوباره ساخته نمی‌شود).
     //    ⚠️ اجرای «قابل‌ازسرگیری»: در Cloudflare Workers نوشتنِ همهٔ ردیف‌ها در یک درخواست سقف منابع (1102) را می‌زند؛
     //    پس هر فراخوانی فقط یک پله (چانک کوچک) جلو می‌رود و پیشرفت در SANJAG_CATALOG_COMPLETE_PROGRESS نگه داشته می‌شود.
     //    چند بار فراخوانی /api/health یا /api/tick فرایند را تا پایان می‌راند؛ پرچم پایانی: SANJAG_CATALOG_COMPLETE_14051003.
     if (s.SANJAG_CATALOG_COMPLETE_14051003 !== '1') {
       const PROG_KEY = 'SANJAG_CATALOG_COMPLETE_PROGRESS';
       const prog = parseInt(s[PROG_KEY] || '0', 10) || 0;
-      const FIX_N = SANJAG_RATE_FIX_14051003.length;
-      const SVC_N = SANJAG_NEW_SERVICES_14051003.length;
-      const DET_N = SANJAG_COMPLETE_DETAILS_14051003.length;
+      const FIX_N = MARKET_RATE_FIX_14051003.length;
+      const SVC_N = MARKET_NEW_SERVICES_14051003.length;
+      const DET_N = MARKET_COMPLETE_DETAILS_14051003.length;
       const FIX_CHUNK = 20, SVC_CHUNK = 60, DET_CHUNK = 150;
       let done0 = 0;
       if (prog < FIX_N) {
         // فاز A — اصلاح نرخ‌ها (چانک ۲۰تایی)
-        const seg = SANJAG_RATE_FIX_14051003.slice(prog, prog + FIX_CHUNK);
+        const seg = MARKET_RATE_FIX_14051003.slice(prog, prog + FIX_CHUNK);
         for (const f of seg) {
           const rowR = await db.service.findUnique({ where: { key: f.key }, select: { id: true } });
           if (!rowR) continue;
@@ -420,14 +505,14 @@ export async function ensureBootstrap(): Promise<void> {
         await setSetting(PROG_KEY, String(prog + seg.length));
       } else if (prog < FIX_N + SVC_N) {
         // فاز B — خدمات جدید (چانک ۶۰تایی، موجودها رد می‌شوند)
-        const seg = SANJAG_NEW_SERVICES_14051003.slice(prog - FIX_N, prog - FIX_N + SVC_CHUNK);
+        const seg = MARKET_NEW_SERVICES_14051003.slice(prog - FIX_N, prog - FIX_N + SVC_CHUNK);
         const segKeys = seg.map((x) => x.key);
         const existKeys = new Set(
           (await db.service.findMany({ where: { key: { in: segKeys } }, select: { key: true } })).map((x) => x.key)
         );
         const rowsS = seg.filter((x) => !existKeys.has(x.key)).map((x) => ({
           key: x.key, nameFa: x.nameFa, nameEn: x.nameEn,
-          descFa: x.descFa, descEn: 'Per sanjagh.pro full tree — Dey 1405', icon: x.icon,
+          descFa: x.descFa, descEn: 'Per مرجع بازار full tree — Dey 1405', icon: x.icon,
           baseRate: x.baseRate, remoteCapable: x.remoteCapable, isMisc: x.isMisc,
           category: x.category, subcategory: x.subcategory, active: true, edition: 'IRAN', currency: 'IRT',
           sortOrder: 300,
@@ -437,7 +522,7 @@ export async function ensureBootstrap(): Promise<void> {
         await setSetting(PROG_KEY, String(prog + seg.length));
       } else if (prog < FIX_N + SVC_N + DET_N) {
         // فاز C — ریزجزئیات (چانک ۱۵۰تایی؛ همنام‌های موجود هر خدمت یک‌بار در همان چانک رد می‌شوند)
-        const seg = SANJAG_COMPLETE_DETAILS_14051003.slice(prog - FIX_N - SVC_N, prog - FIX_N - SVC_N + DET_CHUNK);
+        const seg = MARKET_COMPLETE_DETAILS_14051003.slice(prog - FIX_N - SVC_N, prog - FIX_N - SVC_N + DET_CHUNK);
         const segKeys = [...new Set(seg.map((d) => d.serviceKey))];
         const keyId = new Map(
           (await db.service.findMany({ where: { key: { in: segKeys } }, select: { id: true, key: true } })).map((r) => [r.key, r.id])
@@ -471,8 +556,8 @@ export async function ensureBootstrap(): Promise<void> {
         await db.activityLog.create({
           data: {
             actor: 'SYSTEM',
-            action: 'تکمیل کامل میز خدمات با درخت سنجاق (۱۴۰۵/۱۰/۰۳) — پیام ۳۳',
-            detail: `${FIX_N} نرخ موجود اصلاح شد | ${SVC_N} خدمت جدید از درخت سنجاق | ${DET_N} ریزجزئیات افزوده شد | ${legacyOff2.count} خدمت قدیمی غیرفعال | منبع: crawl ۷۵۵ صفحهٔ sanjagh.pro — ۳ دی ۱۴۰۵`,
+            action: 'تکمیل کامل میز خدمات با درخت خدمات بازار (۱۴۰۵/۱۰/۰۳) — پیام ۳۳',
+            detail: `${FIX_N} نرخ موجود اصلاح شد | ${SVC_N} خدمت جدید از درخت خدمات بازار | ${DET_N} ریزجزئیات افزوده شد | ${legacyOff2.count} خدمت قدیمی غیرفعال | منبع: crawl ۷۵۵ صفحهٔ مرجع بازار — ۳ دی ۱۴۰۵`,
           },
         }).catch(() => undefined);
       }
@@ -500,7 +585,7 @@ export async function ensureBootstrap(): Promise<void> {
 
     // ۹) نسخهٔ سامانه — خودترمیم در برابر مرحلهٔ fix_version وِرک‌فلو
     // پیام ۳۵ (۱۴۰۵/۱۰/۰۴): رتبه‌بندی اولویت‌دار جستجو + ضدپرش رفرش + قیمت‌گذاری منطقی برآوردها
-    if (s.VERSION !== 'v1.4.2') await setSetting('VERSION', 'v1.4.2');
+    if (s.VERSION !== 'v1.4.3') await setSetting('VERSION', 'v1.4.3');
 
     done = true;
   } catch {

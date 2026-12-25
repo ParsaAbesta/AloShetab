@@ -20,18 +20,18 @@ function useAppUrl(): string {
 // ─── پیام ۲۲: نصب اپلیکیشن (Android / iOS / Windows) ──────────
 // بسته‌ها در GitHub Releases منتشر می‌شوند؛ لینکِ releases/latest همیشه
 // آخرین نسخه را می‌دهد. نصب اصلی روی هر سه پلتفرم همان PWA رسمی است.
-const RELEASES = 'https://github.com/ParsaAbesta/Aloshetab/releases';
-const VER = 'v1.0.1'; // v1.0.1 — نسخهٔ فعلی بسته‌ها (مشتری + پنل همکار/معرف ChiziNiHamkar)
-const APK_IR = `${RELEASES}/latest/download/ChiziNi-${VER}.apk`;
-const APK_WORLD = `${RELEASES}/latest/download/ChiziNi-World-${VER}.apk`;
-const WIN_PKG = `${RELEASES}/latest/download/ChiziNi-Windows-x64-${VER}.zip`;
-// پنل همکار و معرف (ChiziNiHamkar) — v1.0.1
+const RELEASES = 'https://github.com/parsaabesta/ChiziNi/releases';
+const VER = 'v1.4.3'; // v1.4.3 — شماره‌گذاری جدید پنل‌ها: P1 مشتری ایران | P2 مشتری جهانی | P4 همکار | P5 تست درگاه (P3 مدیریت فقط در بستهٔ تحویلی مالک)
+const APK_IR = `${RELEASES}/latest/download/ChiziNi-P1-Customer-IR-${VER}.apk`;
+const APK_WORLD = `${RELEASES}/latest/download/ChiziNi-P2-Customer-World-${VER}.apk`;
+const WIN_PKG = `${RELEASES}/latest/download/ChiziNi-P1-Customer-Windows-x64-${VER}.zip`;
+// پنل همکار و معرف (ChiziNiHamkar) — پنل ۴ — v1.4.3
 // (پیام ۳۰ — ۱۴۰۵/۰۹/۲۹: به درخواست جدید مالک، APK تست درگاه دوباره به بخش دانلود اضافه شد؛
 //  APK پنل ادمین همچنان حذف است — ورود ادمین فقط از مسیر مستقیم /admin)
-const APK_HAMKAR = `${RELEASES}/latest/download/ChiziNi-Hamkar-${VER}.apk`;
-const WIN_HAMKAR = `${RELEASES}/latest/download/ChiziNi-Hamkar-Windows-x64-${VER}.zip`;
+const APK_HAMKAR = `${RELEASES}/latest/download/ChiziNi-P4-Hamkar-${VER}.apk`;
+const WIN_HAMKAR = `${RELEASES}/latest/download/ChiziNi-P4-Hamkar-Windows-x64-${VER}.zip`;
 // پیام ۳۰ (۱۴۰۵/۰۹/۲۹): APK تست درگاه — فاکتور آزمایشی ۱٬۰۰۰ تومانی (به درخواست مالک)
-const APK_GW = `${RELEASES}/latest/download/ChiziNi-GatewayTest-${VER}.apk`;
+const APK_GW = `${RELEASES}/latest/download/ChiziNi-P5-GatewayTest-${VER}.apk`;
 
 type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -265,7 +265,7 @@ export function GetAppContent({ compact = false }: { compact?: boolean }) {
           <div className="rounded-xl border border-primary/40 bg-primary/5 p-3 flex flex-col gap-2">
             <p className="flex items-center gap-1.5 text-xs font-extrabold">
               <Users className="h-4 w-4 text-primary" />
-              {fa ? 'پنل همکار و معرف — ChiziNiHamkar' : 'Partner & referrer panel — ChiziNiHamkar'}
+              {fa ? 'پنل ۴ — پنل همکار و معرف' : 'Panel 4 — Partner & referrer'}
             </p>
             <p className="text-[10px] leading-4 text-muted-foreground">
               {fa

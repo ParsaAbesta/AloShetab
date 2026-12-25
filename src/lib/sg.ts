@@ -4,7 +4,7 @@
 // به مسیر /order اشاره می‌کنند. پیکربندی کامل در PROMPT-SOFARESHGIR-v0.2.md — کد، حقیقت است.
 import { formatJalali, formatJalaliTime } from '@/lib/jalali';
 
-export const SG_VERSION = 'v0.4'; // v0.4: الگوبرداری دقیق ثبت سفارش از sanjagh.pro و sanjaghapp.com
+export const SG_VERSION = 'v0.4'; // v0.4: الگوبرداری دقیق ثبت سفارش از مرجع بازار و مرجع بازار
 export const SG_PRICE_DATE = '1405/09/16';
 
 // ─── هویت رسمی برنامهٔ سفارش‌گیر (ChiziNi Order) ───
@@ -48,7 +48,7 @@ export type SgStatus = keyof typeof SG_STATUS;
 
 export const SG_STATUS_FLOW: SgStatus[] = ['NEW', 'CONFIRMED', 'SCHEDULED', 'IN_PROGRESS', 'DONE'];
 
-// v0.4 — برچسب‌ها با واژگان رسمی سنجاق (پیگیری سفارش‌ها + پذیرش پیشنهاد)
+// v0.4 — برچسب‌ها با واژگان رسمی مرجع بازار (پیگیری سفارش‌ها + پذیرش پیشنهاد)
 export const SG_STATUS_FA: Record<string, string> = {
   NEW: 'ثبت‌شده — در انتظار بررسی متخصص‌ها',
   CONFIRMED: 'پذیرش پیشنهاد — در حال هماهنگی',
@@ -58,7 +58,7 @@ export const SG_STATUS_FA: Record<string, string> = {
   CANCELLED: 'لغوشده',
 };
 
-/** برچسب کوتاه برای نوار وضعیت پیگیری سفارش‌ها (الگوبرداری سنجاق) */
+/** برچسب کوتاه برای نوار وضعیت پیگیری سفارش‌ها (الگوبرداری از مرجع) */
 export const SG_STATUS_SHORT_FA: Record<string, string> = {
   NEW: 'ثبت درخواست',
   CONFIRMED: 'پذیرش پیشنهاد',
@@ -122,9 +122,9 @@ export const SG_GROUPS_EN: Record<string, string> = {
   goods: 'Goods Desk',
 };
 
-/** کد پیگیری سفارش سفارش‌گیر — SG-XXXXXX (۶ رقم) */
+/** کد پیگیری سفارش سفارش‌گیر — CNR-XXXXXX (۶ رقم) — کدهای قدیمی SG- در پیگیری پذیرفته می‌مانند */
 export function sgOrderCode(): string {
-  return `SG-${Math.floor(100000 + Math.random() * 900000)}`;
+  return `CNR-${Math.floor(100000 + Math.random() * 900000)}`;
 }
 
 /** شمارهٔ فاکتور — SGF-XXXXXX-YY (YY = سال شمسی دو رقمی) */

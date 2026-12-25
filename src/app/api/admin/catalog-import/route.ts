@@ -14,7 +14,7 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-const BASIS_FA = '— تعرفهٔ سقف بازار تهران، ۱۴۰۵/۹/۲۴ (مبنای سنجاق/آچاره)';
+const BASIS_FA = '— تعرفهٔ سقف بازار تهران، ۱۴۰۵/۹/۲۴ (سقف بازار تهران)';
 
 /** پیش‌نمایش: چند ردیف از هر بخش وارد می‌شود و چند ردیف از قبل موجود است */
 export async function GET() {

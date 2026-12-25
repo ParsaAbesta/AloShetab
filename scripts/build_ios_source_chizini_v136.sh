@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────
-# build_ios_source_chizini_v136.sh — بستهٔ سورس Xcode هر ۵ پنل چیزینی v1.3.6 — پیام ۳۸
+# build_ios_source_chizini_v136.sh — بستهٔ سورس Xcode هر ۵ پنل چیزینی v1.4.3 — پیام ۳۸
 #  اجرا: bash scripts/build_ios_source_chizini_v136.sh  (هر سیستم با bash — بدون نیاز به مک)
-#  خروجی: download/ChiziNi-iOS-Xcode-Source-v1.3.6.zip  (۵ پوشه + README کلی)
+#  خروجی: download/ChiziNi-iOS-Xcode-Source-v1.4.3.zip  (۵ پوشه + README کلی)
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VER="1.3.6"
+VER="1.4.3"
 W=/tmp/ios-src-pack-chizini-v136
 rm -rf "$W"; mkdir -p "$W/ChiziNi-iOS-Xcode-Source-v$VER"
 BASE="$W/ChiziNi-iOS-Xcode-Source-v$VER"

@@ -92,7 +92,7 @@ export async function GET(req: Request) {
 
 // ─── PATCH — اکشن‌های مدیریت ────────────────────────────────────────────────
 const patchSchema = z.object({
-  code: z.string().trim().regex(/^SG-\d{6}$/, 'کد سفارش نامعتبر است'),
+  code: z.string().trim().regex(/^(CNR|SG)-\d{6}$/, 'کد سفارش نامعتبر است'),
   action: z.enum(['setStatus', 'setPrice', 'addPayment', 'setInvoiceNo', 'setDiscount', 'resendEmail']),
   status: z.enum(['NEW', 'CONFIRMED', 'SCHEDULED', 'IN_PROGRESS', 'DONE', 'CANCELLED']).optional(),
   itemId: z.string().min(10).max(40).optional(),

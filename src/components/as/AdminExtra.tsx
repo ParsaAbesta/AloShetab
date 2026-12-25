@@ -127,7 +127,7 @@ export function InventoryTab({ lang }: { lang: 'fa' | 'en' }) {
       <div className="cn-glass cn-glass-tint cn-glow relative mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-primary/25 bg-primary/5 p-2.5">
         <WarehouseIcon className="h-4 w-4 text-primary" />
         <p className="text-xs font-semibold">
-          {isFa ? 'تعرفهٔ یکپارچهٔ ۱۴۰۵/۹/۲۴ — ۱۹۴ خدمت (مبنای سنجاق/آچاره، سقف بازار تهران) + ۵۹ کالای دیجیتال + ۱۱ انبار/تأمین‌کننده با آدرس و راه ارتباطی + ترتیب «ارزان‌ترین انبار» برای هر کالا:' : 'Tariff 1405/09/24 — 194 services + 59 digital goods + 11 warehouses with contacts + cheapest-warehouse order per item:'}
+          {isFa ? 'تعرفهٔ یکپارچهٔ ۱۴۰۵/۹/۲۴ — ۱۹۴ خدمت (سقف بازار تهران) + ۵۹ کالای دیجیتال + ۱۱ انبار/تأمین‌کننده با آدرس و راه ارتباطی + ترتیب «ارزان‌ترین انبار» برای هر کالا:' : 'Tariff 1405/09/24 — 194 services + 59 digital goods + 11 warehouses with contacts + cheapest-warehouse order per item:'}
         </p>
         <Button size="sm" onClick={runCatalogImport} disabled={impBusy} className="mr-auto">
           {impBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
@@ -1352,7 +1352,7 @@ export function CoordinationTab({ lang, role }: { lang: 'fa' | 'en'; role: 'OWNE
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex flex-col gap-1.5"><Label>{isFa ? 'کد سفارش (AS-… یا ASP-…) — اختیاری' : 'Order code (optional)'}</Label><Input dir="ltr" value={orderCodeIn} onChange={(e) => setOrderCodeIn(e.target.value)} /></div>
+            <div className="flex flex-col gap-1.5"><Label>{isFa ? 'کد سفارش (CN-… یا CNP-…) — اختیاری' : 'Order code (optional)'}</Label><Input dir="ltr" value={orderCodeIn} onChange={(e) => setOrderCodeIn(e.target.value)} /></div>
             <div className="flex flex-col gap-1.5"><Label>{isFa ? 'خلاصهٔ هماهنگی *' : 'Summary *'}</Label><Textarea rows={3} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder={isFa ? 'مثلاً: هماهنگی تلفنی نصب کولر — تأیید ساعت ۱۷ چهارشنبه توسط مشتری' : ''} /></div>
             <Button
               className="w-full"
@@ -1361,7 +1361,7 @@ export function CoordinationTab({ lang, role }: { lang: 'fa' | 'en'; role: 'OWNE
                 if (summary.trim().length < 5) { toast.error(isFa ? 'خلاصه را کامل بنویسید' : 'Summary too short'); return; }
                 setBusy(true);
                 try {
-                  await post('/api/admin/coordination', { kind, orderId: orderCodeIn.trim().startsWith('AS-') ? orderCodeIn.trim() : null, productOrderId: orderCodeIn.trim().startsWith('ASP-') ? orderCodeIn.trim() : null, summary: summary.trim() });
+                  await post('/api/admin/coordination', { kind, orderId: /^(CN|AS)-/.test(orderCodeIn.trim()) ? orderCodeIn.trim() : null, productOrderId: /^(CNP|ASP)-/.test(orderCodeIn.trim()) ? orderCodeIn.trim() : null, summary: summary.trim() });
                   toast.success(isFa ? 'ثبت شد' : 'Logged');
                   setDlg(false); setSummary(''); setOrderCodeIn('');
                   load();

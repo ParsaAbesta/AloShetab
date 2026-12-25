@@ -82,7 +82,7 @@ export function SgInvoiceView({ order, onClose }: { order: SgOrderView; onClose?
               ) : null}
             </div>
 
-            {/* نوار وضعیت سفارش — الگوبرداری از «پیگیری سفارش‌ها» سنجاق (v0.4) */}
+            {/* نوار وضعیت سفارش — الگوبرداری از «پیگیری سفارش‌ها» مرجع بازار (v0.4) */}
             <div className="mt-3 rounded-xl border bg-secondary/30 p-3">
               {order.status === 'CANCELLED' ? (
                 <p className="text-xs font-bold text-destructive">

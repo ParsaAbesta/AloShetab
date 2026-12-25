@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
 // گام واقعیِ درگاه شاپرک پس از فعال‌سازی PSP با همان سه action جایگزین می‌شود.
 const initSchema = z.object({
   action: z.literal('init'),
-  code: z.string().trim().regex(/^AS-\d{6}$/),
+  code: z.string().trim().regex(/^(CN|AS)-\d{6}$/),
   mobile: z.string().trim().regex(/^09\d{9}$/),
   method: z.enum(['GATEWAY', 'CARD_TRANSFER']),
 });
@@ -30,7 +30,7 @@ const failSchema = z.object({
 });
 const cardSubmitSchema = z.object({
   action: z.literal('card-submit'),
-  code: z.string().trim().regex(/^AS-\d{6}$/),
+  code: z.string().trim().regex(/^(CN|AS)-\d{6}$/),
   mobile: z.string().trim().regex(/^09\d{9}$/),
   rrn: z.string().trim().min(6).max(40),
 });

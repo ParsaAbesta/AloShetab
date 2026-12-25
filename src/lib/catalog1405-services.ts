@@ -1,11 +1,11 @@
 // ─── واردات تعرفهٔ یکپارچهٔ ۱۴۰۵/۹/۲۴ — بخش خدمات (میز خدمات) ─────────────
-// مبنا: درخت کامل خدمات سنجاق (sanjagh.pro) + آچاره (achareh.co) + سقف بازار تهران.
+// مبنا: درخت کامل خدمات بازار + سقف بازار تهران.
 // همهٔ مبالغ «تومان» و نرخ پایهٔ سقف بازار تهران در تاریخ ۱۴۰۵/۰۹/۲۴ هستند؛
 // موتور قیمت‌گذاری (pricing.ts) ضرایب روز/ساعت/حالت را روی همین نرخ‌ها می‌نشیند.
 // بروزرسانی ۱۴۰۵/۰۹/۲۵: تعدیل +۳٪ نوسان بازار روی نرخ‌های مبنای ۱۴۰۵/۹/۲۴ (گرد به ۵٬۰۰۰ تومان)
 // بروزرسانی ۱۴۰۵/۱۰/۰۳ (پیام ۳۳): اصلاح نرخ خدمات پرتقاضا بر اساس جدول «قیمت میانهٔ بازار»
-//   سایت سنجاق (sanjagh.pro) در تاریخ ۱۴۰۵/۱۰/۰۳ — مبنای نرخ: سقف بازهٔ سنجاق؛
-//   و افزودن ریزجزئیات سنجاق در catalog1405-sanjag-14051003.ts
+//   سایت مرجع (مرجع بازار) در تاریخ ۱۴۰۵/۱۰/۰۳ — مبنای نرخ: سقف بازهٔ مرجع؛
+//   و افزودن ریزجزئیات بازار در catalog1405-sanjag-14051003.ts
 // تاریخ اعمال تعرفه: ۱۴۰۵/۹/۲۴ → بروزرسانی: ۱۴۰۵/۱۰/۰۳
 
 export interface ServiceSeed {
@@ -21,7 +21,7 @@ export interface ServiceSeed {
   subcategory: string;
 }
 
-/** درخت خدمات سنجاق/آچاره + خدمات فنی‌و‌هنری درخواستی — ~۱۹۰ خدمت و ریزخدمت */
+/** درخت خدمات بازار/آچاره + خدمات فنی‌و‌هنری درخواستی — ~۱۹۰ خدمت و ریزخدمت */
 export const SERVICES_1405: ServiceSeed[] = [
   // ═══ ساختمان و بنایی ═══
   { key: 't1405-s001', nameFa: 'بنایی و دیوارچینی', nameEn: 'Masonry & Brickwork', descFa: 'اجرای دیوارچینی داخلی و خارجی، تیغه‌کشی و کارهای بنایی سبک', descEn: 'Indoor and outdoor masonry and partition works', icon: 'hammer', baseRate: 4500000, remoteCapable: false, category: 'ساختمان و بنایی', subcategory: 'بنایی و ساخت‌وساز' },
@@ -248,7 +248,7 @@ export const SERVICES_1405: ServiceSeed[] = [
   { key: 't1405-s193', nameFa: 'آکواریوم‌سازی و نگهداری آبزیان', nameEn: 'Aquarium Setup', descFa: 'ساخت و راه‌اندازی آکواریوم، قرارداد نگهداری ماهانه', descEn: 'Aquarium setup and maintenance', icon: 'paw', baseRate: 5000000, remoteCapable: false, category: 'دامپزشکی و حیوانات', subcategory: 'آکواریوم' },
   { key: 't1405-s194', nameFa: 'آرایش و توده‌کشی حیوانات', nameEn: 'Pet Grooming', descFa: 'گرومینگ تخصصی، توده‌کشی و حمایت بهداشتی حیوانات', descEn: 'Pet grooming and hygiene service', icon: 'paw', baseRate: 580000, remoteCapable: false, category: 'دامپزشکی و حیوانات', subcategory: 'پانسیون' },
 
-  // ═══ تکمیل خدمات پرتقاضا — الگوبرداری از درخت خدمات سنجاق (۱۴۰۵/۱۰/۰۳) ═══
+  // ═══ تکمیل خدمات پرتقاضا — الگوبرداری از درخت خدمات بازار (۱۴۰۵/۱۰/۰۳) ═══
   { key: 't1405-s195', nameFa: 'برق‌کاری و خرده‌کاری برق', nameEn: 'Electrical Work & Minor Repairs', descFa: 'رفع اتصالی، سیم‌کشی خرده‌کاری، نصب کلید و پریز، تابلو برق منزل و مغازه', descEn: 'Fault fixing, minor wiring, switch and socket installation', icon: 'zap', baseRate: 1000000, remoteCapable: false, category: 'برق و ایمنی', subcategory: 'برق‌کاری' },
   { key: 't1405-s196', nameFa: 'سرویس کولر آبی', nameEn: 'Evaporative Cooler Service', descFa: 'سرویس کامل کولر آبی، شست‌وشوی فیلترها و نصب هواکش', descEn: 'Full evaporative cooler service and filter cleaning', icon: 'wind', baseRate: 1500000, remoteCapable: false, category: 'تأسیسات و مکانیکی', subcategory: 'سرمایش و گرمایش' },
   { key: 't1405-s197', nameFa: 'نصب لوستر و روشنایی', nameEn: 'Chandelier & Lighting Installation', descFa: 'نصب و سربندی لوستر، چراغ توکار و روکار و نورپردازی داخلی', descEn: 'Chandelier, recessed and surface lighting installation', icon: 'zap', baseRate: 1000000, remoteCapable: false, category: 'برق و ایمنی', subcategory: 'برق‌کاری' },

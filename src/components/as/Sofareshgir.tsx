@@ -1,9 +1,9 @@
 'use client';
 
-// ─── ChiziNi Order (سفارش‌گیر SG) v0.4 — ثبت سفارش الگوبرداری‌شده از سنجاق ────
+// ─── ChiziNi Order (سفارش‌گیر SG) v0.4 — ثبت سفارش الگوبرداری‌شده از مرجع بازار ────
 // نام رسمی برنامهٔ سفارش‌گیر: «ChiziNi Order» — همین برنامه بخش ثبت سفارش سایت
 // چیزینی را ارتقاء می‌دهد و اپ مستقل APK/Windows/iOS به مسیر /order اشاره می‌کند.
-// پیام ۳۶: تمام بخش‌های ثبت سفارش دقیقاً از روی sanjaghapp.com و sanjagh.pro
+// پیام ۳۶: تمام بخش‌های ثبت سفارش دقیقاً از روی مرجع بازار خدمات
 // الگوبرداری شد — جستجوی خدمات → انتخاب خدمت → محل و تماس → ثبت درخواست؛
 // پس از ثبت «سفارش برای متخصص‌های حوزه ارسال می‌شود» + «پیگیری سفارش‌ها» +
 // نوار وضعیت (ثبت درخواست → پذیرش پیشنهاد → زمان‌بندی → انجام) + کارت پرداخت آفلاین.
@@ -136,7 +136,7 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
   const patchItem = (subKey: string, p: Partial<CartItem>) => setCart((c) => c.map((x) => (x.subKey === subKey ? { ...x, ...p } : x)));
   const removeItem = (subKey: string) => setCart((c) => c.filter((x) => x.subKey !== subKey));
 
-  // v0.4 — الگوبرداری سنجاق: «خدمت مورد نظر و محل خود را مشخص کنید» — شهر برای ارسال به متخصص‌ها الزامی است
+  // v0.4 — الگوبرداری از مرجع: «خدمت مورد نظر و محل خود را مشخص کنید» — شهر برای ارسال به متخصص‌ها الزامی است
   const canNext3 = name.trim().length >= 3 && /^0\d{10}$/.test(phone.trim()) && city.trim().length >= 2;
   // v0.2: مدل دقیق آپشن اختیاری است — هیچ سفارشی بدون مدل رد نمی‌شود
 
@@ -260,7 +260,7 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
                 {L('سفارش شما شامل اقلام کارشناسی است؛ کارشناس چیزینی برای قیمت قطعی و هماهنگی با شما تماس می‌گیرد.', 'Your order includes expert-priced items; a ChiziNi expert will call you for exact pricing and coordination.')}
               </p>
             ) : null}
-            {/* مراحل بعدی — الگوبرداری از «شیوه کار سنجاق» */}
+            {/* مراحل بعدی — الگوبرداری از مرجع */}
             <div className="w-full rounded-xl bg-secondary/40 p-3 text-start">
               <p className="text-sm font-extrabold">{L('مراحل بعدی', 'Next steps')}</p>
               <ul className="mt-1.5 space-y-1 text-xs leading-6 text-muted-foreground">
@@ -323,22 +323,22 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
         ) : null}
       </div>
 
-      {/* پیگیری سفارش‌ها — الگوبرداری از سنجاق */}
+      {/* پیگیری سفارش‌ها — الگوبرداری از مرجع */}
       <Card className={cn('border-dashed', embedded ? 'mb-4' : 'mb-6')}>
         <CardContent className="flex flex-wrap items-end gap-2 py-4">
           <p className="w-full text-sm font-extrabold">{L('پیگیری سفارش‌ها', 'Track your orders')}</p>
           <p className="w-full pb-1 text-[11px] leading-5 text-muted-foreground">
-            {L('با کد سفارش (SG-…) و شمارهٔ تماسِ ثبت‌شده در همان سفارش، وضعیت و پیشنهاد قیمت را ببینید.', 'Use the order code (SG-…) plus the phone registered on that order to see status and quotes.')}
+            {L('با کد سفارش (CNR-…) و شمارهٔ تماسِ ثبت‌شده در همان سفارش، وضعیت و پیشنهاد قیمت را ببینید.', 'Use the order code (SG-…) plus the phone registered on that order to see status and quotes.')}
           </p>
           <div className="flex-1 min-w-[150px]">
             <Label htmlFor="sg-track-code" className="text-xs">{L('کد سفارش', 'Order code')}</Label>
-            <Input id="sg-track-code" dir="ltr" placeholder="SG-123456" value={trackCode} onChange={(e) => setTrackCode(e.target.value)} className="ltr-num" />
+            <Input id="sg-track-code" dir="ltr" placeholder="CNR-123456" value={trackCode} onChange={(e) => setTrackCode(e.target.value)} className="ltr-num" />
           </div>
           <div className="flex-1 min-w-[150px]">
             <Label htmlFor="sg-track-phone" className="text-xs">{L('شمارهٔ تماس سفارش', 'Order phone')}</Label>
             <Input id="sg-track-phone" dir="ltr" placeholder="09…" value={trackPhone} onChange={(e) => setTrackPhone(e.target.value)} className="ltr-num" />
           </div>
-          <Button variant="outline" onClick={track} disabled={tracking || !/^SG-\d{6}$/.test(trackCode.trim()) || !/^0\d{10}$/.test(trackPhone.trim())} className="gap-2">
+          <Button variant="outline" onClick={track} disabled={tracking || !/^(CNR|SG)-\d{6}$/.test(trackCode.trim()) || !/^0\d{10}$/.test(trackPhone.trim())} className="gap-2">
             {tracking ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackageSearch className="h-4 w-4" />}
             {L('پیگیری', 'Track')}
           </Button>
@@ -418,7 +418,7 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
             <p className="py-10 text-center text-sm text-muted-foreground">{L('موردی با این جستجو یافت نشد — عبارت دیگری را امتحان کنید.', 'Nothing found — try another search term.')}</p>
           ) : null}
 
-          {/* شیوهٔ کار — الگوبرداری از «شیوه کار سنجاق» */}
+          {/* شیوهٔ کار — الگوبرداری از مرجع */}
           <div className="mt-6 rounded-2xl border border-dashed p-4">
             <p className="text-sm font-extrabold">{L('شیوهٔ کار چیزینی', 'How ChiziNi works')}</p>
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -529,7 +529,7 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
         </>
       ) : null}
 
-      {/* ── مرحله ۳: محل و تماس — ترتیب دقیق سنجاق: اول نام شهر، بعد منطقه، آدرس، زمان، توضیحات، سپس تماس */}
+      {/* ── مرحله ۳: محل و تماس — ترتیب مرجع: اول نام شهر، بعد منطقه، آدرس، زمان، توضیحات، سپس تماس */}
       {step === 3 ? (
         <Card>
           <CardContent className="grid gap-3 p-5 sm:grid-cols-2">

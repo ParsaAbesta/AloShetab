@@ -75,7 +75,7 @@ export default function PayTokenTool() {
   }
 
   const loadList = useCallback(async (c: string, m: string) => {
-    if (!/^AS-\d{6}$/.test(c.trim().toUpperCase()) || !/^09\d{9}$/.test(m.trim())) {
+    if (!/^(CN|AS)-\d{6}$/.test(c.trim().toUpperCase()) || !/^09\d{9}$/.test(m.trim())) {
       setTokens([]);
       return;
     }
@@ -238,11 +238,11 @@ export default function PayTokenTool() {
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-bold">کد سفارش (AS-XXXXXX)</label>
+              <label className="mb-1 block text-xs font-bold">کد سفارش (CN-XXXXXX یا AS- قدیمی)</label>
               <input
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="AS-123456"
+                placeholder="CN-123456"
                 dir="ltr"
                 className="w-full rounded-xl border bg-background px-3 py-2.5 text-sm outline-none ring-primary/30 focus:ring-2"
               />
@@ -284,7 +284,7 @@ export default function PayTokenTool() {
           </div>
           <button
             onClick={create}
-            disabled={busy || !/^AS-\d{6}$/.test(code) || !/^09\d{9}$/.test(mobile)}
+            disabled={busy || !/^(CN|AS)-\d{6}$/.test(code) || !/^09\d{9}$/.test(mobile)}
             className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-extrabold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />}
@@ -370,7 +370,7 @@ export default function PayTokenTool() {
         <p className="mt-5 text-center text-[11px] leading-5 text-muted-foreground">
           لینک مستقیم همین ابزار: <span dir="ltr" className="font-bold">https://www.chizini.ir/admin/paytoken</span>
           <br />
-          API مالک (بدون پنل): <span dir="ltr" className="break-all">/api/payments/token?key=&lt;کلید کرن&gt;&amp;action=create&amp;code=AS-XXXXXX&amp;mobile=09xxxxxxxxx&amp;gateway=zarinpal</span>
+          API مالک (بدون پنل): <span dir="ltr" className="break-all">/api/payments/token?key=&lt;کلید کرن&gt;&amp;action=create&amp;code=CN-XXXXXX&amp;mobile=09xxxxxxxxx&amp;gateway=zarinpal</span>
         </p>
       </div>
     </div>
