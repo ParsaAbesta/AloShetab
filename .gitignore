@@ -19,7 +19,7 @@ next-env.d.ts
 *.jks
 *Locks*.zip
 *ChiziNiLock*
-aloshetab-logins*.md
+chizini-logins*.md
 
 # پیام ۳۸: SDK محلی ساخت APK و خروجی‌های build هرگز وارد مخزن نمی‌شوند
 app-build/android-sdk-local/

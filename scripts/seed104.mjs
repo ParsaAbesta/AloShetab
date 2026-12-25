@@ -85,8 +85,8 @@ async function main() {
   // تنظیمات: تخفیف معرف ۵٪ (اصلاح کارفرما)
   const settings = {
     ACCOUNT_NAME: 'ألو شتاب', CARD_1: '6037-9981-4097-4550', CARD_2: '6063-7311-2146-8624',
-    SUPPORT_PHONE: '09014700109', EMAIL_1: 'AloShetabOwner@Gmail.com', EMAIL_2: 'AloShetabAdmin@Gmail.com',
-    REFERRAL_PERCENT: '5', REMOTE_FACTOR: '0.7', ADMIN_PASSWORD: 'AloShetab1404', VERSION: 'v1.0-IR',
+    SUPPORT_PHONE: '09014700109', EMAIL_1: 'info@chizini.ir', EMAIL_2: 'support@chizini.ir',
+    REFERRAL_PERCENT: '5', REMOTE_FACTOR: '0.7', ADMIN_PASSWORD: 'ChiziNiOwner1405', VERSION: 'v1.4.3',
   };
   for (const [k, v] of Object.entries(settings)) {
     await db.setting.upsert({ where: { key: k }, update: { value: v }, create: { key: k, value: v } });

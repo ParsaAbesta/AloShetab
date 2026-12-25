@@ -7,7 +7,7 @@
 | فایل | کارکرد |
 |---|---|
 | `ChiziNiAdminApp.swift` | نقطهٔ ورود SwiftUI (`@main`) |
-| `ChiziNiAdminWebView.swift` | WKWebView — فقط دامنه‌های aloshetab.ir و chizini.ir؛ لینک بیرونی به Safari |
+| `ChiziNiAdminWebView.swift` | WKWebView — فقط دامنه‌های chizini.ir؛ لینک بیرونی به Safari |
 | `config.json` | آدرس پنل (`.../admin`) |
 | `AppIcon-1024.png` | آیکون بنفش‌رنگ مخصوص پنل مدیریت |
 

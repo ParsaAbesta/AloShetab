@@ -33,11 +33,11 @@ struct ChiziNiHamkarWebView: UIViewRepresentable {
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
         // فقط دامنه‌های رسمی + https — بقیه در Safari باز می‌شود
-        // aloshetab.ir (تا انتقال DNS) و chizini.ir (دامنهٔ جدید)
+        // chizini.ir — دامنهٔ رسمی
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                      decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             guard let url = navigationAction.request.url else { decisionHandler(.cancel); return }
-            if let host = url.host, host.hasSuffix("aloshetab.ir") || host.hasSuffix("chizini.ir") {
+            if let host = url.host, host.hasSuffix("chizini.ir") {
                 decisionHandler(.allow)
             } else if navigationAction.navigationType == .linkActivated {
                 decisionHandler(.cancel)

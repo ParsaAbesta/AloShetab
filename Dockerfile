@@ -1,4 +1,4 @@
-name: build-aloshetab
+name: build-chizini
 on:
   push:
     paths: ["alo_shetab_release_v5.0.zip", ".github/workflows/build.yml"]
@@ -65,9 +65,9 @@ jobs:
           echo "Dockerfile lines: $(wc -l < Dockerfile)"
 
       - name: Build image
-        run: docker build -t ghcr.io/parsaabesta/aloshetab:5.0.0 .
+        run: docker build -t ghcr.io/parsaabesta/chizini:5.0.0 .
 
       - name: Push to GHCR
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u parsaabesta --password-stdin
-          docker push ghcr.io/parsaabesta/aloshetab:5.0.0
+          docker push ghcr.io/parsaabesta/chizini:5.0.0

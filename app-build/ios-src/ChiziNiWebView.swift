@@ -15,7 +15,7 @@ struct ChiziNiWebView: UIViewRepresentable {
         wv.backgroundColor = UIColor(red: 0x0B/255.0, green: 0x3D/255.0, blue: 0x34/255.0, alpha: 1) // سبز عمیق برند
 
         // آدرس از config.json داخل Bundle (همان الگوی APK اندروید) — فقط https
-        var url = URL(string: "https://www.aloshetab.ir/?lang=fa&edition=IRAN")!
+        var url = URL(string: "https://www.chizini.ir/?lang=fa&edition=IRAN")!
         if let cfgUrl = Bundle.main.url(forResource: "config", withExtension: "json"),
            let data = try? Data(contentsOf: cfgUrl),
            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -33,11 +33,11 @@ struct ChiziNiWebView: UIViewRepresentable {
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
         // فقط دامنه‌های رسمی + https — بقیه در Safari باز می‌شود
-        // aloshetab.ir (تا انتقال DNS) و chizini.ir (دامنهٔ جدید)
+        // chizini.ir — دامنهٔ رسمی
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                      decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             guard let url = navigationAction.request.url else { decisionHandler(.cancel); return }
-            if let host = url.host, host.hasSuffix("aloshetab.ir") || host.hasSuffix("chizini.ir") {
+            if let host = url.host, host.hasSuffix("chizini.ir") {
                 decisionHandler(.allow)
             } else if navigationAction.navigationType == .linkActivated {
                 decisionHandler(.cancel)

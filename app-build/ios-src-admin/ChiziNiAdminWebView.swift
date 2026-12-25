@@ -15,7 +15,7 @@ struct ChiziNiAdminWebView: UIViewRepresentable {
         wv.backgroundColor = UIColor(red: 0x2E/255.0, green: 0x10/255.0, blue: 0x65/255.0, alpha: 1) // بنفش عمیق برند
 
         // آدرس از config.json داخل Bundle — فقط https
-        var url = URL(string: "https://www.aloshetab.ir/admin")!
+        var url = URL(string: "https://www.chizini.ir/admin")!
         if let cfgUrl = Bundle.main.url(forResource: "config", withExtension: "json"),
            let data = try? Data(contentsOf: cfgUrl),
            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -36,7 +36,7 @@ struct ChiziNiAdminWebView: UIViewRepresentable {
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                      decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             guard let url = navigationAction.request.url else { decisionHandler(.cancel); return }
-            if let host = url.host, host.hasSuffix("aloshetab.ir") || host.hasSuffix("chizini.ir") {
+            if let host = url.host, host.hasSuffix("chizini.ir") {
                 decisionHandler(.allow)
             } else if navigationAction.navigationType == .linkActivated {
                 decisionHandler(.cancel)

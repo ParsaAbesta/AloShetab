@@ -9,7 +9,7 @@
 #    download/ChiziNi-P3-Admin-v1.4.3.apk           → پنل ۳ — پنل مدیریت (/admin)
 #    download/ChiziNi-P4-Hamkar-v1.4.3.apk          → پنل ۴ — پنل همکار و معرف (/hamkar)
 #    download/ChiziNi-P5-GatewayTest-v1.4.3.apk     → پنل ۵ — تست درگاه پرداخت (/pay-test)
-#  امضا: keystore رسمی مالک (aloshetab.keystore — alias: chizini) — در مخزن commit نمی‌شود.
+#  امضا: keystore رسمی مالک (chizini.keystore — alias: chizini) — در مخزن commit نمی‌شود.
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
 EDITION="${1:-IR}"
@@ -28,7 +28,7 @@ mkdir -p "$W/classes" "$W/dexout" "$REPO_ROOT/download"
 case "$EDITION" in
   IR)
     SRC="$REPO_ROOT/app-build/android-src"
-    KS="$SRC/aloshetab.keystore"
+    KS="$SRC/chizini.keystore"
     OUT="$REPO_ROOT/download/ChiziNi-P1-Customer-IR-v$VER.apk"
     APP_URL="https://www.chizini.ir/?lang=fa&edition=IRAN"
     PKG="ir.chizini.app"
@@ -36,7 +36,7 @@ case "$EDITION" in
     ;;
   WORLD)
     SRC="$REPO_ROOT/app-build/android-src"
-    KS="$SRC/aloshetab.keystore"
+    KS="$SRC/chizini.keystore"
     OUT="$REPO_ROOT/download/ChiziNi-P2-Customer-World-v$VER.apk"
     APP_URL="https://www.chizini.ir/?lang=en&edition=WORLD"
     PKG="ir.chizini.app"
@@ -44,7 +44,7 @@ case "$EDITION" in
     ;;
   ADMIN)
     SRC="$REPO_ROOT/app-build/admin-src"
-    KS="$REPO_ROOT/app-build/android-src/aloshetab.keystore"
+    KS="$REPO_ROOT/app-build/android-src/chizini.keystore"
     OUT="$REPO_ROOT/download/ChiziNi-P3-Admin-v$VER.apk"
     APP_URL="https://www.chizini.ir/admin"
     PKG="ir.chizini.admin"
@@ -52,7 +52,7 @@ case "$EDITION" in
     ;;
   HAMKAR)
     SRC="$REPO_ROOT/app-build/hamkar-android-src"
-    KS="$REPO_ROOT/app-build/android-src/aloshetab.keystore"
+    KS="$REPO_ROOT/app-build/android-src/chizini.keystore"
     OUT="$REPO_ROOT/download/ChiziNi-P4-Hamkar-v$VER.apk"
     APP_URL="https://www.chizini.ir/hamkar"
     PKG="ir.chizini.hamkar"
@@ -66,7 +66,7 @@ case "$EDITION" in
     sed -i 's/package="ir.chizini.app"/package="ir.chizini.paytest"/' "$SRC/AndroidManifest.xml"
     sed -i 's/package ir.chizini.app/package ir.chizini.paytest/' "$SRC/java/ir/chizini/app/MainActivity.java"
     sed -i 's/>چیزی‌نی</>چیزی‌نی — تست درگاه</' "$SRC/res/values/styles.xml"
-    KS="$SRC/aloshetab.keystore"
+    KS="$SRC/chizini.keystore"
     OUT="$REPO_ROOT/download/ChiziNi-P5-GatewayTest-v$VER.apk"
     APP_URL="https://www.chizini.ir/pay-test"
     PKG="ir.chizini.paytest"

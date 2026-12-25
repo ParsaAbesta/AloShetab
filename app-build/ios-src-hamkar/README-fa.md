@@ -10,7 +10,7 @@
 | فایل | کارکرد |
 |---|---|
 | `ChiziNiHamkarApp.swift` | نقطهٔ ورود SwiftUI (`@main`) |
-| `ChiziNiHamkarWebView.swift` | WKWebView — فقط دامنه‌های aloshetab.ir و chizini.ir؛ لینک بیرونی به Safari |
+| `ChiziNiHamkarWebView.swift` | WKWebView — فقط دامنه‌های chizini.ir؛ لینک بیرونی به Safari |
 | `config.json` | آدرس پنل (`https://www.chizini.ir/hamkar` — همان الگوی APK اندروید) |
 | `AppIcon-1024.png` | آیکون رسمی برند سه‌رنگ (سبز/بنفش/نارنجی) |
 

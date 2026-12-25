@@ -1,5 +1,5 @@
 # ─── الو شتاب — ایمیج Production V5.0 ────────────────────────
-# ساخت:   docker build -t aloshetab:5.0.0 .
+# ساخت:   docker build -t chizini:5.0.0 .
 # اجرا:   docker compose up -d
 
 # ── مرحلهٔ ۱: وابستگی‌ها ──

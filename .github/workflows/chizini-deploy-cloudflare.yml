@@ -1,6 +1,6 @@
 name: deploy-cloudflare-ir
 
-# ─── AloShetab v1.2 + SG v0.2 — استقرار روی Cloudflare Workers (مسیر OpenNext + Neon) ───
+# ─── ChiziNi v1.2 + SG v0.2 — استقرار روی Cloudflare Workers (مسیر OpenNext + Neon) ───
 # تغییرات v5 نسبت به v4:
 #   • چک زودهنگام وجود Secretهای Cloudflare (خطای واضح در همان ابتدا، نه در انتهای Deploy)
 #   • مرحلهٔ «Capture deploy error log» — اگر Deploy قرمز شد، خروجی wrangler روی شاخهٔ ci-debug-logs پوش می‌شود
@@ -11,7 +11,7 @@ name: deploy-cloudflare-ir
 #   3) CLOUDFLARE_ACCOUNT_ID  → شناسهٔ اکانت Cloudflare
 # اجرا: تب Actions → deploy-cloudflare-ir → Run workflow
 # خروجی: Worker «chizini» + لینک workers.dev برای آزمون؛
-#        اتصال دامنهٔ aloshetab.ir از پنل Cloudflare (Custom Domain) انجام می‌شود.
+#        اتصال دامنهٔ chizini.ir از پنل Cloudflare (Custom Domain) انجام می‌شود.
 
 on:
   workflow_dispatch:
@@ -37,9 +37,9 @@ jobs:
         run: |
           cat > wrangler.jsonc <<'EOF_WRANGLER'
           {
-            // ─── AloShetab v5.1-IR — استقرار روی Cloudflare Workers (مسیر رسمی OpenNext) ───
+            // ─── ChiziNi v5.1-IR — استقرار روی Cloudflare Workers (مسیر رسمی OpenNext) ───
             // نام Worker: chizini  →  آدرس آزمایشی: https://chizini.chizini.workers.dev
-            // دامنهٔ اصلی (aloshetab.ir) بعداً از پنل Cloudflare به‌صورت Custom Domain وصل می‌شود.
+            // دامنهٔ اصلی (chizini.ir) بعداً از پنل Cloudflare به‌صورت Custom Domain وصل می‌شود.
             "$schema": "node_modules/wrangler/config-schema.json",
             "name": "chizini",
             "main": ".open-next/worker.js",

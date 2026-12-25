@@ -1,8 +1,8 @@
 {
-  // ─── AloShetab v5.1-IR — استقرار روی Cloudflare Workers (مسیر رسمی OpenNext) ───
+  // ─── ChiziNi v5.1-IR — استقرار روی Cloudflare Workers (مسیر رسمی OpenNext) ───
   // این فایل توسط Workflow «deploy-cloudflare-ir» پس از ساخت .open-next استفاده می‌شود.
   // نام Worker: chizini  →  آدرس آزمایشی: https://chizini.chizini.workers.dev
-  // دامنهٔ اصلی (aloshetab.ir) بعداً از پنل Cloudflare به‌صورت Custom Domain وصل می‌شود.
+  // دامنهٔ اصلی (www.chizini.ir) از پنل Cloudflare به‌صورت Custom Domain وصل است.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "chizini",
   "main": ".open-next/worker.js",

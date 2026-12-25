@@ -9,7 +9,7 @@
 | فایل | کارکرد |
 |---|---|
 | `ChiziNiApp.swift` | نقطهٔ ورود SwiftUI (`@main`) |
-| `ChiziNiWebView.swift` | WKWebView — فقط دامنه‌های aloshetab.ir و chizini.ir؛ لینک بیرونی به Safari |
+| `ChiziNiWebView.swift` | WKWebView — فقط دامنه‌های chizini.ir؛ لینک بیرونی به Safari |
 | `config.json` | آدرس اپ (همان الگوی APK اندروید) |
 | `AppIcon-1024.png` | آیکون رسمی برند سه‌رنگ (سبز/بنفش/نارنجی) |
 
