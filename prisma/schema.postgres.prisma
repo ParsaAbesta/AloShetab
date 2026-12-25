@@ -17,7 +17,7 @@ model Service {
   descFa        String
   descEn        String
   icon          String      @default("wrench")
-  baseRate      Int         @default(0) // تومان (نرخ الو شتاب = ۹۹٪ بالاترین بازار)
+  baseRate      Int         @default(0) // تومان (نرخ پایه = ۹۹٪ بالاترین بازار)
   remoteCapable Boolean     @default(true)
   isMisc        Boolean     @default(false) // متفرقه
   category      String      @default("سایر خدمات روزمره") // دستهٔ کاتالوگ رسمی

@@ -144,8 +144,6 @@ export const DEFAULT_SETTING_VALUES = {
   LOYALTY_CUSTOMER_PCT: '5', // تخفیف سطح مشتری (٪)
   LOYALTY_PARTNER_PCT: '10', // تخفیف سطح مشتری همکار (٪) — با تخفیف معرف جمع نمی‌شود؛ فقط بزرگ‌تر اعمال می‌شود
   TICK_SECRET: 'ChiziNi-Tick-1405', // کلید کرن شبانه /api/tick و کلید API توکن پرداخت
-  // کلیدهای قدیمی که تا بروزرسانی URL کرنِ مالک همچنان پذیرفته می‌شوند (انتقالی — بعداً حذف شود):
-  LEGACY_TICK_KEYS: ['AloShetab-Tick-1405'],
   // ─── v1.1: پنل همکار و معرف — کد معرف، کیف پول، پورسانت حجمی ──
   PARTNER_COMMISSION_ENABLE: '1', // فعال/غیرفعال پورسانت حجمی
   HAMKAR_VOLUME_THRESHOLD: '5000000000', // مشتری همکار: هر ۵٬۰۰۰٬۰۰۰٬۰۰۰ تومان خرید معرفی‌شده‌ها
@@ -209,12 +207,11 @@ export const INVOICE_STAGE_LABELS_FA: Record<string, string> = {
 export const SERVICE_LEAD_DAYS = '1-3'; // امور خدمات — با هماهنگی و تأیید ساعت/زمان مشتری
 export const GOODS_LEAD_DAYS = '3-7'; // امور کالا
 
-/** اعتبارسنجی کلید کرن/API — کلید ذخیره‌شده در تنظیمات، کلید پیش‌فرض فعلی و کلیدهای قدیمی انتقالی */
+/** اعتبارسنجی کلید کرن/API — کلید ذخیره‌شده در تنظیمات و کلید پیش‌فرض فعلی */
 export function tickKeyValid(key: string, stored?: string): boolean {
   const valid = new Set<string>([
     ...(stored ? [stored] : []),
     DEFAULT_SETTING_VALUES.TICK_SECRET,
-    ...(DEFAULT_SETTING_VALUES.LEGACY_TICK_KEYS as unknown as string[]),
   ]);
   return valid.has(key);
 }

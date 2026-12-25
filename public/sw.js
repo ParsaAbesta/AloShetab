@@ -1,5 +1,5 @@
-/* Service Worker میز خدمات ألو شتاب — v2 (پیام ۲۳): کش دارایی‌ها + کاتالوگ‌های API */
-const CACHE = 'aloshetab-v2';
+/* Service Worker میز خدمات چیزینی — v2 (پیام ۲۳): کش دارایی‌ها + کاتالوگ‌های API */
+const CACHE = 'chizini-v2';
 const ASSETS = ['/', '/manifest.webmanifest', '/icon.svg'];
 // کاتالوگ‌ها ۵ دقیقه تازه می‌مانند و آفلاین هم آخرین نسخه را نشان می‌دهند
 const CATALOG_APIS = ['/api/services', '/api/products'];

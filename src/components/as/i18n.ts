@@ -13,7 +13,7 @@ export const DICT = {
   navSg: { fa: 'ChiziNi Order', en: 'ChiziNi Order' },
   navOrder: { fa: 'ثبت سفارش', en: 'New Order' },
   // ─── ادغام سفارش‌گیر در بخش ثبت سفارش (SG v0.2 → OrderWizard) ───
-  catBase: { fa: 'خدمات پایهٔ الو شتاب', en: 'Base services' },
+  catBase: { fa: 'خدمات پایهٔ چیزینی', en: 'Base services' },
   catSg: { fa: 'کاتالوگ کامل ChiziNi Order', en: 'ChiziNi Order full catalog' },
   catSgSub: { fa: 'همهٔ خدمات، کالا، خودرو و پروژه‌ها', en: 'All services, goods, automotive & projects' },
   catSgHint: { fa: 'به دنبال گزینه‌های بیشتری هستید؟ بالای صفحه «کاتالوگ کامل ChiziNi Order» را باز کنید: همهٔ خدمات، کالا، خودرو، پروژه‌ها و هماهنگی‌ها با فاکتور رسمی روی سرور چیزینی.', en: 'Want more options? Switch to “ChiziNi Order full catalog” above — every service, goods, automotive, projects and coordination with an official invoice on the ChiziNi server.' },

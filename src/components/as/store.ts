@@ -81,7 +81,7 @@ export const useAs = create<AsState>()(
       setTrackPrefill: (trackPrefill) => set({ trackPrefill }),
     }),
     {
-      name: 'aloshetab-state',
+      name: 'chizini-state',
       partialize: (s) => ({ lang: s.lang, edition: s.edition, cart: s.cart, miscNotes: s.miscNotes }),
     }
   )

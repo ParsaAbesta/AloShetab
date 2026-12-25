@@ -73,7 +73,7 @@ export default function OrderWizard() {
   const [busy, setBusy] = useState(false);
   const [gatewayOpen, setGatewayOpen] = useState(false);
   const [doneCode, setDoneCode] = useState<string | null>(null);
-  // ادغام سفارش‌گیر (SG v0.2): انتخاب کاتالوگ — کامل سفارش‌گیر یا خدمات پایهٔ الو شتاب
+  // ادغام سفارش‌گیر (SG v0.2): انتخاب کاتالوگ — کامل سفارش‌گیر یا خدمات پایهٔ چیزینی
   const [catalog, setCatalog] = useState<'base' | 'sg'>('base');
 
   useEffect(() => {

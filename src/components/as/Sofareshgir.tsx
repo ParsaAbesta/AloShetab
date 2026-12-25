@@ -529,32 +529,20 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
         </>
       ) : null}
 
-      {/* ── مرحله ۳: محل و تماس — الگوبرداری سنجاق: «خدمت مورد نظر و محل خود را مشخص کنید» */}
+      {/* ── مرحله ۳: محل و تماس — ترتیب دقیق سنجاق: اول نام شهر، بعد منطقه، آدرس، زمان، توضیحات، سپس تماس */}
       {step === 3 ? (
         <Card>
           <CardContent className="grid gap-3 p-5 sm:grid-cols-2">
-            <p className="text-sm font-extrabold sm:col-span-2">{L('مشخصات درخواست', 'Request details')}</p>
+            <p className="text-sm font-extrabold sm:col-span-2">{L('محل درخواست', 'Request location')}</p>
             <div>
-              <Label htmlFor="sg-name">{en ? 'Full name' : 'نام و نام خانوادگی'} *</Label>
-              <Input id="sg-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={en ? 'Full name' : 'مثلاً رضا محمدی'} />
-            </div>
-            <div>
-              <Label htmlFor="sg-phone">{en ? 'Phone' : 'شمارهٔ تماس'} *</Label>
-              <Input id="sg-phone" dir="ltr" className="ltr-num" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="09123456789" />
-            </div>
-            <div>
-              <Label htmlFor="sg-email">{en ? 'Email (optional — invoice copy)' : 'ایمیل (اختیاری — نسخهٔ فاکتور)'}</Label>
-              <Input id="sg-email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
-            </div>
-            <div>
-              <Label htmlFor="sg-city">{en ? 'City *' : 'شهر'} *</Label>
-              <Input id="sg-city" value={city} onChange={(e) => setCity(e.target.value)} placeholder={en ? 'City' : 'مثلاً تهران'} />
+              <Label htmlFor="sg-city">{en ? 'City name *' : 'نام شهر'} *</Label>
+              <Input id="sg-city" value={city} onChange={(e) => setCity(e.target.value)} placeholder={en ? 'e.g. Tehran' : 'مثلاً تهران'} />
             </div>
             <div>
               <Label htmlFor="sg-region">{en ? 'District / neighborhood (optional)' : 'منطقه / محله (اختیاری)'}</Label>
               <Input id="sg-region" value={region} onChange={(e) => setRegion(e.target.value)} placeholder={en ? 'e.g. Saadat-Abad' : 'مثلاً سعادت‌آباد'} />
             </div>
-            <div>
+            <div className="sm:col-span-2">
               <Label htmlFor="sg-addr">{en ? 'Exact address (optional — onsite services)' : 'آدرس دقیق (اختیاری — خدمات در محل)'}</Label>
               <Input id="sg-addr" value={addr} onChange={(e) => setAddr(e.target.value)} placeholder={en ? 'Address (for onsite services)' : 'برای خدمات در محل'} />
             </div>
@@ -588,6 +576,19 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
             <div className="sm:col-span-2">
               <Label htmlFor="sg-notes">{en ? 'Request description (optional)' : 'توضیحات درخواست (اختیاری)'}</Label>
               <Input id="sg-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={en ? 'Anything the expert should know' : 'هر نکته‌ای که کارشناس باید بداند'} />
+            </div>
+            <p className="mt-2 text-sm font-extrabold sm:col-span-2">{L('مشخصات تماس', 'Contact details')}</p>
+            <div>
+              <Label htmlFor="sg-name">{en ? 'Full name' : 'نام و نام خانوادگی'} *</Label>
+              <Input id="sg-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={en ? 'Full name' : 'مثلاً رضا محمدی'} />
+            </div>
+            <div>
+              <Label htmlFor="sg-phone">{en ? 'Phone' : 'شمارهٔ تماس'} *</Label>
+              <Input id="sg-phone" dir="ltr" className="ltr-num" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="09123456789" />
+            </div>
+            <div>
+              <Label htmlFor="sg-email">{en ? 'Email (optional — invoice copy)' : 'ایمیل (اختیاری — نسخهٔ فاکتور)'}</Label>
+              <Input id="sg-email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
             </div>
             <div className="sm:col-span-2">
               <Label>{en ? 'Order source' : 'منبع ثبت سفارش'}</Label>

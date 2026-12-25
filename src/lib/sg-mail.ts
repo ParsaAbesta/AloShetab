@@ -85,8 +85,8 @@ export function sgInvoiceHtml(o: SgMailOrder, adminPanelUrl = 'https://www.chizi
     <div style="font-size:13px;margin-top:14px"><b>پرداخت‌ها:</b><ul style="margin:4px 0;padding-inline-start:20px">${pays}</ul></div>
     ${o.notes ? `<div style="font-size:12px;color:#555;margin-top:8px">توضیحات مشتری: ${esc(o.notes)}</div>` : ''}
     <div style="font-size:11px;color:#888;margin-top:16px;border-top:1px dashed #ddd;padding-top:10px">
-      این فاکتور به‌صورت خودکار روی سرور الو شتاب ثبت و سازماندهی شده است.
-      مدیریت: <a href="${adminPanelUrl}" style="color:#177A67">پنل ادمین الو شتاب</a> — info@chizini.ir
+      این فاکتور به‌صورت خودکار روی سرور چیزینی ثبت و سازماندهی شده است.
+      مدیریت: <a href="${adminPanelUrl}" style="color:#177A67">پنل ادمین چیزینی</a> — info@chizini.ir
     </div>
   </div>
 </div></body></html>`;
@@ -121,7 +121,7 @@ export async function sendSgInvoiceEmail(o: SgMailOrder, customerCopy = true): P
       body: JSON.stringify({
         from,
         to,
-        subject: `فاکتور سفارش ${o.code} — الو شتاب`,
+        subject: `فاکتور سفارش ${o.code} — چیزینی`,
         html: sgInvoiceHtml(o),
       }),
       signal: AbortSignal.timeout(12000),

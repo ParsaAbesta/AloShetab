@@ -14,7 +14,7 @@ export interface AdminSession {
   displayName: string;
 }
 
-const COOKIE_NAME = 'aloshetab_session';
+const COOKIE_NAME = 'chizini_session';
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // ۱۲ ساعت
 
 export function hashPass(password: string): string {
