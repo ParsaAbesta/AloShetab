@@ -1,0 +1,148 @@
+
+┌─────────────────────────────┐
+│ OpenNext — Cloudflare build │
+└─────────────────────────────┘
+
+App directory: /home/runner/work/ChiziNi/ChiziNi
+Next.js version : 16.4.5
+@opennextjs/cloudflare version: 1.20.18
+@opennextjs/aws version: 4.2.0
+WARN workerd compatibility_date: 2025-04-01, consider updating your wrangler config to a more recent date to benefit from the latest features and fixes.
+
+┌─────────────────────────────────┐
+│ OpenNext — Building Next.js app │
+└─────────────────────────────────┘
+
+
+> chizini@1.0.1 build
+> next build
+
+▲ Next.js 16.4.5 (Turbopack)
+✓ Running next.config.ts took 24ms
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+
+⚠ The "middleware" file convention is deprecated. Please use "proxy" instead.
+
+  To migrate automatically, run:
+  npx @next/codemod@canary middleware-to-proxy .
+
+  Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+  Creating an optimized production build ...
+✓ Compiled successfully in 17.2s
+  Skipping validation of types
+  Finished TypeScript config validation in 22ms ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/11) ...
+  Generating static pages using 3 workers (2/11) 
+  Generating static pages using 3 workers (5/11) 
+  Generating static pages using 3 workers (8/11) 
+✓ Generating static pages using 3 workers (11/11) in 402ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /admin
+├ ○ /admin/paytoken
+├ ƒ /api/admin/ai
+├ ƒ /api/admin/audit
+├ ƒ /api/admin/catalog-import
+├ ƒ /api/admin/coordination
+├ ƒ /api/admin/daily-prices
+├ ƒ /api/admin/funds
+├ ƒ /api/admin/geo
+├ ƒ /api/admin/inventory
+├ ƒ /api/admin/invoice-stages
+├ ƒ /api/admin/login
+├ ƒ /api/admin/offers
+├ ƒ /api/admin/orders
+├ ƒ /api/admin/orders/[id]
+├ ƒ /api/admin/partners
+├ ƒ /api/admin/paytoken
+├ ƒ /api/admin/periodic-bonus
+├ ƒ /api/admin/price-sync
+├ ƒ /api/admin/product-orders
+├ ƒ /api/admin/profit-report
+├ ƒ /api/admin/proposals
+├ ƒ /api/admin/referrals
+├ ƒ /api/admin/reports
+├ ƒ /api/admin/settings
+├ ƒ /api/admin/stats
+├ ƒ /api/admin/stores
+├ ƒ /api/admin/warehouses
+├ ƒ /api/admin/workers
+├ ƒ /api/contact
+├ ƒ /api/detail-requests
+├ ƒ /api/fund
+├ ƒ /api/geo/ping
+├ ƒ /api/health
+├ ƒ /api/invest
+├ ƒ /api/join
+├ ƒ /api/market
+├ ƒ /api/orders
+├ ƒ /api/orders/rate
+├ ƒ /api/orders/track
+├ ƒ /api/partner/login
+├ ƒ /api/partner/me
+├ ƒ /api/partner/messages
+├ ƒ /api/partner/orders
+├ ƒ /api/partner/orders/[id]
+├ ƒ /api/partner/withdraw
+├ ƒ /api/parts
+├ ƒ /api/pay-test
+├ ƒ /api/payments
+├ ƒ /api/payments/token
+├ ƒ /api/products
+├ ƒ /api/products/order
+├ ƒ /api/qr
+├ ƒ /api/quote
+├ ƒ /api/search
+├ ƒ /api/services
+├ ƒ /api/settings
+├ ƒ /api/sg/admin
+├ ƒ /api/sg/catalog
+├ ƒ /api/sg/orders
+├ ƒ /api/tick
+├ ƒ /api/workers
+├ ○ /hamkar
+├ ○ /order
+├ ƒ /pay-test
+├ ƒ /pay/[token]
+├ ○ /privacy
+├ ○ /sg
+└ ○ /sitemap.xml
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+
+┌──────────────────────────────┐
+│ OpenNext — Generating bundle │
+└──────────────────────────────┘
+
+Bundling middleware function...
+Bundling static assets...
+Bundling cache assets...
+Building server function: default...
+Applying code patches: 2.792s
+# copyPackageTemplateFiles
+[35m⚙️ Bundling the OpenNext server...
+[0m
+[35mWorker saved in `.open-next/worker.js` 🚀
+[0m
+OpenNext build complete.
+=== run_id=51808569636
+v22.24.0
+10.9.9
+4
+               total        used        free      shared  buff/cache   available
+Mem:           15983        1515       11060          47        3800       14467
+/dev/root       145G   61G   85G  42% /
