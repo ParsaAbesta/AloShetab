@@ -4,7 +4,7 @@ name: build-panels-chizini-v136
 # قالب‌های APK و Windows با اسکریپت‌های محلی build_apk_chizini_v136.sh و
 # build_win_chizini_v136.sh ساخته می‌شوند؛ این ورک‌فلو فقط IPA را روی runner مک می‌سازد.
 # اجرا: تب Actions → build-panels-chizini-v136 → Run workflow → دانلود Artifact
-# خروجی: ChiziNi-Panels-v1.4.4-iOS  (۵ IPA بدون امضا — نصب با Sideloadly/AltStore یا امضای Apple Developer)
+# خروجی: ChiziNi-Panels-v1.4.5-iOS  (۵ IPA بدون امضا — نصب با Sideloadly/AltStore یا امضای Apple Developer)
 
 on:
   workflow_dispatch:
@@ -29,11 +29,11 @@ jobs:
       - name: Upload IPA artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ChiziNi-Panels-v1.4.4-iOS
+          name: ChiziNi-Panels-v1.4.5-iOS
           path: |
-            download/ChiziNi-P1-Customer-IR-v1.4.4.ipa
-            download/ChiziNi-P2-Customer-World-v1.4.4.ipa
-            download/ChiziNi-P3-Admin-v1.4.4.ipa
-            download/ChiziNi-P4-Hamkar-v1.4.4.ipa
-            download/ChiziNi-P5-GatewayTest-v1.4.4.ipa
+            download/ChiziNi-P1-Customer-IR-v1.4.5.ipa
+            download/ChiziNi-P2-Customer-World-v1.4.5.ipa
+            download/ChiziNi-P3-Admin-v1.4.5.ipa
+            download/ChiziNi-P4-Hamkar-v1.4.5.ipa
+            download/ChiziNi-P5-GatewayTest-v1.4.5.ipa
           if-no-files-found: error

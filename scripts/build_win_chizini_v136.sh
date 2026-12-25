@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────
-# build_win_chizini_v136.sh — بستهٔ پرتابل ویندوز چیزی‌نی v1.4.4 — شماره‌گذاری جدید پنل‌ها (پیام ۳۸)
+# build_win_chizini_v136.sh — بستهٔ پرتابل ویندوز چیزی‌نی v1.4.5 — شماره‌گذاری جدید پنل‌ها (پیام ۳۸)
 #  سبک و بی‌نصب: موتور WebView2 خود ویندوز (Edge/Chrome در حالت App) را اجرا می‌کند.
 #  خروجی‌ها — شماره‌گذاری جدید:
-#    download/ChiziNi-P1-Customer-Windows-x64-v1.4.4.zip     → پنل ۱ — مشتری ایران
-#    download/ChiziNi-P2-World-Windows-x64-v1.4.4.zip        → پنل ۲ — مشتری جهانی
-#    download/ChiziNi-P3-Admin-Windows-x64-v1.4.4.zip        → پنل ۳ — پنل مدیریت
-#    download/ChiziNi-P4-Hamkar-Windows-x64-v1.4.4.zip       → پنل ۴ — پنل همکار و معرف
-#    download/ChiziNi-P5-GatewayTest-Windows-x64-v1.4.4.zip  → پنل ۵ — تست درگاه پرداخت
+#    download/ChiziNi-P1-Customer-Windows-x64-v1.4.5.zip     → پنل ۱ — مشتری ایران
+#    download/ChiziNi-P2-World-Windows-x64-v1.4.5.zip        → پنل ۲ — مشتری جهانی
+#    download/ChiziNi-P3-Admin-Windows-x64-v1.4.5.zip        → پنل ۳ — پنل مدیریت
+#    download/ChiziNi-P4-Hamkar-Windows-x64-v1.4.5.zip       → پنل ۴ — پنل همکار و معرف
+#    download/ChiziNi-P5-GatewayTest-Windows-x64-v1.4.5.zip  → پنل ۵ — تست درگاه پرداخت
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ICON_SRC="$REPO_ROOT/app-build/win-src/ChiziNi.ico"
-VER="1.4.4"
+VER="1.4.5"
 
 build_one() {
   local KIND="$1" APP_URL="$2" APP_NAME="$3" LAUNCH_BASE="$4" OUT="$5" NOTE="$6"
