@@ -1,0 +1,39 @@
+name: build-panels-chizini-v136
+
+# ─── پیام ۳۸ — ساخت پنل‌ها با شماره‌گذاری جدید — قالب iOS (IPA) ───
+# قالب‌های APK و Windows با اسکریپت‌های محلی build_apk_chizini_v136.sh و
+# build_win_chizini_v136.sh ساخته می‌شوند؛ این ورک‌فلو فقط IPA را روی runner مک می‌سازد.
+# اجرا: تب Actions → build-panels-chizini-v136 → Run workflow → دانلود Artifact
+# خروجی: ChiziNi-Panels-v1.3.6-iOS  (۵ IPA بدون امضا — نصب با Sideloadly/AltStore یا امضای Apple Developer)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    runs-on: macos-14
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Build 5 unsigned IPAs (P1..P5)
+        run: bash scripts/build_ipa_chizini_v136.sh
+
+      - name: Upload IPA artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChiziNi-Panels-v1.3.6-iOS
+          path: |
+            download/ChiziNi-P1-Customer-IR-v1.3.6.ipa
+            download/ChiziNi-P2-Customer-World-v1.3.6.ipa
+            download/ChiziNi-P3-Admin-v1.3.6.ipa
+            download/ChiziNi-P4-Hamkar-v1.3.6.ipa
+            download/ChiziNi-P5-GatewayTest-v1.3.6.ipa
+          if-no-files-found: error
