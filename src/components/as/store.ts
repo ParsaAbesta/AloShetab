@@ -26,13 +26,15 @@ interface AsState {
   lang: Lang;
   view: View;
   backView: View | null; // پیام ۴۱ — دکمهٔ بازگشت: نمای قبلی (یک‌سطحی)
+  pendingSearch: string; // پیام ۳۵d — جستجوی سراسری: هنگام ورود به کاتالوگ تزریق می‌شود
   edition: 'IRAN' | 'WORLD'; // نسخهٔ کاتالوگ: ایران v1 یا جهانی v2.0
   cart: CartItem[];
   miscNotes: string;
   lastOrder: LastOrderInfo | null;
   trackPrefill: string | null;
   setLang: (l: Lang) => void;
-  setView: (v: View) => void;
+  setView: (v: View, mode?: 'push' | 'replace' | 'none') => void;
+  setPendingSearch: (q: string) => void;
   goBack: () => void; // پیام ۴۱ — بازگشت به نمای قبل (نه خروج از برنامه)
   setEdition: (e: 'IRAN' | 'WORLD') => void;
   addToCart: (key: string, details?: string[]) => void;
@@ -51,14 +53,26 @@ export const useAs = create<AsState>()(
       lang: 'fa',
       view: 'home',
       backView: null,
+      pendingSearch: '',
       edition: 'IRAN',
       cart: [],
       miscNotes: '',
       lastOrder: null,
       trackPrefill: null,
       setLang: (lang) => set({ lang }),
-      // پیام ۴۱ — دکمهٔ بازگشت: هر ناوبری، نمای قبلی را نگه می‌دارد
-      setView: (view) => set((s) => ({ view, backView: s.view !== view ? s.view : s.backView })),
+      // پیام ۴۰ + ۴۱ — هر نما یک ورودی تاریخچهٔ واقعی دارد (pushState + hash deep-link)؛
+      // mode='replace' برای ورود اولیه/بازیابی، 'none' برای بدون تاریخچه؛ نمای قبلی هم برای
+      // دکمهٔ بازگشت مرئی نگه داشته می‌شود.
+      setView: (view, mode) =>
+        set((s) => {
+          try {
+            const url = `${window.location.pathname}${window.location.search}#${view}`;
+            if (mode === 'replace') window.history.replaceState({ cnView: view }, '', url);
+            else if (mode !== 'none' && view !== s.view) window.history.pushState({ cnView: view }, '', url);
+          } catch { /* noop */ }
+          return { view, backView: s.view !== view ? s.view : s.backView };
+        }),
+      setPendingSearch: (pendingSearch) => set({ pendingSearch }),
       goBack: () => set((s) => ({ view: s.backView ?? 'home', backView: null })),
       setEdition: (edition) => set({ edition }),
       addToCart: (key, details) =>

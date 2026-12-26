@@ -582,7 +582,7 @@ export default function Catalog() {
     if (!pendingSearch) return;
     setQ(pendingSearch);
     setDq(pendingSearch);
-    setPendingSearch(null);
+    setPendingSearch('');
   }, [pendingSearch, setPendingSearch]);
 
   // پیام ۳۵: ذخیرهٔ وضعیت جستجو برای پایداری پس از رفرش

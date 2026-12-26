@@ -81,6 +81,7 @@ export const DICT = {
   loyaltyDiscountLine: { fa: 'تخفیف وفاداری', en: 'Loyalty discount' },
   loyaltyOnceNote: { fa: 'کد معرف فقط یک‌بار (۲۰۰٬۰۰۰ تومان خرید اول) اعمال می‌شود؛ سایر تخفیف‌ها از نردبان وفاداری شماست (نقره‌ای از ۲۰ میلیون، طلایی از ۶۰ میلیون، پلاتینیوم از ۱۵۰ میلیون تومان). تخفیف‌ها جمع نمی‌شوند — همیشه بزرگ‌ترین اعمال می‌شود.', en: 'Referral code applies once (200,000 T on first purchase); later discounts follow the loyalty ladder (Silver from 20M, Gold from 60M, Platinum from 150M IRT). Discounts never stack — the biggest one applies.' },
   loyaltyNextHint: { fa: 'تا سطح بعد', en: 'to next tier' },
+  miscAiWait: { fa: 'قیمت‌گذاری این قلم بر عهدهٔ کارشناس است — پس از ثبت سفارش، کارشناس‌ها بررسی و قیمت نهایی را اعلام می‌کنند (معمولاً کمتر از یک ساعت).', en: 'This item is priced by an expert — after submitting the order, experts will confirm the final price (usually within the hour).' },
   proforma: { fa: 'پیش‌فاکتور', en: 'Proforma invoice' },
   lineItems: { fa: 'ریز خدمات', en: 'Line items' },
   factors: { fa: 'ریز محاسبات (ضریب‌های لحظهٔ انجام)', en: 'Calculation details (live factors)' },
