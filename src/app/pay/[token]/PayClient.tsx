@@ -33,6 +33,34 @@ export default function PayClient({ code, mobile, amount, gateway, expiresAt, cu
   const [gw, setGw] = useState<string>(gateway);
   const [open, setOpen] = useState(false);
   const [rrn, setRrn] = useState<string | null>(null);
+  const [pspCfg, setPspCfg] = useState<{ psp: string; pspTest: boolean } | null>(null);
+  const [busyPsp, setBusyPsp] = useState(false);
+  // پیام ۴۱ — اگر درگاه واقعی کانفیگ شده باشد، پرداخت با ریدایرکت واقعی انجام می‌شود
+  useEffect(() => {
+    fetch('/api/payments')
+      .then((r) => r.json())
+      .then((d) => { if (d?.ok && d?.psp) setPspCfg({ psp: d.psp, pspTest: !!d.pspTest }); })
+      .catch(() => { /* fallback شبیه‌سازی */ });
+  }, []);
+  async function startRealGateway() {
+    if (busyPsp) return;
+    setBusyPsp(true);
+    try {
+      const res = await fetch('/api/payments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'gateway-start', code, mobile }),
+      });
+      const d = await res.json();
+      if (!res.ok || !d.redirectUrl) throw new Error(d.message ?? 'آغاز پرداخت ناموفق بود');
+      window.location.href = d.redirectUrl;
+    } catch {
+      // fallback به دیالوگ داخلی تا کاربر بلاتکلیف نماند
+      setOpen(false);
+      setTimeout(() => setOpen(true), 50);
+      setBusyPsp(false);
+    }
+  }
   // شمارش معکوس فقط پس از mount — تا عدم‌تطابق hydration رخ ندهد
   const [left, setLeft] = useState<number | null>(null);
 
@@ -131,15 +159,19 @@ export default function PayClient({ code, mobile, amount, gateway, expiresAt, cu
 
           <button
             type="button"
-            disabled={expired}
+            disabled={expired || busyPsp}
             onClick={() => {
+              if (pspCfg) {
+                startRealGateway();
+                return;
+              }
               setOpen(false);
               setTimeout(() => setOpen(true), 50);
             }}
             className="neon-btn flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ShieldCheck className="h-4 w-4" />
-            پرداخت امن {money(amount)} تومان
+            {busyPsp ? 'در حال انتقال به درگاه…' : `پرداخت امن ${money(amount)} تومان`}
           </button>
 
           <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-[10px] leading-4 text-white/40">

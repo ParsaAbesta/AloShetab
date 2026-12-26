@@ -32,9 +32,11 @@ interface Quote {
   serviceMarkup: number;
   discount: number;
   discountPct: number;
-  discountSrc?: 'REFERRAL' | 'LOYALTY_CUSTOMER' | 'LOYALTY_PARTNER' | 'NONE';
+  discountSrc?: 'REFERRAL' | 'LOYALTY' | 'PLUS' | 'NONE';
   /** هزینهٔ گارانتی خدمت (تسک ۸) — فقط اگر سرویس قیمت‌گذاری آن را برگرداند */
   warranty?: { pct: number; amount: number };
+  care?: { pct: number; amount: number };
+  plusActive?: boolean;
   minInvoiceAdj: number;
   minInvoice: number;
   total: number;
@@ -44,7 +46,7 @@ interface Quote {
 }
 
 type ReferralState = { ok: boolean; state: 'OK' | 'NOT_FOUND' | 'SELF' | 'NONE'; message?: string };
-type LoyaltyState = { tier: 'NONE' | 'CUSTOMER' | 'PARTNER'; tierFa: string; tierEn: string; pct: number; spend: number; remaining: number; nextTierFa: string | null };
+type LoyaltyState = { tier: 'NONE' | 'SILVER' | 'GOLD' | 'PLATINUM' | 'PARTNER'; tierFa: string; tierEn: string; pct: number; spend: number; remaining: number; nextTierFa: string | null };
 
 const STEPS = ['stepServices', 'stepInfo', 'stepMode', 'stepQuote', 'stepPay'] as const;
 
@@ -68,12 +70,23 @@ export default function OrderWizard() {
   }, []);
   const [referral, setReferral] = useState<ReferralState | null>(null);
   const [loyalty, setLoyalty] = useState<LoyaltyState | null>(null);
+  // پیام ۴۱ — چیزینی کر: انجام مجدد یک‌ماهه، اختیاری ٪۲ (پلن ۲٫۱)
+  const [care, setCare] = useState(false);
   const [payMethod, setPayMethod] = useState<'GATEWAY' | 'CARD_TRANSFER'>('GATEWAY');
   const [rrn, setRrn] = useState('');
   const [busy, setBusy] = useState(false);
+  const [busyPay, setBusyPay] = useState(false);
   const [gatewayOpen, setGatewayOpen] = useState(false);
   const [doneCode, setDoneCode] = useState<string | null>(null);
-  // ادغام سفارش‌گیر (SG v0.2): انتخاب کاتالوگ — کامل سفارش‌گیر یا خدمات پایهٔ چیزینی
+  // پیام ۴۱ — کانفیگ درگاه واقعی PSP: اگر تنظیم شده باشد، پرداخت با ریدایرکت واقعی انجام می‌شود
+  const [pspCfg, setPspCfg] = useState<{ psp: string; pspTest: boolean; label: string } | null>(null);
+  useEffect(() => {
+    fetch('/api/payments')
+      .then((r) => r.json())
+      .then((d) => { if (d?.ok && d?.psp) setPspCfg({ psp: d.psp, pspTest: !!d.pspTest, label: d.label ?? '' }); })
+      .catch(() => { /* fallback شبیه‌سازی */ });
+  }, []);
+  // ادغام سفارش‌گیر (SG v0.2): انتخاب کاتالوگ — کامل سفارش‌گیر یا خدمات پایهٔ الو شتاب
   const [catalog, setCatalog] = useState<'base' | 'sg'>('base');
 
   useEffect(() => {
@@ -102,6 +115,8 @@ export default function OrderWizard() {
           mode,
           referralCode: referralCode.trim() || null,
           customerNationalId: info.nationalId.trim() || null,
+          customerMobile: info.mobile.trim() || null,
+          care,
           applyReferralDiscount: applyDiscount,
         }),
       });
@@ -155,6 +170,7 @@ export default function OrderWizard() {
           floor: info.floor.trim() || null,
           unit: info.unit.trim() || null,
           referralCode: referral?.ok ? referralCode.trim() : null,
+          care,
         }),
       });
       const d = await res.json();
@@ -194,10 +210,30 @@ export default function OrderWizard() {
     }
     if (payMethod === 'GATEWAY') {
       const code = await submitOrder();
-      if (code) {
-        setDoneCode(code);
-        setGatewayOpen(true);
+      if (!code) return;
+      // پیام ۴۱ — پلن مالی ۲٫۱: درگاه واقعی PSP (zibal/zarinpal) — ریدایرکت + callback
+      if (pspCfg) {
+        try {
+          setBusyPay(true);
+          const res = await fetch('/api/payments', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'gateway-start', code, mobile: info.mobile.trim() }),
+          });
+          const d = await res.json();
+          if (!res.ok || !d.redirectUrl) throw new Error(d.message ?? 'آغاز پرداخت ناموفق بود');
+          window.location.href = d.redirectUrl;
+          return; // پس از callback به /pay-result برمی‌گردیم
+        } catch (e) {
+          setBusyPay(false);
+          toast.error(e instanceof Error ? e.message : t('errGeneric', lang));
+          setDoneCode(code);
+          setGatewayOpen(true); // fallback شبیه‌سازی تا سفارش بلاتکلیف نماند
+          return;
+        }
       }
+      setDoneCode(code);
+      setGatewayOpen(true);
     } else {
       if (rrn.trim().length < 6) {
         toast.error(fa ? 'شمارهٔ پیگیری واریز را وارد کنید' : 'Enter the transfer tracking number');
@@ -252,7 +288,7 @@ export default function OrderWizard() {
               <p className="rounded-xl bg-secondary px-4 py-2 text-2xl font-extrabold tracking-wider" dir="ltr">{doneCode}</p>
               <p className="text-xs text-muted-foreground">{t('keepCode', lang)}</p>
               {quote?.needsExpertise && (
-                <p className="rounded-xl bg-amber-500/10 p-3 text-xs leading-6 text-amber-700 dark:text-amber-400">{t('miscExpertWait', lang)}</p>
+                <p className="rounded-xl bg-amber-500/10 p-3 text-xs leading-6 text-amber-700 dark:text-amber-400">{t('miscAiWait', lang)}</p>
               )}
               <div className="mt-2 flex flex-wrap justify-center gap-2">
                 <Button onClick={() => setView('track')}>{t('trackIt', lang)}</Button>
@@ -495,13 +531,14 @@ export default function OrderWizard() {
                   )}
                   <p className="flex justify-between"><span>{t('fServiceMarkup', lang)}</span><b className="ltr-num" dir="ltr">{money(quote.serviceMarkup, lang)}</b></p>
                   {quote.discount > 0 && quote.discountSrc === 'REFERRAL' && <p className="flex justify-between text-emerald-600"><span>{t('fDiscount', lang)}</span><b className="ltr-num" dir="ltr">−{money(quote.discount, lang)}</b></p>}
-                  {quote.discount > 0 && (quote.discountSrc === 'LOYALTY_CUSTOMER' || quote.discountSrc === 'LOYALTY_PARTNER') && <p className="flex justify-between text-brand-purple"><span>{t('loyaltyDiscountLine', lang)}</span><b className="ltr-num" dir="ltr">−{money(quote.discount, lang)}</b></p>}
+                  {quote.discount > 0 && quote.discountSrc === 'LOYALTY' && <p className="flex justify-between text-brand-purple"><span>{t('loyaltyDiscountLine', lang)}</span><b className="ltr-num" dir="ltr">−{money(quote.discount, lang)}</b></p>}
+                  {quote.discount > 0 && quote.discountSrc === 'PLUS' && <p className="flex justify-between text-emerald-600"><span>{fa ? 'تخفیف همیشگی چیزینی+' : 'ChiziNi+ discount'}</span><b className="ltr-num" dir="ltr">−{money(quote.discount, lang)}</b></p>}
                   {quote.minInvoiceAdj > 0 && <p className="flex justify-between text-amber-600"><span>تعدیل به حداقل فاکتور ({money(quote.minInvoice, lang)})</span><b className="ltr-num" dir="ltr">+{money(quote.minInvoiceAdj, lang)}</b></p>}
                 </div>
                 {/* سطح وفاداری — مشتری = نارنجی | مشتری همکار = بنفش (v1.0) */}
                 {loyalty && loyalty.tier !== 'NONE' && (
                   <div className="mt-2 flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-bold">
-                    <span className={loyalty.tier === 'PARTNER' ? 'loyalty-badge-partner rounded-full px-2.5 py-1' : 'loyalty-badge-customer rounded-full px-2.5 py-1'}>
+                    <span className={(loyalty.tier === 'SILVER' ? 'loyalty-badge-customer' : 'loyalty-badge-partner') + ' rounded-full px-2.5 py-1'}>
                       {fa ? loyalty.tierFa : loyalty.tierEn}
                     </span>
                     {loyalty.pct > 0 && <span className="text-muted-foreground">تخفیف همیشگی {faDigits(loyalty.pct)}٪</span>}
@@ -530,7 +567,7 @@ export default function OrderWizard() {
           <ArtWatermark subject={wmSubject} className="rounded-xl" />
           <CardContent className="relative p-4 space-y-3">
             {quote.needsExpertise ? (
-              <p className="rounded-xl bg-amber-500/10 p-3 text-xs leading-6 text-amber-700 dark:text-amber-400">{t('miscExpertWait', lang)}</p>
+              <p className="rounded-xl bg-amber-500/10 p-3 text-xs leading-6 text-amber-700 dark:text-amber-400">{t('miscAiWait', lang)}</p>
             ) : (
               <>
                 <div className="grid gap-2 sm:grid-cols-2">
@@ -549,10 +586,26 @@ export default function OrderWizard() {
                     </span>
                   </button>
                 </div>
+                {(quote.care?.amount ?? 0) > 0 || care ? (
+                  <button
+                    type="button"
+                    onClick={() => setCare(!care)}
+                    className={cn('flex w-full items-start gap-2.5 rounded-xl border p-3 text-start', care ? 'border-primary bg-primary/5' : '')}
+                  >
+                    <ShieldCheck className={cn('mt-0.5 h-4 w-4 shrink-0', care ? 'text-primary' : 'text-muted-foreground')} />
+                    <span>
+                      <span className="block text-sm font-bold">{fa ? 'چیزینی کر یک‌ماهه (اختیاری)' : 'ChiziNi Care — 1 month (optional)'}</span>
+                      <span className="block text-[11px] text-muted-foreground">
+                        {fa ? 'انجام مجدد رایگان تا یک ماه — ٪۲ مبلغ انجام کار' : 'Free redo within a month — 2% of the work amount'}
+                        {(quote.care?.amount ?? 0) > 0 ? <> · <b className="ltr-num" dir="ltr">{money(quote.care?.amount ?? 0, lang)}</b> {t('toman', lang)}</> : null}
+                      </span>
+                    </span>
+                  </button>
+                ) : null}
                 {payMethod === 'GATEWAY' ? (
-                  <Button className="w-full font-bold gap-2" disabled={busy} onClick={payNow}>
-                    <ShieldCheck className="h-4 w-4" />
-                    {t('payNow', lang)} — <span className="ltr-num" dir="ltr">{money(quote.total, lang)}</span>
+                  <Button className="w-full font-bold gap-2" disabled={busy || busyPay} onClick={payNow}>
+                    {busyPay ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+                    {busyPay ? 'در حال انتقال به درگاه…' : `${t('payNow', lang)} — `}<span className="ltr-num" dir="ltr">{money(quote.total, lang)}</span>
                   </Button>
                 ) : (
                   <div className="space-y-2">

@@ -25,19 +25,16 @@ export interface LastOrderInfo {
 interface AsState {
   lang: Lang;
   view: View;
+  backView: View | null; // پیام ۴۱ — دکمهٔ بازگشت: نمای قبلی (یک‌سطحی)
   edition: 'IRAN' | 'WORLD'; // نسخهٔ کاتالوگ: ایران v1 یا جهانی v2.0
   cart: CartItem[];
   miscNotes: string;
   lastOrder: LastOrderInfo | null;
   trackPrefill: string | null;
-  // پیام ۳۵: انتقال عبارت جستجوی سراسری به میز خدمات — کلیک روی نتیجه، کاربر را از جستجو «بیرون نمی‌پرد»؛
-  // عبارت همراهش به جستجوی میز خدمات منتقل می‌شود و همان‌جا نتایجش را می‌بیند.
-  pendingSearch: string | null;
   setLang: (l: Lang) => void;
-  /** پیام ۴۰ — mode پیش‌فرض push است (ورودی تاریخچهٔ جدید)؛ replace برای بازسازی‌های اولیهٔ mount */
-  setView: (v: View, mode?: 'push' | 'replace') => void;
+  setView: (v: View) => void;
+  goBack: () => void; // پیام ۴۱ — بازگشت به نمای قبل (نه خروج از برنامه)
   setEdition: (e: 'IRAN' | 'WORLD') => void;
-  setPendingSearch: (q: string | null) => void;
   addToCart: (key: string, details?: string[]) => void;
   removeFromCart: (key: string) => void;
   setQty: (key: string, qty: number) => void;
@@ -53,29 +50,17 @@ export const useAs = create<AsState>()(
     (set) => ({
       lang: 'fa',
       view: 'home',
+      backView: null,
       edition: 'IRAN',
       cart: [],
       miscNotes: '',
       lastOrder: null,
       trackPrefill: null,
-      pendingSearch: null,
       setLang: (lang) => set({ lang }),
-      // پیام ۴۰ — باگ «برگشت به صفحه قبل»: تا امروز کل اپ یک SPA با viewهای state-based بود و
-      // تاریخچهٔ مرورگر/WebView هرگز پر نمی‌شد؛ نتیجه: دکمهٔ برگشت به‌جای نمای قبلی، به‌کلی از
-      // اپ/سایت خارج می‌شد. حالا هر تغییر نما یک ورودی تاریخچهٔ واقعی (pushState) می‌سازد و
-      // popstate در App.tsx همان نما را بازیابی می‌کند — برگشت = صفحهٔ قبل، نه خروج.
-      setView: (view, mode) => {
-        set({ view });
-        try {
-          if (typeof window === 'undefined') return;
-          const url = `${window.location.pathname}${window.location.search}#${view}`;
-          const st = window.history.state as { cnView?: string } | null;
-          if (mode === 'replace') window.history.replaceState({ cnView: view }, '', url);
-          else if (st?.cnView !== view) window.history.pushState({ cnView: view }, '', url);
-        } catch { /* noop */ }
-      },
+      // پیام ۴۱ — دکمهٔ بازگشت: هر ناوبری، نمای قبلی را نگه می‌دارد
+      setView: (view) => set((s) => ({ view, backView: s.view !== view ? s.view : s.backView })),
+      goBack: () => set((s) => ({ view: s.backView ?? 'home', backView: null })),
       setEdition: (edition) => set({ edition }),
-      setPendingSearch: (pendingSearch) => set({ pendingSearch }),
       addToCart: (key, details) =>
         set((s) => {
           const ex = s.cart.find((c) => c.key === key);
@@ -95,7 +80,7 @@ export const useAs = create<AsState>()(
       setTrackPrefill: (trackPrefill) => set({ trackPrefill }),
     }),
     {
-      name: 'chizini-state',
+      name: 'aloshetab-state',
       partialize: (s) => ({ lang: s.lang, edition: s.edition, cart: s.cart, miscNotes: s.miscNotes }),
     }
   )

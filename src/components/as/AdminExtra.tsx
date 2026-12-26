@@ -70,6 +70,7 @@ export function InventoryTab({ lang }: { lang: 'fa' | 'en' }) {
   const [reason, setReason] = useState('');
   const [addDlg, setAddDlg] = useState(false);
   const [offersDlg, setOffersDlg] = useState<InvProduct | null>(null);
+  const [toolsTarget, setToolsTarget] = useState<PriceToolsTarget | null>(null);
   const [impBusy, setImpBusy] = useState(false);
 
   // واردات یک‌کلیکی تعرفهٔ یکپارچهٔ ۱۴۰۵/۹/۲۴ — خدمات + کالا + انبارها + عرضهٔ پایهٔ انباری
@@ -108,6 +109,13 @@ export function InventoryTab({ lang }: { lang: 'fa' | 'en' }) {
 
   return (
     <div className="mt-4">
+      {toolsTarget && (
+        <PriceToolsDialog
+          target={toolsTarget}
+          onClose={() => setToolsTarget(null)}
+          onApplied={load}
+        />
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Select value={section} onValueChange={setSection}>
           <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
@@ -120,14 +128,14 @@ export function InventoryTab({ lang }: { lang: 'fa' | 'en' }) {
         <Button variant="outline" size="sm" onClick={load}><RefreshCw className="h-4 w-4" />{isFa ? 'بروزرسانی' : 'Refresh'}</Button>
         <Button size="sm" onClick={() => setAddDlg(true)}><Plus className="h-4 w-4" />{isFa ? 'افزودن کالا/نرم‌افزار' : 'Add item'}</Button>
         <p className="text-xs text-muted-foreground">
-          {isFa ? 'پلن v3 (پیام ۱۴): پایهٔ فروش = گران‌ترین فروشگاه | خرید از ارزان‌ترین انبار | موجودی فقط از بروزترین انبار. افزودنی پرداخت = سهم کارشناس (۱۶٫۵–۲۰٪+) + افزایش قیمت پلتفرم (۱۰–۱۶٫۵٪) + پیک — فقط در صفحهٔ پرداخت؛ حداقل فاکتور ۵٬۰۰۰٬۰۰۰ تومان. فقط قیمت‌های بعد از ۱۴۰۵/۰۸/۱۰ نمایش داده می‌شوند.' : 'Plan v3: sell base = priciest store | buy from cheapest warehouse | stock only from freshest quote. Checkout markup = expert share (16.5–20%+) + platform margin (10–16.5%) + courier — only at checkout; 5M Toman minimum invoice. Only prices dated after 1405/08/10 are shown.'}
+          {isFa ? 'پلن v3 (پیام ۱۴): پایهٔ فروش = گران‌ترین فروشگاه | تأمین داخلی (محرمانه) | موجودی فقط از بروزترین انبار. افزودنی پرداخت = سهم کارشناس (۱۶٫۵–۲۰٪+) + افزایش قیمت پلتفرم (۱۰–۱۶٫۵٪) + پیک — فقط در صفحهٔ پرداخت؛ حداقل فاکتور ۵٬۰۰۰٬۰۰۰ تومان. فقط قیمت‌های بعد از ۱۴۰۵/۰۸/۱۰ نمایش داده می‌شوند.' : 'Plan v3: sell base = priciest store | buy from cheapest warehouse | stock only from freshest quote. Checkout markup = expert share (16.5–20%+) + platform margin (10–16.5%) + courier — only at checkout; 5M Toman minimum invoice. Only prices dated after 1405/08/10 are shown.'}
         </p>
       </div>
 
       <div className="cn-glass cn-glass-tint cn-glow relative mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-primary/25 bg-primary/5 p-2.5">
         <WarehouseIcon className="h-4 w-4 text-primary" />
         <p className="text-xs font-semibold">
-          {isFa ? 'تعرفهٔ یکپارچهٔ ۱۴۰۵/۹/۲۴ — ۱۹۴ خدمت (سقف بازار تهران) + ۵۹ کالای دیجیتال + ۱۱ انبار/تأمین‌کننده با آدرس و راه ارتباطی + ترتیب «ارزان‌ترین انبار» برای هر کالا:' : 'Tariff 1405/09/24 — 194 services + 59 digital goods + 11 warehouses with contacts + cheapest-warehouse order per item:'}
+          {isFa ? 'تعرفهٔ یکپارچهٔ ۱۴۰۵/۹/۲۴ — ۱۹۴ خدمت (مبنای سنجاق/آچاره، سقف بازار تهران) + ۵۹ کالای دیجیتال + ۱۱ انبار/تأمین‌کننده با آدرس و راه ارتباطی + ترتیب هدف تأمین داخلی برای هر کالا:' : 'Tariff 1405/09/24 — 194 services + 59 digital goods + 11 warehouses with contacts + cheapest-warehouse order per item:'}
         </p>
         <Button size="sm" onClick={runCatalogImport} disabled={impBusy} className="mr-auto">
           {impBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
@@ -180,6 +188,9 @@ export function InventoryTab({ lang }: { lang: 'fa' | 'en' }) {
                     </Button>
                     <Button size="sm" variant="outline" onClick={() => { setPriceDlg(p); setNewPrice(String(p.price)); setReason(''); }}>
                       <TrendingUp className="h-3.5 w-3.5" />{isFa ? 'اصلاح قیمت کارشناس' : 'Expert price fix'}
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => setToolsTarget({ kind: 'product', id: p.id, nameFa: p.nameFa, current: p.price })}>
+                      <RefreshCw className="h-3.5 w-3.5" />{isFa ? 'بروزرسانی قیمت (جستجوگر/محاسبه‌گر)' : 'Price updater'}
                     </Button>
                     <Button size="sm" variant="ghost" disabled={busyId === p.id} onClick={() => act({ action: 'patch', productId: p.id, active: !p.active }, isFa ? 'وضعیت تغییر کرد' : 'Updated', p.id)}>
                       {p.active ? <XCircle className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
@@ -328,7 +339,7 @@ export function OffersDialog({ product, onClose, lang, onChanged }: { product: I
           </DialogTitle>
           <DialogDescription className="text-start text-xs leading-6">
             {isFa
-              ? 'پلن v3 (پیام ۱۴): فروش به قیمت گران‌ترین فروشگاه | خرید از ارزان‌ترین انبار | موجودی فقط از بروزترین انبار. افزودنی پرداخت = سهم کارشناس + افزایش قیمت پلتفرم (پلن ۳۳٪ حذف شد).'
+              ? 'پلن v3 (پیام ۱۴): فروش به قیمت گران‌ترین فروشگاه | تأمین داخلی (محرمانه) | موجودی فقط از بروزترین انبار. افزودنی پرداخت = سهم کارشناس + افزایش قیمت پلتفرم (پلن ۳۳٪ حذف شد).'
               : 'Plan v3: sell at the priciest store | buy from the cheapest warehouse | stock only from the freshest quote. Checkout markup = expert share + platform margin.'}
           </DialogDescription>
         </DialogHeader>
@@ -346,7 +357,7 @@ export function OffersDialog({ product, onClose, lang, onChanged }: { product: I
                   <p className="text-[10px] text-muted-foreground">{p.sellBaseStore} · {isFa ? `${faDigits(p.storeCount)} فروشگاه` : `${p.storeCount} stores`}</p>
                 </div>
                 <div>
-                  <p className="text-muted-foreground">{isFa ? 'خرید/تأمین — ارزان‌ترین انبار (محرمانه)' : 'Buy — cheapest warehouse (internal)'}</p>
+                  <p className="text-muted-foreground">{isFa ? 'هدف تأمین داخلی (محرمانه)' : 'Buy — cheapest warehouse (internal)'}</p>
                   <p className="font-extrabold ltr-num" dir="ltr">{money(p.buyTarget ?? 0, lang)}</p>
                   <p className="text-[10px] text-muted-foreground">{p.buyTargetStore} · {isFa ? `${faDigits(p.warehouseCount)} انبار` : `${p.warehouseCount} warehouses`}</p>
                 </div>
@@ -363,7 +374,7 @@ export function OffersDialog({ product, onClose, lang, onChanged }: { product: I
                 {/* لیست بروزترین قیمت انبارها */}
                 {p.warehousePrices.length > 0 && (
                   <div className="col-span-2 rounded-lg bg-secondary/50 p-2">
-                    <p className="mb-1 font-bold">{isFa ? 'لیست بروزترین قیمت بروزترین انبارها (ارزان‌ترین اول):' : 'Latest warehouse prices (cheapest first):'}</p>
+                    <p className="mb-1 font-bold">{isFa ? 'لیست تازه‌ترین قیمت انبارها (محرمانه — داخلی):' : 'Latest warehouse prices (cheapest first):'}</p>
                     {p.warehousePrices.map((w, i) => (
                       <p key={`${w.name}-${i}`} className="flex items-center justify-between gap-2 text-[11px]">
                         <span>{i === 0 && <Badge className="me-1 px-1 py-0 text-[8px]" variant="default">{isFa ? 'خرید' : 'buy'}</Badge>}{w.name}</span>
@@ -568,7 +579,7 @@ export function StoresTab({ lang }: { lang: 'fa' | 'en' }) {
     <div className="mt-4">
       <p className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs leading-6">
         {isFa
-          ? 'لیست تمام فروشگاه‌ها (پیام ۱۳/۱۴) — راه‌های ارتباطی، آدرس و وضعیت اتصال لحظه‌ای هر فروشگاه. پلن v3: فروش به قیمت گران‌ترین فروشگاه و خرید و تأمین موجودی از ارزان‌ترین انبار؛ افزودنی پرداخت = سهم کارشناس + افزایش قیمت پلتفرم. قیمت‌ها فقط از بروزترین منابع و بعد از ۱۴۰۵/۰۸/۱۰ پذیرفته می‌شود.'
+          ? 'لیست تمام فروشگاه‌ها (پیام ۱۳/۱۴) — راه‌های ارتباطی، آدرس و وضعیت اتصال لحظه‌ای هر فروشگاه. پلن v3: فروش به قیمت گران‌ترین فروشگاه و تأمین موجودی از انبارها (داخلی — محرمانه)؛ افزودنی پرداخت = سهم کارشناس + افزایش قیمت پلتفرم. قیمت‌ها فقط از بروزترین منابع و بعد از ۱۴۰۵/۰۸/۱۰ پذیرفته می‌شود.'
           : 'All stores (Messages 13/14) — contacts, address and live-feed status. Plan v3: sell at the priciest store, procure from the cheapest warehouse; checkout markup = expert share + platform margin. Only fresh prices (after 1405/08/10) are accepted.'}
       </p>
 
@@ -882,7 +893,7 @@ export function WarehousesTab({ lang }: { lang: 'fa' | 'en' }) {
     <div className="mt-4">
       <p className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs leading-6">
         {isFa
-          ? `لیست تمام انبارها و مراجع قیمت (پیام ۱۴) — راه‌های ارتباطی، آدرس محل و سایت هر مجموعه. پلن v3: خرید و تأمین موجودی از ارزان‌ترین انبار و موجودی فقط از بروزترین استعلام؛ استعلام هر انبار باید در دیالوگ «فروشگاه‌ها و انبارهای کالا» با موجودی ثبت شود. پیش از موجود کردن هر کالا، فعال بودن مجموعه و بروز بودن لیست قیمت آن را تأیید کنید.`
+          ? `لیست تمام انبارها و مراجع قیمت (پیام ۱۴) — راه‌های ارتباطی، آدرس محل و سایت هر مجموعه. پلن v3: تأمین موجودی از انبارها (داخلی — محرمانه) و موجودی فقط از بروزترین استعلام؛ استعلام هر انبار باید در دیالوگ «فروشگاه‌ها و انبارهای کالا» با موجودی ثبت شود. پیش از موجود کردن هر کالا، فعال بودن مجموعه و بروز بودن لیست قیمت آن را تأیید کنید.`
           : `All warehouses and price sources (Message 14) — contacts, address and website. Plan v3: procure from the cheapest warehouse, stock only from the freshest quote. Verify activity and price freshness before stocking any item.`}
       </p>
       {!rows ? (
@@ -1352,7 +1363,7 @@ export function CoordinationTab({ lang, role }: { lang: 'fa' | 'en'; role: 'OWNE
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex flex-col gap-1.5"><Label>{isFa ? 'کد سفارش (CN-… یا CNP-…) — اختیاری' : 'Order code (optional)'}</Label><Input dir="ltr" value={orderCodeIn} onChange={(e) => setOrderCodeIn(e.target.value)} /></div>
+            <div className="flex flex-col gap-1.5"><Label>{isFa ? 'کد سفارش (AS-… یا ASP-…) — اختیاری' : 'Order code (optional)'}</Label><Input dir="ltr" value={orderCodeIn} onChange={(e) => setOrderCodeIn(e.target.value)} /></div>
             <div className="flex flex-col gap-1.5"><Label>{isFa ? 'خلاصهٔ هماهنگی *' : 'Summary *'}</Label><Textarea rows={3} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder={isFa ? 'مثلاً: هماهنگی تلفنی نصب کولر — تأیید ساعت ۱۷ چهارشنبه توسط مشتری' : ''} /></div>
             <Button
               className="w-full"
@@ -1361,7 +1372,7 @@ export function CoordinationTab({ lang, role }: { lang: 'fa' | 'en'; role: 'OWNE
                 if (summary.trim().length < 5) { toast.error(isFa ? 'خلاصه را کامل بنویسید' : 'Summary too short'); return; }
                 setBusy(true);
                 try {
-                  await post('/api/admin/coordination', { kind, orderId: /^(CN|AS)-/.test(orderCodeIn.trim()) ? orderCodeIn.trim() : null, productOrderId: /^(CNP|ASP)-/.test(orderCodeIn.trim()) ? orderCodeIn.trim() : null, summary: summary.trim() });
+                  await post('/api/admin/coordination', { kind, orderId: orderCodeIn.trim().startsWith('AS-') ? orderCodeIn.trim() : null, productOrderId: orderCodeIn.trim().startsWith('ASP-') ? orderCodeIn.trim() : null, summary: summary.trim() });
                   toast.success(isFa ? 'ثبت شد' : 'Logged');
                   setDlg(false); setSummary(''); setOrderCodeIn('');
                   load();
@@ -1663,6 +1674,252 @@ export function ProposalsTab({ lang }: { lang: 'fa' | 'en' }) {
             </Card>
           ))}
         </div>
+      )}
+    </div>
+  );
+}
+
+// ═══ پیام ۴۱ (بند ۳) — ابزار بروزرسانی قیمت: جستجوگر مرجع + محاسبه‌گر پلن ۲٫۱ ═══
+export interface PriceToolsTarget {
+  kind: 'product' | 'service';
+  id: string;
+  nameFa: string;
+  current: number;
+}
+
+interface SuggestResult {
+  kind: 'product' | 'service';
+  id: string;
+  nameFa: string;
+  current: number;
+  medianRef?: number | null;
+  refCount?: number;
+  marginPct?: number | null;
+  suggestion: number | null;
+  delta: number | null;
+  deltaPct: number | null;
+  note?: string;
+}
+
+interface OfferRow {
+  id: string;
+  storeName: string;
+  side: string;
+  offeredPrice: number;
+  negotiatedPrice: number | null;
+  fetchedShamsi: string;
+  source: string;
+}
+
+/** دیالوگ بروزرسانی قیمت — جستجو در مرجع + پیشنهاد محاسبه‌گر + اعمال */
+export function PriceToolsDialog({ target, onClose, onApplied }: {
+  target: PriceToolsTarget;
+  onClose: () => void;
+  onApplied: () => void;
+}) {
+  const [sg, setSg] = useState<SuggestResult | null>(null);
+  const [refs, setRefs] = useState<OfferRow[] | null>(null);
+  const [price, setPrice] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [applied, setApplied] = useState(false);
+
+  useEffect(() => {
+    setSg(null); setRefs(null); setApplied(false);
+    setPrice(String(target.current));
+    setNote('');
+    api<SuggestResult>(`/api/admin/price-tools?kind=suggest&id=${encodeURIComponent(target.id)}&kind2=${target.kind}`)
+      .then((d) => setSg(d))
+      .catch((e) => toast.error(e.message));
+    if (target.kind === 'product') {
+      api<{ offers: OfferRow[] }>(`/api/admin/price-tools?kind=refs&id=${encodeURIComponent(target.id)}`)
+        .then((d) => setRefs(d.offers))
+        .catch(() => setRefs([]));
+    }
+  }, [target]);
+
+  async function apply() {
+    const p = parseInt(price.replace(/\D/g, ''), 10);
+    if (!Number.isFinite(p) || p < 1000) { toast.error('قیمت معتبر نیست'); return; }
+    setBusy(true);
+    try {
+      await post('/api/admin/price-tools', { kind: target.kind, id: target.id, price: p, note: note || null });
+      toast.success(`قیمت ${target.nameFa} به ${faDigits(p.toLocaleString('en-US'))} تومان به‌روزرسانی شد`);
+      setApplied(true);
+      onApplied();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'خطا در اعمال قیمت');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const deltaUp = (sg?.delta ?? 0) > 0;
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="text-sm">بروزرسانی قیمت — {target.nameFa}</DialogTitle>
+          <DialogDescription className="text-[11px]">
+            جستجوگر مرجع + محاسبه‌گر پلن ۲٫۱ — قیمت فعلی: <span className="ltr-num font-bold" dir="ltr">{faDigits(target.current.toLocaleString('en-US'))}</span> تومان
+          </DialogDescription>
+        </DialogHeader>
+
+        {/* محاسبه‌گر — پیشنهاد بر پایهٔ پلن ۲٫۱ */}
+        {sg ? (
+          <div className="rounded-xl border bg-secondary/40 p-3 text-xs space-y-1.5">
+            <p className="font-bold">محاسبه‌گر — پیشنهاد پلن ۲٫۱</p>
+            {sg.medianRef != null && (
+              <p className="text-muted-foreground">میانهٔ مرجع: <span className="ltr-num" dir="ltr">{faDigits((sg.medianRef ?? 0).toLocaleString('en-US'))}</span> تومان{sg.marginPct != null ? ` + حاشیهٔ شفاف ${faDigits(sg.marginPct)}٪` : ''}</p>
+            )}
+            {sg.suggestion != null ? (
+              <>
+                <p className="flex items-center gap-2">
+                  <span className="text-muted-foreground">قیمت پیشنهادی:</span>
+                  <span className="ltr-num font-extrabold" dir="ltr">{faDigits((sg.suggestion ?? 0).toLocaleString('en-US'))}</span> تومان
+                  {sg.delta != null && sg.delta !== 0 && (
+                    <Badge variant={deltaUp ? 'default' : 'outline'} className={deltaUp ? 'bg-amber-500 text-[9px]' : 'text-[9px]'}>
+                      {deltaUp ? 'افزایش' : 'کاهش'} {faDigits(Math.abs(sg.deltaPct ?? 0))}٪
+                    </Badge>
+                  )}
+                </p>
+                <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => setPrice(String(sg.suggestion))}>
+                  استفاده از پیشنهاد
+                </Button>
+              </>
+            ) : null}
+            {sg.note && <p className="text-[10px] text-muted-foreground leading-5">{sg.note}</p>}
+          </div>
+        ) : (
+          <div className="flex justify-center py-3"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+        )}
+
+        {/* جستجوگر مرجع — استعلام‌های ثبت‌شده با تاریخ */}
+        {target.kind === 'product' && refs !== null && (
+          <div className="space-y-1">
+            <p className="text-xs font-bold">جستجوگر مرجع — استعلام‌های فروشگاه‌ها ({faDigits(refs.length)})</p>
+            {refs.length === 0 ? (
+              <p className="text-[11px] text-muted-foreground">استعلامی ثبت نشده است — از تب «فروشگاه‌ها» قیمت مرجع ثبت کنید.</p>
+            ) : (
+              <div className="max-h-32 overflow-y-auto rounded-lg border">
+                <table className="w-full border-collapse text-[11px]">
+                  <tbody>
+                    {refs.map((r) => (
+                      <tr key={r.id} className="border-b last:border-0">
+                        <td className="px-2 py-1 font-bold">{r.storeName}{r.side === 'WAREHOUSE' ? ' (انبار)' : ''}</td>
+                        <td className="px-2 py-1 ltr-num text-start" dir="ltr">{faDigits((r.negotiatedPrice ?? r.offeredPrice).toLocaleString('en-US'))}</td>
+                        <td className="px-2 py-1 text-muted-foreground" dir="ltr">{r.fetchedShamsi}</td>
+                        <td className="px-2 py-1"><Badge variant="outline" className="text-[9px]">{r.source}</Badge></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* قیمت جدید + یادداشت منبع */}
+        <div className="space-y-2">
+          <div className="space-y-1">
+            <Label className="text-xs">قیمت جدید (تومان)</Label>
+            <Input dir="ltr" inputMode="numeric" className="ltr-num text-start" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))} />
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs">یادداشت منبع (اختیاری)</Label>
+            <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="مثلاً: استعلام روز دیجی‌کالا/ترب" />
+          </div>
+        </div>
+
+        <div className="flex gap-2">
+          <Button className="flex-1 font-bold" disabled={busy || applied} onClick={apply}>
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+            {applied ? 'اعمال شد' : 'اعمال قیمت جدید'}
+          </Button>
+          <Button variant="ghost" onClick={onClose}>بستن</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** تب «بروزرسانی قیمت» — جستجوی خدمت یا کالا در مرجع و باز کردن ابزار */
+export function PriceToolsTab({ lang }: { lang: 'fa' | 'en' }) {
+  const isFa = lang === 'fa';
+  const [kind, setKind] = useState<'product' | 'service'>('product');
+  const [q, setQ] = useState('');
+  const [items, setItems] = useState<{ id: string; nameFa: string; key?: string; price?: number; baseRate?: number; priceDate?: string; edition?: string; active?: boolean }[] | null>(null);
+  const [target, setTarget] = useState<PriceToolsTarget | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  function search() {
+    if (q.trim().length < 2) { toast.error(isFa ? 'حداقل ۲ حرف بنویسید' : 'Type at least 2 chars'); return; }
+    setBusy(true);
+    api<{ items: typeof items }>(`/api/admin/price-tools?kind=${kind}&q=${encodeURIComponent(q.trim())}`)
+      .then((d) => setItems(d.items ?? []))
+      .catch((e) => toast.error(e.message))
+      .finally(() => setBusy(false));
+  }
+
+  return (
+    <div className="mt-4 space-y-3">
+      <Card>
+        <CardContent className="p-4 space-y-3">
+          <p className="text-xs leading-6 text-muted-foreground">
+            {isFa
+              ? 'کنار هر کالا یا خدمت، ابزار بروزرسانی قیمت مجهز به جستجوگر (مراجعه به مرجع) و محاسبه‌گر (اتصال به ترمینال بازار و بررسی افزایش قیمت‌ها) در دسترس است. پیشنهاد پلن ۲٫۱: کالا = میانهٔ فروشگاه‌های معتبر + حاشیهٔ شفاف ۵–۸٪.'
+              : 'Price updater with reference searcher and plan-2.1 calculator for every product/service.'}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Select value={kind} onValueChange={(v) => { setKind(v as 'product' | 'service'); setItems(null); }}>
+              <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="product">{isFa ? 'کالا (میز کالا)' : 'Product'}</SelectItem>
+                <SelectItem value="service">{isFa ? 'خدمت (میز خدمات)' : 'Service'}</SelectItem>
+              </SelectContent>
+            </Select>
+            <Input className="flex-1 min-w-48" value={q} onChange={(e) => setQ(e.target.value)} placeholder={isFa ? 'جستجو در مرجع…' : 'Search reference…'} onKeyDown={(e) => e.key === 'Enter' && search()} />
+            <Button className="font-bold" disabled={busy} onClick={search}>
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <TrendingUp className="h-4 w-4" />}
+              {isFa ? 'جستجو' : 'Search'}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {items !== null && (
+        <div className="space-y-2">
+          {items.length === 0 ? (
+            <p className="rounded-xl border bg-secondary/30 p-3 text-center text-xs text-muted-foreground">{isFa ? 'موردی یافت نشد' : 'No match'}</p>
+          ) : (
+            items.map((it) => (
+              <Card key={it.id}>
+                <CardContent className="flex flex-wrap items-center gap-2 p-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold">{it.nameFa}</p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {it.key}{it.edition ? ` — ${it.edition}` : ''}
+                      {' — '}قیمت فعلی: <span className="ltr-num" dir="ltr">{faDigits((it.price ?? it.baseRate ?? 0).toLocaleString('en-US'))}</span> تومان
+                      {it.priceDate ? ` — تاریخ قیمت: ${it.priceDate}` : ''}
+                    </p>
+                  </div>
+                  <Button size="sm" variant="outline" onClick={() => setTarget({ kind, id: it.id, nameFa: it.nameFa, current: it.price ?? it.baseRate ?? 0 })}>
+                    <TrendingUp className="h-3.5 w-3.5" />
+                    {isFa ? 'بروزرسانی قیمت' : 'Update price'}
+                  </Button>
+                </CardContent>
+              </Card>
+            ))
+          )}
+        </div>
+      )}
+
+      {target && (
+        <PriceToolsDialog
+          target={target}
+          onClose={() => setTarget(null)}
+          onApplied={() => { search(); }}
+        />
       )}
     </div>
   );

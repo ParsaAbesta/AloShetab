@@ -7,14 +7,16 @@
 import { db } from '@/lib/db';
 import { getSettings } from '@/lib/settings';
 import { isFirstInvoiceAnyDesk } from '@/lib/referral';
-import { loyaltyFor, pickDiscountAmount, LOYALTY_LABELS } from '@/lib/loyalty';
+import { loyaltyFor, pickDiscountAmount, LOYALTY_LABELS, type LoyaltyTier } from '@/lib/loyalty';
+import { plusRecordFor, plusPctFromRecord } from '@/lib/plus';
 import { tehranDateKey } from '@/lib/jalali';
 
 /** پلن ۳۳٪ میز خدمات — فقط خدمات (میز کالا پلن v3 دارد) — مسیر ادمین هم از همین ثابت می‌خواند */
 export const SERVICE_MARKUP_PCT = 0.33;
 
-/** هزینهٔ گارانتی خدمت — درخواست مالک (۱۴۰۵/۰۹/۲۵): روی مبلغ افزوده می‌شود (۴٪ برآورد خام، گرد هزارتومانی) */
-export const SERVICE_WARRANTY_PCT = 0.04;
+// پلن ۲٫۱ — پیام ۴۱: پوشش پایهٔ خدمت (۷ روز عیوب اجرا) «رایگان» است — افزودنی اجباری حذف شد؛
+// چیزینی کر (انجام مجدد یک‌ماهه) اختیاری با ۲٪ است (CARE_SERVICE_PCT از تنظیمات).
+export const SERVICE_WARRANTY_PCT = 0;
 
 export interface QuoteItemLine {
   key: string;
@@ -38,10 +40,12 @@ export interface OrderQuote {
   serviceMarkup: number; // پلن ۳۳٪
   discount: number;
   discountPct: number;
-  discountSrc: 'REFERRAL' | 'LOYALTY_CUSTOMER' | 'LOYALTY_PARTNER' | 'NONE'; // منبع تخفیف — وفاداری v1.0
+  discountSrc: 'REFERRAL' | 'LOYALTY' | 'PLUS' | 'NONE'; // منبع تخفیف — پلن ۲٫۱ (جمع ممنوع؛ بزرگ‌ترین)
   minInvoiceAdj: number;
   minInvoice: number;
-  warranty: { pct: number; amount: number }; // هزینهٔ گارانتی خدمت — روی مبلغ
+  warranty: { pct: number; amount: number }; // پوشش پایهٔ خدمت — رایگان (پلن ۲٫۱)
+  care: { pct: number; amount: number }; // چیزینی کر اختیاری — انجام مجدد یک‌ماهه
+  plusActive: boolean; // چیزینی+ فعال — ضرایب شب/تعطیل خنثی شده
   total: number; // مبلغ نهایی
   needsExpertise: boolean;
   mode: 'ONSITE' | 'REMOTE';
@@ -66,14 +70,16 @@ export interface QuoteParams {
   items: { key: string; qty: number; detailIds?: string[] }[];
   mode: 'ONSITE' | 'REMOTE';
   referralCode?: string | null;
-  customerNationalId?: string | null; // برای گارد مشتری≠معرف
+  customerNationalId?: string | null; // برای گارد مشتری≠معرف + وفاداری + چیزینی+
   applyReferralDiscount?: boolean; // در /rate پیش‌نمایش تخفیف؛ در ثبت قطعی true
+  care?: boolean; // چیزینی کر — انجام مجدد یک‌ماهه، اختیاری ۲٪ (پلن ۲٫۱)
+  customerMobile?: string | null; // برای تشخیص چیزینی+ با موبایل (پلن ۲٫۱)
 }
 
 export interface QuoteResult {
   quote: OrderQuote;
   referral: { ok: boolean; state: 'OK' | 'NOT_FOUND' | 'SELF' | 'NONE'; message?: string; partnerCode?: string | null };
-  loyalty: { tier: 'NONE' | 'CUSTOMER' | 'PARTNER'; tierFa: string; tierEn: string; pct: number; spend: number; remaining: number; nextTierFa: string | null };
+  loyalty: { tier: LoyaltyTier; tierFa: string; tierEn: string; pct: number; spend: number; remaining: number; nextTierFa: string | null };
 }
 
 /** محاسبهٔ کامل یک پیش‌فاکتور — از /api/orders/rate و /api/orders استفاده می‌شود */
@@ -96,10 +102,19 @@ export async function computeQuote(params: QuoteParams): Promise<QuoteResult> {
   const detBy = new Map(details.map((d) => [d.id, d]));
 
   const dayRateRow = await db.dayRate.findUnique({ where: { date: tehranDateKey(now) } });
-  const dayF = dayRateRow?.multiplier ?? 1;
-  const weekF = weekFactorFor(now);
-  const hourF = hourFactorFor(now);
+  let dayF = dayRateRow?.multiplier ?? 1;
+  let weekF = weekFactorFor(now);
+  let hourF = hourFactorFor(now);
   const modeF = params.mode === 'REMOTE' ? remoteFactor : 1;
+
+  // ─── چیزینی+ (پلن ۲٫۱): خنثی‌سازی ضریب‌های شب و تعطیل + ٪۵ تخفیف همیشگی ──
+  const plusRec = await plusRecordFor([params.customerNationalId, params.customerMobile]);
+  const plusPct = plusRec ? plusPctFromRecord(s) : 0;
+  if (plusRec) {
+    weekF = 1; // جمعه ×۱٫۲ — خنثی
+    hourF = 1; // شب ×۱٫۲۵ — خنثی
+    dayF = 1; // روز تعطیل رسمی — خنثی
+  }
   const factors = weekF * hourF * dayF * modeF;
 
   const lines: QuoteItemLine[] = [];
@@ -133,8 +148,11 @@ export async function computeQuote(params: QuoteParams): Promise<QuoteResult> {
 
   const subtotal = lines.reduce((sum, l) => sum + l.lineTotal + l.detailsExtra, 0);
   const grossTotal = Math.round(subtotal * factors);
-  const warrantyFee = Math.round((grossTotal * SERVICE_WARRANTY_PCT) / 1000) * 1000; // گارانتی — قبل از پورسانت
+  const warrantyFee = 0; // پلن ۲٫۱: پوشش پایهٔ خدمت (۷ روز عیوب اجرا) رایگان — بدون افزودنی
   const serviceMarkup = Math.round((grossTotal + warrantyFee) * SERVICE_MARKUP_PCT);
+  // چیزینی کر (اختیاری) — انجام مجدد یک‌ماهه، ۲٪ مبلغ انجام کار (گرد هزارتومانی)
+  const carePct = Math.min(Math.max(parseFloat(s.CARE_SERVICE_PCT || '2') || 2, 0), 100);
+  const careFee = params.care ? Math.round(((grossTotal * carePct) / 100) / 1000) * 1000 : 0;
 
   // اعتبارسنجی معرف — گاردها: معرف باید ثبت باشد؛ مشتری ≠ معرف
   // v1.1: دو فضای‌نام کد معرف — کد ملی معرف (۱۰ رقم) و کد معرف همکار/معرف/مدیر (CHIZINI-OWNER | HM-XXXXXX | MR-XXXXXX)
@@ -178,20 +196,17 @@ export async function computeQuote(params: QuoteParams): Promise<QuoteResult> {
     }
   }
 
-  // ─── وفاداری v1.0: باقی تخفیف‌ها نسبت به خریدهای خود مشتری ───
-  // هر مشتری فقط یک‌بار تخفیف معرف می‌گیرد؛ از فاکتور بعد به بعد، تخفیف از سطح
-  // خرید او می‌آید (مشتری ≥ ۵۰۰م / مشتری همکار ≥ ۳ میلیارد). جمع تخفیف‌ها ممنوع؛
-  // فقط بزرگ‌ترِ (معرف | وفاداری) اعمال می‌شود.
+  // ─── وفاداری — نردبان پنج‌سطحی پلن ۲٫۱ (برنزی/نقره‌ای/طلایی/پلاتینیوم/همکار) ──
+  // تخفیف‌ها جمع نمی‌شوند — بزرگ‌ترینِ (معرف | وفاداری | چیزینی+) اعمال می‌شود.
   const loyalty = params.customerNationalId
     ? await loyaltyFor({ nationalId: params.customerNationalId })
-    : { tier: 'NONE' as const, spend: 0, pct: 0, threshold: 0, nextTierFa: null, nextTierEn: null, remaining: 0 };
-  // پلن ۱۹: مقایسهٔ مبلغی — بزرگ‌ترِ (تخفیف ثابت معرف | درصد وفاداری) اعمال می‌شود
-  const discountBase = grossTotal + warrantyFee + serviceMarkup;
-  const pick = pickDiscountAmount({ referralAmt, loyaltyPct: loyalty.pct, base: discountBase, loyaltyTier: loyalty.tier });
+    : { tier: 'NONE' as LoyaltyTier, spend: 0, pct: 0, threshold: 0, nextTierFa: 'نقره‌ای' as string | null, nextTierEn: 'Silver' as string | null, remaining: 0 };
+  const discountBase = grossTotal + careFee + serviceMarkup;
+  const pick = pickDiscountAmount({ referralAmt, loyaltyPct: loyalty.pct, plusPct, base: discountBase, loyaltyTier: loyalty.tier });
   const discountPct = discountBase > 0 ? pick.amount / discountBase : 0;
   const discount = pick.amount;
 
-  let total = grossTotal + warrantyFee + serviceMarkup - discount;
+  let total = grossTotal + careFee + serviceMarkup - discount;
   const minInvoiceAdj = Math.max(0, minInvoice - total);
   total += minInvoiceAdj;
 
@@ -207,7 +222,9 @@ export async function computeQuote(params: QuoteParams): Promise<QuoteResult> {
       discountSrc: pick.src,
       minInvoiceAdj,
       minInvoice,
-      warranty: { pct: SERVICE_WARRANTY_PCT * 100, amount: warrantyFee },
+      warranty: { pct: SERVICE_WARRANTY_PCT * 100, amount: warrantyFee }, // پوشش پایه رایگان (پلن ۲٫۱)
+      care: { pct: carePct, amount: careFee }, // چیزینی کر اختیاری — انجام مجدد یک‌ماهه
+      plusActive: !!plusRec, // چیزینی+ فعال — ضرایب شب/تعطیل خنثی شده
       total,
       needsExpertise,
       mode: params.mode,

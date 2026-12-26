@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ThemeProvider } from 'next-themes';
-import { Zap, Moon, Sun, Languages, Menu, X, MoreHorizontal, Globe2, ShoppingBag, Sparkles, FileText } from 'lucide-react';
+import { Zap, Moon, Sun, Languages, Menu, X, MoreHorizontal, Globe2, ShoppingBag, Sparkles, FileText, ChevronRight } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useAs, type View } from './store';
 import { t } from './i18n';
@@ -173,7 +173,7 @@ function MizkalaDisabled() {
 }
 
 function Header() {
-  const { lang, setLang, view, setView, edition } = useAs();
+  const { lang, setLang, view, setView, goBack, edition } = useAs();
   const { setTheme, resolvedTheme } = useTheme();
   const [open, setOpen] = useState(false);
 
@@ -195,6 +195,19 @@ function Header() {
         <div className="mx-auto hidden md:flex items-center gap-1">
           <NavButtons lang={lang} view={view} setView={setView} />
         </div>
+
+        {/* پیام ۴۱ — دکمهٔ بازگشت: برگشت به نمای قبلی، نه خروج از برنامه */}
+        {view !== 'home' && (
+          <button
+            onClick={goBack}
+            aria-label={lang === 'fa' ? 'بازگشت به صفحهٔ قبل' : 'Go back'}
+            title={lang === 'fa' ? 'بازگشت به صفحهٔ قبل' : 'Go back'}
+            className="flex h-9 items-center gap-1 rounded-xl border bg-background px-2.5 text-xs font-bold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          >
+            <ChevronRight className="h-4 w-4 rtl:rotate-0 ltr:rotate-180" />
+            <span className="hidden sm:inline">{lang === 'fa' ? 'بازگشت' : 'Back'}</span>
+          </button>
+        )}
 
         <div className="ms-auto md:ms-0 flex items-center gap-1.5">
           {/* پیام ۲۴: سوییچ نسخه حذف شد — در برنامهٔ ایران نامی از نسخهٔ جهانی نمی‌آید */}

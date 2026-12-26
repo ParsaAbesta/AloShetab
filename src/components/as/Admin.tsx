@@ -15,8 +15,10 @@ import { formatJalaliTime } from '@/lib/jalali';
 import {
   InventoryTab, StoresTab, WarehousesTab, DailyPricesTab,
   InvoiceStagesTab, CoordinationTab, AuditTab, AssistantTab, ProposalsTab,
+  PriceToolsTab,
 } from './AdminExtra';
 import { SgTab } from './AdminSg'; // سفارش‌گیر (SG) v0.2
+import { SG_BANK_ACCOUNTS } from '@/lib/sg'; // پیام ۴۱ — حساب‌های ملی/مهر برای انتخاب مقصد واریز
 import { FundsTab, PartnersTab, GeoTab } from './AdminV11'; // v1.0.1 — کیف پول/همکاران/موقعیت زنده
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -43,7 +45,7 @@ function patch<T = { ok: boolean }>(url: string, body: unknown) {
 type Tab =
   | 'dashboard' | 'orders' | 'payments' | 'funds' | 'productOrders' | 'referrals' | 'partners' | 'geo' | 'workers'
   | 'reports' | 'settings' | 'inventory' | 'stores' | 'warehouses' | 'daily'
-  | 'proposals' | 'stages' | 'coordination' | 'audit' | 'assistant' | 'sg';
+  | 'proposals' | 'stages' | 'coordination' | 'audit' | 'assistant' | 'sg' | 'prices';
 
 const TABS: { id: Tab; label: string; ownerOnly?: boolean }[] = [
   { id: 'dashboard', label: 'داشبورد' },
@@ -60,6 +62,7 @@ const TABS: { id: Tab; label: string; ownerOnly?: boolean }[] = [
   { id: 'coordination', label: 'هماهنگی‌ها' },
   { id: 'audit', label: 'حسابدار هوشمند' },
   { id: 'inventory', label: 'موجودی کالا' },
+  { id: 'prices', label: 'بروزرسانی قیمت', ownerOnly: true }, // پیام ۴۱ — جستجوگر/محاسبه‌گر پلن ۲٫۱
   { id: 'stores', label: 'فروشگاه‌ها' },
   { id: 'warehouses', label: 'انبارها' },
   { id: 'daily', label: 'قیمت روزانه' },
@@ -146,6 +149,7 @@ export default function Admin() {
         {tab === 'reports' && <ReportsTab />}
         {tab === 'settings' && session.role === 'OWNER' && <SettingsTab />}
         {tab === 'inventory' && <InventoryTab lang={lang} />}
+        {tab === 'prices' && session.role === 'OWNER' && <PriceToolsTab lang={lang} />}
         {tab === 'stores' && <StoresTab lang={lang} />}
         {tab === 'warehouses' && <WarehousesTab lang={lang} />}
         {tab === 'daily' && <DailyPricesTab lang={lang} />}
@@ -524,24 +528,122 @@ const SETTING_FIELDS: { key: string; label: string; secret?: boolean; note?: str
   { key: 'SUPPORT_PHONE', label: 'تلفن پشتیبانی (فوتر)' },
   { key: 'ACCOUNT_NAME', label: 'نام حساب شرکت' },
   { key: 'MIN_INVOICE_AMOUNT', label: 'حداقل مبلغ فاکتور (تومان)' },
-  { key: 'FIRST_INVOICE_DISCOUNT_AMT', label: 'تخفیف ثابت خرید اول با کد معرف (تومان) — پلن ۱۹' },
-  { key: 'SERVICES_EXPERT_PCT', label: 'سهم همکار انجام‌دهنده از مبلغ کل دریافتی (٪) — پلن ۱۹' },
-  { key: 'REFERRER_OF_NET_PCT', label: 'حق معرف از سود خالص چیزی‌نی (٪) — پلن ۱۹' },
-  { key: 'GOODS_MARKET_UNDERCUT', label: 'فروش کالا = مرجع بازار منهای این مبلغ (تومان) — پلن ۱۹' },
+  { key: 'FIRST_INVOICE_DISCOUNT_AMT', label: 'تخفیف ثابت خرید اول با کد معرف (تومان) — پلن ۲٫۱' },
+  { key: 'SERVICES_EXPERT_PCT', label: 'سهم همکار انجام‌دهنده از مبلغ کل دریافتی (٪) — پلن ۲٫۱', note: 'پیش‌فرض ۶۷ — سود چیزینی ۳۳٪' },
+  { key: 'REFERRER_OF_NET_PCT', label: 'حق معرف از سود چیزینی (٪) — پلن ۲٫۱', note: 'پیش‌فرض ۴۰ — واریز پس از پنجرهٔ ۱۴ روزهٔ استرداد' },
+  { key: 'GOODS_MARGIN_PCT', label: 'حاشیهٔ شفاف کالا (٪) — پلن ۲٫۱', note: 'پیش‌فرض ۶ — روی میانهٔ فروشگاه‌های معتبر' },
+  { key: 'GOODS_MARGIN_PCT_MIN', label: 'کف حاشیهٔ کالا (٪)', note: '۵' },
+  { key: 'GOODS_MARGIN_PCT_MAX', label: 'سقف حاشیهٔ کالا (٪)', note: '۸' },
+  { key: 'CARE_SERVICE_PCT', label: 'چیزینی کر خدمات (٪) — اختیاری', note: 'انجام مجدد یک‌ماهه — پیش‌فرض ۲' },
+  { key: 'CARE_GOODS_PCT', label: 'چیزینی کر کالا (٪) — اختیاری', note: 'تعویض ۷ روزه — پیش‌فرض ۱' },
+  { key: 'DISPATCH_FEE_MIN', label: 'هزینهٔ اعزام — کف (تومان)', note: 'فقط در انصراف پس از اعزام — پیش‌فرض ۱۵۰٬۰۰۰' },
+  { key: 'DISPATCH_FEE_MAX', label: 'هزینهٔ اعزام — سقف (تومان)', note: 'در انجام کامل از فاکتور کسر می‌شود — پیش‌فرض ۴۰۰٬۰۰۰' },
+  { key: 'CHIZINI_PLUS_PRICE', label: 'اشتراک ماهانهٔ چیزینی+ (تومان)', note: 'پیش‌فرض ۱۵۹٬۰۰۰ — ٪۵ تخفیف + خنثی‌سازی ضرایب شب/تعطیل' },
+  { key: 'CHIZINI_PLUS_PCT', label: 'تخفیف همیشگی چیزینی+ (٪)', note: 'پیش‌فرض ۵ — با سایر تخفیف‌ها جمع نمی‌شود' },
+  { key: 'STEP_REWARD_EVERY', label: 'پاداش پله‌ای — هر چند تومان خرید تجمعی', note: 'پیش‌فرض ۳٬۰۰۰٬۰۰۰٬۰۰۰' },
+  { key: 'STEP_REWARD_AMOUNT', label: 'مبلغ اعتبار هر پله (تومان)', note: 'پیش‌فرض ۳۰٬۰۰۰٬۰۰۰ — واریز تا ۷۲ ساعت' },
+  { key: 'GOODS_MARKET_UNDERCUT', label: '(منسوخ — پلن ۱۹) زیر مرجع (تومان)', note: 'دیگر استفاده نمی‌شود — حاشیهٔ شفاف جایگزین شد' },
   { key: 'REMOTE_FACTOR', label: 'ضریب از راه دور' },
   { key: 'COURIER_FEE_SMALL', label: 'پیک — کالای سبک (تومان)' },
   { key: 'COURIER_FEE_HEAVY', label: 'پیک — کالای سنگین (تومان)' },
   { key: 'SHEBA_RECEIVING', label: 'شبای حساب دریافت', note: 'عمومی — در صفحهٔ پرداخت نمایش داده می‌شود' },
   { key: 'POL_RECEIVING', label: 'کارت حساب دریافت (اختیاری)' },
   { key: 'PRICE_FRESH_FROM', label: 'مرز تازگی قیمت (ISO)' },
-  { key: 'PERIODIC_BONUS_ENABLE', label: 'پاداش دوره‌ای فعال؟ (1/0)' },
+  { key: 'PERIODIC_BONUS_ENABLE', label: 'پاداش دوره‌ای معرف فعال؟ (1/0)', note: 'منسوخ در پلن ۲٫۱ — پیش‌فرض ۰' },
   { key: 'PERIODIC_BONUS_INVOICES', label: 'هر چند فاکتور → پاداش' },
   { key: 'PERIODIC_BONUS_REWARD', label: 'مبلغ هر پاداش (تومان)' },
   { key: 'AUTOMATION_ENABLED', label: 'اتوماسیون فعال؟ (1/0)' },
   { key: 'CARD_1', label: 'کارت تقسیم‌بندی (محرمانه)', secret: true },
   { key: 'CARD_2', label: 'کارت سهم شرکت (محرمانه)', secret: true },
-  { key: 'DIGIKALA_COOKIE', label: 'کوکی دیجی‌کالا (اختیاری)', secret: true },
+  { key: 'DIGIKALA_COOKIE', label: 'کوکی مرجع قیمت (اختیاری)', secret: true },
 ];
+
+/** پیام ۴۱ — بند ۲: مقصد واریز به انتخاب ادمین/مدیر — حساب ملی یا مهر */
+function SettlementDestBlock({ values, setValues }: {
+  values: Record<string, string>;
+  setValues: (v: Record<string, string>) => void;
+}) {
+  const cur = (values.SETTLEMENT_DEST_BANK || 'MEHR').toUpperCase() === 'MELLI' ? 'MELLI' : 'MEHR';
+  return (
+    <div className="rounded-xl border p-3">
+      <p className="text-xs font-bold">مقصد واریز تسویه‌ها — به انتخاب ادمین/مدیر (پلن ۲٫۱)</p>
+      <p className="mt-1 text-[10px] text-muted-foreground leading-5">
+        واریزها (سهم همکار، حق معرف، خرید کالا و پیک، پاداش پله‌ای) به حساب انتخابی زیر واریز می‌شود.
+      </p>
+      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        {SG_BANK_ACCOUNTS.map((a) => {
+          const key = a.bank.includes('ملی') ? 'MELLI' : 'MEHR';
+          const sel = cur === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setValues({ ...values, SETTLEMENT_DEST_BANK: key })}
+              className={`rounded-lg border p-2.5 text-start text-[11px] leading-5 transition-colors ${sel ? 'border-primary bg-primary/5' : 'hover:bg-secondary'}`}
+            >
+              <p className="font-extrabold">{a.bank}{sel ? ' ✓' : ''}</p>
+              <p className="ltr-num" dir="ltr">{a.cardGrouped}</p>
+              <p className="ltr-num text-muted-foreground" dir="ltr">{a.shebaGrouped}</p>
+              <p className="text-[10px] text-muted-foreground">{a.purpose}</p>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** پیام ۴۱ — اشتراک چیزینی+: اهدا/ابطال با موبایل (پلن ۲٫۱) */
+function ChiziNiPlusBlock() {
+  const [mobile, setMobile] = useState('');
+  const [months, setMonths] = useState('1');
+  const [status, setStatus] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function call(action: 'grant' | 'revoke') {
+    if (!/^09\d{9}$/.test(mobile.trim())) { toast.error('موبایل معتبر نیست'); return; }
+    setBusy(true);
+    try {
+      const d = await post<{ ok: boolean; plus?: { expiresAt?: string } | null; months?: number; revoked?: boolean; customer?: string | null; granted?: boolean }>('/api/admin/chizini-plus', {
+        action, mobile: mobile.trim(), months: parseInt(months || '1', 10) || 1,
+      });
+      setStatus(action === 'grant'
+        ? `اشتراک ${faDigits(String(d.months ?? 1))} ماهه برای ${d.customer ?? mobile.trim()} فعال شد${d.plus?.expiresAt ? ` — تا ${formatJalaliTime(new Date(d.plus.expiresAt))}` : ''}`
+        : `اشتراک ${mobile.trim()} ابطال شد`);
+      toast.success(action === 'grant' ? 'چیزینی+ فعال شد' : 'چیزینی+ ابطال شد');
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'خطا');
+    } finally { setBusy(false); }
+  }
+
+  async function check() {
+    if (!/^09\d{9}$/.test(mobile.trim())) { toast.error('موبایل معتبر نیست'); return; }
+    setBusy(true);
+    try {
+      const d = await api<{ plus: { expiresAt: string } | null; customer: string | null }>(`/api/admin/chizini-plus?mobile=${encodeURIComponent(mobile.trim())}`);
+      setStatus(d.plus ? `فعال تا ${formatJalaliTime(new Date(d.plus.expiresAt))} — مشتری: ${d.customer ?? '—'}` : 'اشتراک فعالی یافت نشد');
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'خطا');
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <div className="rounded-xl border p-3">
+      <p className="text-xs font-bold">اشتراک چیزینی+ — فعال‌سازی/ابطال (پلن ۲٫۱)</p>
+      <p className="mt-1 text-[10px] text-muted-foreground leading-5">
+        ٪۵ تخفیف همیشگی + خنثی‌سازی ضریب‌های شب و تعطیل + گارانتی یک‌ماههٔ انجام مجدد + پشتیبانی اولویتدار. پرداخت اشتراک فعلاً کارت‌به‌کارت (دستمحور) است و از اینجا ثبت می‌شود.
+      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <Input dir="ltr" inputMode="numeric" className="ltr-num w-40" placeholder="09xxxxxxxxx" value={mobile} onChange={(e) => setMobile(e.target.value)} />
+        <Input dir="ltr" inputMode="numeric" className="ltr-num w-16" placeholder="ماه" value={months} onChange={(e) => setMonths(e.target.value.replace(/\D/g, ''))} />
+        <Button size="sm" className="h-8 font-bold" disabled={busy} onClick={() => call('grant')}>فعال‌سازی</Button>
+        <Button size="sm" variant="outline" className="h-8" disabled={busy} onClick={() => call('revoke')}>ابطال</Button>
+        <Button size="sm" variant="ghost" className="h-8" disabled={busy} onClick={check}>وضعیت</Button>
+      </div>
+      {status && <p className="mt-2 rounded-lg bg-secondary/50 px-2.5 py-1.5 text-[11px]">{status}</p>}
+    </div>
+  );
+}
 
 function SettingsTab() {
   const [values, setValues] = useState<Record<string, string> | null>(null);
@@ -556,6 +658,8 @@ function SettingsTab() {
         <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-6 text-amber-700 dark:text-amber-400">
           فقط مالک به این تب دسترسی دارد. مقادیر محرمانه (کارت‌ها/رمزها/کلیدها) هرگز به رابط عمومی نمی‌رود.
         </p>
+        <SettlementDestBlock values={values} setValues={setValues} />
+        <ChiziNiPlusBlock />
         <div className="grid gap-3 sm:grid-cols-2">
           {SETTING_FIELDS.map((f) => (
             <div key={f.key} className="space-y-1">

@@ -14,6 +14,8 @@ const schema = z.object({
   referralCode: z.string().trim().regex(/^\d{10}$/).optional().nullable(),
   customerNationalId: z.string().trim().regex(/^\d{10}$/).optional().nullable(),
   applyReferralDiscount: z.boolean().optional(),
+  care: z.boolean().optional(), // چیزینی کر اختیاری — پلن ۲٫۱
+  customerMobile: z.string().trim().regex(/^09\d{9}$/).optional().nullable(),
 });
 
 /** POST /api/quote — پیش‌فاکتور زندهٔ جادوگر سفارش (بدون ثبت) — پیام ۲۷ بازسازی
@@ -31,6 +33,8 @@ export async function POST(req: Request) {
       referralCode: parsed.data.referralCode,
       customerNationalId: parsed.data.customerNationalId,
       applyReferralDiscount: parsed.data.applyReferralDiscount ?? true,
+      care: parsed.data.care ?? false,
+      customerMobile: parsed.data.customerMobile ?? null,
     });
     return NextResponse.json({ quote: result.quote, referral: result.referral, loyalty: result.loyalty });
   } catch (e) {

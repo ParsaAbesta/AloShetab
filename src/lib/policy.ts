@@ -1,18 +1,18 @@
-// ─── پیام ۱۴ (v3.0): موتور سیاست قیمت — انبارها و فروشگاه‌ها ──
-// پلن جدید مالک (پلن ۳۳٪ حذف شد):
-//  ۱) «لیست بروزترین قیمت بروزترین انبارها» — برای هر کالا، تازه‌ترین قیمتِ
-//     هر انبار فعال ملاک است و فهرست کامل در میز محصولات نمایش داده می‌شود.
+// ─── پلن مالی ۲٫۱ (پیام ۴۱): موتور سیاست قیمت — فروشگاه‌های معتبر و انبارها ──
+//  ۱) «قیمت پایهٔ هر کالا = میانهٔ قیمت فروشگاه‌های معتبر» — تازه‌ترین استعلام هر
+//     فروشگاه فعال ملاک است و میانهٔ آن‌ها (نه بیشترین و نه کمترین) پایهٔ قیمت است؛
+//     بروزرسانی خودکار با نوسان بازار.
 //  ۲) «موجودی فقط از بروزترین موجودی انبارها» — عدد موجودی هر کالا فقط از
 //     تازه‌ترین استعلام انبار خوانده می‌شود؛ هرگز از رکوردهای کهنه.
-//  ۳) «خرید از پائین‌ قیمت‌ترین انبارها» — هدف خرید/تأمین = ارزان‌ترین انبار
-//     (بر مبنای قیمت توافقی در صورت وجود، وگرنه قیمت انبار).
-//  ۴) «فروش به قیمت گران‌ترین فروشگاه‌ها» — پایهٔ فروش هر کالا = بالاترین
-//     قیمت ارائه‌شدهٔ بین فروشگاه‌ها (دیجی‌کالا، اسنپ، ...).
-//  ۵) ساختار افزودنی پرداخت: سهم کارشناس ۱۶٫۵ تا ۲۰ درصد یا بیشتر +
-//     افزایش قیمت پلتفرم ۱۰ تا ۱۶٫۵ درصد — مجموع ۲۶٫۵ تا ۳۶٫۵٪ (یا بیشتر).
-//  ۶) «قیمت‌ها از بروزترین‌ها بروز شود» — تازه‌ترین استعلامِ هر مجموعه ملاک است
+//  ۳) «حاشیهٔ شفاف ۵ تا ۸٪» — قیمت فروش = میانهٔ مرجع × (۱ + حاشیه) — گرد به ۱٬۰۰۰
+//     تومان؛ بدون «زیر مرجع» و بدون گوه به بالا (روایت پلن ۱۹ حذف شد).
+//  ۴) تأمین (داخلی — محرمانه): هدف خرید/تأمین از انبارها در پنل ادمین نگه داشته می‌شود
+//     و هرگز در رابط عمومی نمایش داده نمی‌شود.
+//  ۵) «قیمت‌ها از بروزترین‌ها بروز شود» — تازه‌ترین استعلامِ هر مجموعه ملاک است
 //     و گیت تازگی (فقط بعد از ۱۴۰۵/۰۸/۱۰) در لایهٔ بالاتر اعمال می‌شود.
 // قیمت توافقی خرید (negotiatedPrice) محرمانه است و فقط در پنل ادمین نمایش داده می‌شود.
+
+import { getSettings } from '@/lib/settings';
 
 export type OfferSide = 'STORE' | 'WAREHOUSE';
 
@@ -38,22 +38,37 @@ export interface WarehousePriceLine {
 export interface OfferPolicy {
   storeCount: number; // تعداد فروشگاه‌های فعال
   warehouseCount: number; // تعداد انبارهای فعال
-  sellBase: number | null; // قیمت گران‌ترین فروشگاه — پایهٔ فروش
-  sellBaseStore: string | null;
-  buyTarget: number | null; // ارزان‌ترین انبار — پایهٔ خرید/تأمین (محرمانه)
+  medianRef: number | null; // میانهٔ قیمت فروشگاه‌های معتبر — مرجع پلن ۲٫۱
+  sellBase: number | null; // قیمت فروش = میانهٔ مرجع × (۱ + حاشیهٔ ۵–۸٪) — گرد ۱٬۰۰۰
+  sellBaseStore: string | null; // برچسب مرجع (میانهٔ N فروشگاه معتبر)
+  marginPct: number; // حاشیهٔ شفاف اعمال‌شده (٪) — باند ۵ تا ۸
+  storePrices: WarehousePriceLine[]; // لیست تازه‌ترین قیمت فروشگاه‌های معتبر (شفاف برای کاربر)
+  buyTarget: number | null; // هدف تأمین داخلی از انبارها (محرمانه — فقط ادمین)
   buyTargetStore: string | null;
-  margin: number | null; // sellBase − buyTarget — محرمانه داخلی ادمین
-  warehousePrices: WarehousePriceLine[]; // لیست بروزترین قیمت بروزترین انبارها (ارزان‌ترین اول)
+  margin: number | null; // اختلاف فروش و هدف تأمین — محرمانه داخلی ادمین
+  warehousePrices: WarehousePriceLine[]; // لیست قیمت انبارها (محرمانه — فقط پنل ادمین)
   freshestStock: number | null; // موجودی فقط از بروزترین انبار
   freshestStockWarehouse: string | null;
   freshestStockAt: string | null;
   freshestAt: string | null; // ISO تازه‌ترین استعلام
-  expertPct: number; // سهم کارشناس (۰٫۱۶۵ تا ۰٫۲+)
-  platformPct: number; // افزایش قیمت پلتفرم (۰٫۱ تا ۰٫۱۶۵)
-  markupPct: number; // جمع افزودنی پرداخت
 }
 
 const asTs = (v: Date | string): number => new Date(v).getTime();
+
+function medianOf(nums: number[]): number | null {
+  const a = nums.filter((n) => Number.isFinite(n) && n > 0).sort((x, y) => x - y);
+  if (!a.length) return null;
+  const mid = Math.floor(a.length / 2);
+ return a.length % 2 ? a[mid] : Math.round((a[mid - 1] + a[mid]) / 2);
+}
+
+async function goodsMarginPct(): Promise<number> {
+  const s = await getSettings();
+  return Math.min(
+    Math.max(parseFloat(s.GOODS_MARGIN_PCT || '6') || 6, parseFloat(s.GOODS_MARGIN_PCT_MIN || '5') || 5),
+    parseFloat(s.GOODS_MARGIN_PCT_MAX || '8') || 8,
+  );
+}
 
 /** بروزترین استعلامِ هر مجموعه (قیمت‌ها از بروزترین‌ها بروز شود) */
 function freshestPerSource(offers: OfferLike[], side: OfferSide): OfferLike[] {
@@ -67,31 +82,33 @@ function freshestPerSource(offers: OfferLike[], side: OfferSide): OfferLike[] {
   return [...per.values()];
 }
 
-/** سیاست v3 از روی پیشنهادهای فعال فروشگاه‌ها و انبارها */
-export function computeOfferPolicy(
+/** سیاست پلن ۲٫۱ از روی پیشنهادهای فعال فروشگاه‌ها و انبارها */
+export async function computeOfferPolicy(
   offers: OfferLike[],
-  opts?: { expertPct?: number; platformPct?: number }
-): OfferPolicy {
-  // پیش‌فرض پلن: کارشناس ۱۸٪ + پلتفرم ۱۲٪ (در بازه‌های مجاز پیام ۱۴)
-  const expertPct = Math.max(opts?.expertPct ?? 0.18, 0.165);
-  const platformPct = Math.min(Math.max(opts?.platformPct ?? 0.12, 0.1), 0.165);
+  opts?: { marginPct?: number }
+): Promise<OfferPolicy> {
+  const marginPct = opts?.marginPct ?? await goodsMarginPct();
   const empty: OfferPolicy = {
     storeCount: 0, warehouseCount: 0,
-    sellBase: null, sellBaseStore: null, buyTarget: null, buyTargetStore: null, margin: null,
+    medianRef: null, sellBase: null, sellBaseStore: null, marginPct,
+    storePrices: [], buyTarget: null, buyTargetStore: null, margin: null,
     warehousePrices: [], freshestStock: null, freshestStockWarehouse: null, freshestStockAt: null,
-    freshestAt: null, expertPct, platformPct, markupPct: expertPct + platformPct,
+    freshestAt: null,
   };
 
-  // ── فروش: بروزترین استعلام هر فروشگاه → گران‌ترین قیمت ارائه‌شده ──
+  // ── فروش (پلن ۲٫۱): بروزترین استعلام هر فروشگاه → میانهٔ قیمت‌های معتبر × (۱ + حاشیه) ──
   const stores = freshestPerSource(offers, 'STORE');
-  let sellBase = 0;
-  let sellBaseStore = '';
-  for (const o of stores) {
-    if (o.offeredPrice > sellBase) {
-      sellBase = o.offeredPrice;
-      sellBaseStore = o.storeName;
-    }
-  }
+  const storePrices: WarehousePriceLine[] = stores.map((o) => ({
+    name: o.storeName,
+    price: o.offeredPrice,
+    stockQty: o.stockQty ?? null,
+    fetchedAt: new Date(o.fetchedAt).toISOString(),
+    shamsi: (o as { shamsi?: string }).shamsi,
+  }));
+  storePrices.sort((a, b) => a.price - b.price);
+  const medianRef = medianOf(stores.map((o) => o.offeredPrice));
+  const sellBase = medianRef != null ? Math.max(1000, Math.round((medianRef * (1 + marginPct / 100)) / 1000) * 1000) : null;
+  const sellBaseStore = medianRef != null ? `میانهٔ ${stores.length} فروشگاه معتبر` : null;
 
   // ── خرید: بروزترین استعلام هر انبار → ارزان‌ترین قیمت (توافقی اگر ثبت شده) ──
   const warehouses = freshestPerSource(offers, 'WAREHOUSE');
@@ -111,7 +128,7 @@ export function computeOfferPolicy(
       buyTargetStore = o.storeName;
     }
   }
-  warehousePrices.sort((a, b) => a.price - b.price); // ارزان‌ترین انبار اول
+  warehousePrices.sort((a, b) => a.price - b.price); // ترتیب هدف تأمین داخلی (محرمانه)
 
   // ── موجودی: فقط از بروزترین استعلام انبار (مستقل از ارزان‌ترین قیمت) ──
   let freshestStock: number | null = null;
@@ -138,14 +155,16 @@ export function computeOfferPolicy(
   return {
     storeCount: stores.length,
     warehouseCount: warehouses.length,
-    sellBase: sellBase || null,
-    sellBaseStore: sellBaseStore || null,
+    medianRef,
+    sellBase,
+    sellBaseStore,
+    marginPct,
+    storePrices,
     buyTarget: Number.isFinite(buyTarget) ? buyTarget : null,
     buyTargetStore: buyTargetStore || null,
-    margin: Number.isFinite(buyTarget) ? sellBase - buyTarget : null,
+    margin: Number.isFinite(buyTarget) && sellBase != null ? sellBase - buyTarget : null,
     warehousePrices,
     freshestStock, freshestStockWarehouse, freshestStockAt,
     freshestAt,
-    expertPct, platformPct, markupPct: expertPct + platformPct,
   };
 }

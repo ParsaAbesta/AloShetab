@@ -30,9 +30,7 @@ export async function GET(req: Request) {
   });
 
   const s = await getSettings();
-  const expertPct = Math.max((parseFloat(s.EXPERT_SHARE_PCT) || 18) / 100, 0.165);
-  const platformPct = Math.min(Math.max((parseFloat(s.PLATFORM_MARGIN_PCT) || 12) / 100, 0.1), 0.165);
-  const policy = computeOfferPolicy(
+  const policy = await computeOfferPolicy(
     offers.map((o) => ({
       side: (o.side as 'STORE' | 'WAREHOUSE') ?? 'STORE',
       offeredPrice: o.offeredPrice,
@@ -41,8 +39,7 @@ export async function GET(req: Request) {
       storeName: o.storeName,
       fetchedAt: o.fetchedAt,
       active: o.active,
-    })),
-    { expertPct, platformPct }
+    }))
   );
 
   const stores = await db.store.findMany({ where: { active: true }, select: { id: true, nameFa: true, feedType: true } });
@@ -131,9 +128,7 @@ export async function POST(req: Request) {
     // پایهٔ خرید/تأمین = ارزان‌ترین انبار (محرمانه)؛ افزودنی پرداخت = کارشناس + پلتفرم.
     const s = await getSettings();
     const offers = await db.productOffer.findMany({ where: { productId: apply.data.productId, active: true } });
-    const expertPct = Math.max((parseFloat(s.EXPERT_SHARE_PCT) || 18) / 100, 0.165);
-    const platformPct = Math.min(Math.max((parseFloat(s.PLATFORM_MARGIN_PCT) || 12) / 100, 0.1), 0.165);
-    const policy = computeOfferPolicy(
+    const policy = await computeOfferPolicy(
       offers.map((o) => ({
         side: (o.side as 'STORE' | 'WAREHOUSE') ?? 'STORE',
         offeredPrice: o.offeredPrice,
@@ -142,8 +137,7 @@ export async function POST(req: Request) {
         storeName: o.storeName,
         fetchedAt: o.fetchedAt,
         active: o.active,
-      })),
-      { expertPct, platformPct }
+      }))
     );
     if (policy.storeCount === 0 || !policy.sellBase) {
       return NextResponse.json({ error: 'NO_OFFERS', message: 'هیچ پیشنهاد فعالی از فروشگاه‌ها برای این کالا ثبت نشده است — پایهٔ فروش لازم است' }, { status: 409 });
@@ -186,7 +180,7 @@ export async function POST(req: Request) {
         appliedAt: new Date(),
       },
     });
-    await logActivity('ADMIN', `اعمال پلن v3 روی ${updated.nameFa}`, `پایهٔ فروش: ${sellBase.toLocaleString('fa-IR')} | خرید از: ${policy.buyTargetStore ?? '—'} | افزودنی پرداخت: کارشناس ${(policy.expertPct * 100).toLocaleString('fa-IR')}٪ + پلتفرم ${(policy.platformPct * 100).toLocaleString('fa-IR')}٪${stockNote}`);
+    await logActivity('ADMIN', `اعمال پلن ۲٫۱ روی ${updated.nameFa}`, `پایهٔ فروش: ${sellBase.toLocaleString('fa-IR')} تومان (میانهٔ ${policy.storeCount} فروشگاه معتبر + حاشیهٔ ${policy.marginPct}٪) | هدف تأمین داخلی: ${policy.buyTargetStore ?? '—'}${stockNote}`);
     return NextResponse.json({ ok: true, product: updated, policy: { ...policy, sellBase } });
   }
 

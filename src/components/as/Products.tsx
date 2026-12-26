@@ -77,7 +77,7 @@ interface OrderResult {
   loyaltyTierFa?: string;
   loyaltyPct?: number;
   loyaltyAmount?: number;
-  discountSrc?: 'REFERRAL' | 'LOYALTY_CUSTOMER' | 'LOYALTY_PARTNER' | 'NONE';
+  discountSrc?: 'REFERRAL' | 'LOYALTY' | 'PLUS' | 'NONE';
   leadTimeDays: string;
   paySheba: boolean;
   sheba: string | null;
@@ -105,6 +105,8 @@ function OrderDialog({ p, lang, minInvoice, onClose }: { p: ProductLite; lang: '
   const [unit, setUnit] = useState('');
   const [postalCode, setPostalCode] = useState('');
   const [addons, setAddons] = useState<Record<string, boolean>>({});
+  // پیام ۴۱ — چیزینی کر کالا: تعویض ۷ روزه، اختیاری ٪۱ (پلن ۲٫۱)
+  const [care, setCare] = useState(false);
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<OrderResult | null>(null);
@@ -149,6 +151,7 @@ function OrderDialog({ p, lang, minInvoice, onClose }: { p: ProductLite; lang: '
         body: JSON.stringify({
           productKey: p.key,
           qty,
+          care,
           fullName: fullName.trim(),
           mobile: mobile.trim(),
           address: address.trim(),
@@ -311,6 +314,14 @@ function OrderDialog({ p, lang, minInvoice, onClose }: { p: ProductLite; lang: '
             </div>
           </div>
 
+          {/* چیزینی کر کالا (پلن ۲٫۱) — تعویض ۷ روزه با تحویل و بازبینی ۴۸ ساعته */}
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3">
+            <Checkbox id="chizini-care" checked={care} onCheckedChange={(v) => setCare(!!v)} />
+            <label htmlFor="chizini-care" className="flex-1 cursor-pointer text-sm">
+              <b>{fa ? 'چیزینی کر کالا (اختیاری — ٪۱)' : 'ChiziNi Care (optional — 1%)'}</b>
+              <span className="block text-[11px] text-muted-foreground">{fa ? 'تحویل + بازبینی ۴۸ ساعته + تعویض ۷ روزه' : 'Delivery + 48h inspection + 7-day replacement'}</span>
+            </label>
+          </div>
           {/* سفارش خدمات کنار خرید */}
           <div className="space-y-2 rounded-xl border border-primary/25 p-3">
             <Label className="flex items-center gap-1.5">

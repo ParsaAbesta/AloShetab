@@ -1,17 +1,17 @@
 import { NextResponse } from 'next/server';
+import { pspConfig, pspStart, pspVerify, pspLabel } from '@/lib/psp';
 
 export const dynamic = 'force-dynamic';
 
-// ─── تست درگاه پرداخت — ۱٬۰۰۰ تومان (تسک ۸) ─────────────────────────────────
-// قرارداد /api/payments (خوانده‌شده از سورس) این‌گونه است:
-//   • action=init نیازمند سفارش واقعی با کد CN-\d{6} + موبایل مشتری + وضعیت
-//     PENDING_PAYMENT است و Payment.orderId هم NOT NULL (FK به Order) — بنابراین
-//     ساختن پرداخت آزمایشی در دیتابیس، یا ناممکن است یا سفارش واقعی می‌آلود.
-//   • درگاه نیز «ریدایرکت خارجی» ندارد؛ شبیه‌سازی شاپرک/شتاب داخل اپ است.
-// پس این مسیر، همان چرخهٔ init → gateway-confirm → gateway-fail را با همان
-// قواعد اعتبارسنجی و فرمول RRN، به‌صورت کم‌حجم و بدون هیچ نوشتن در دیتابیس
-// شبیه‌سازی می‌کند (رجیستری درون‌حافظه با انقضا و سقف تعداد). هیچ راز یا
-// کلیدی اینجا هاردکد نمی‌شود؛ مبلغ ثابت آزمایشی ۱٬۰۰۰ تومان است.
+// ─── تست درگاه پرداخت واقعی — ۱٬۰۰۰ تومان (پیام ۴۱ — پلن مالی ۲٫۱) ──────────
+// به درخواست مالک، اپلیکیشن تست درگاه هم از «درگاه واقعی» عبور می‌کند:
+//   action=start  → ساخت تراکنش آزمایشی + ریدایرکت به درگاه PSP (zibal/zarinpal)
+//   GET callback  → verify سمت سرور + ریدایرکت به /pay-test?pay=ok|fail&rrn=…
+//   action=status → پیگیری وضعیت با testPay
+// مبلغ ثابت آزمایشی ۱٬۰۰۰ تومان است؛ با مرچنت آزمایشی پیش‌فرض «zibal» چرخهٔ
+// واقعی درگاه (request/start/callback/verify) بدون واریز واقعی طی می‌شود و
+// با مرچنت مالک در env، همان مسیر مالیِ واقعی می‌شود. رجیستری درون‌حافظه فقط
+// برای سقف/آمار است — مرجع قطعی وضعیت، verify سمت PSP است.
 
 const TEST_AMOUNT = 1000; // تومان — فقط مبلغ آزمایشی
 const MAX_PENDING = 50; // سقف تراکنش‌های هم‌زمان آزمایشی
@@ -21,13 +21,11 @@ interface TestPayment {
   id: string;
   amount: number;
   status: 'PENDING' | 'SUCCESS' | 'FAILED';
-  cardMask?: string;
   rrn?: string;
   createdAt: number;
   confirmedAt?: number;
 }
 
-/** رجیستری درون‌حافظه — مخصوص نسخهٔ تست؛ دادهٔ واقعی ذخیره نمی‌شود */
 const registry = new Map<string, TestPayment>();
 
 function sweep() {
@@ -37,23 +35,49 @@ function sweep() {
   }
 }
 
-function newId(prefix: string): string {
-  return `${prefix}-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
+function newId(): string {
+  return `TESTPAY-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
 }
 
-/** ماسک کارت — دقیقاً مثل مسیر اصلی پرداخت (****-4550) */
-function maskCard(card: string): string {
-  const d = card.replace(/\D/g, '');
-  return d.length >= 4 ? `****-${d.slice(-4)}` : '****';
+function originOf(req: Request): string {
+  const proto = req.headers.get('x-forwarded-proto') || 'https';
+  const host = req.headers.get('x-forwarded-host') || req.headers.get('host');
+  return host ? `${proto}://${host}` : new URL(req.url).origin;
+}
+
+/** GET /api/pay-test/callback?testPay=…&trackId=… — verify قطعی و ریدایرکت به صفحهٔ تست */
+export async function GET(req: Request) {
+  const u = new URL(req.url);
+  const testPay = (u.searchParams.get('testPay') || '').trim();
+  const token = (u.searchParams.get('trackId') || u.searchParams.get('Authority') || '').trim();
+  const base = originOf(req);
+  const back = (pay: 'ok' | 'fail', extra: Record<string, string>) =>
+    NextResponse.redirect(`${base}/pay-test?pay=${pay}&${new URLSearchParams(extra).toString()}`, { status: 302 });
+
+  const cfg = pspConfig();
+  if (!cfg) return back('fail', { reason: 'PSP_NOT_CONFIGURED' });
+  const p = testPay ? registry.get(testPay) : undefined;
+  if (!p) return back('fail', { reason: 'NOT_FOUND' });
+  if (p.status === 'SUCCESS') {
+    return back('ok', { rrn: p.rrn ?? '', pid: p.id, psp: cfg.provider, test: cfg.isTest ? '1' : '0' });
+  }
+  if (!token) return back('fail', { reason: 'MISSING_TOKEN', pid: p.id });
+
+  const v = await pspVerify({ cfg, amountToman: p.amount, token });
+  if (!v.ok) {
+    if (p.status === 'PENDING') p.status = 'FAILED';
+    return back('fail', { reason: 'VERIFY_FAILED', pid: p.id });
+  }
+  p.status = 'SUCCESS';
+  p.rrn = v.refId;
+  p.confirmedAt = Date.now();
+  return back('ok', { rrn: v.refId, pid: p.id, psp: cfg.provider, test: cfg.isTest ? '1' : '0' });
 }
 
 /**
  * POST /api/pay-test
- *   { action: 'init' }                                   → { ok, paymentId, amount, test, redirectUrl: null }
- *   { action: 'gateway-confirm', paymentId, cardNumber,
- *     pin2, otp }                                        → { ok, rrn, amount, cardMask, test }
- *   { action: 'gateway-fail', paymentId }                → { ok, status }
- *   { action: 'status', paymentId }                      → { ok, payment }
+ *   { action: 'start' }              → { ok, testPay, amount, redirectUrl, psp, pspTest, label }
+ *   { action: 'status', testPay }    → { ok, payment }
  */
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
@@ -63,72 +87,47 @@ export async function POST(req: Request) {
   sweep();
 
   const action = String(body.action ?? '');
+  const cfg = pspConfig();
 
-  // ─── init: آغاز پرداخت آزمایشی ۱٬۰۰۰ تومانی ───
-  if (action === 'init') {
+  // ─── start: آغاز پرداخت واقعی ۱٬۰۰۰ تومانی — ریدایرکت به درگاه ───
+  if (action === 'start') {
+    if (!cfg) {
+      return NextResponse.json({ error: 'PSP_NOT_CONFIGURED', message: 'درگاه واقعی هنوز کانفیگ نشده است' }, { status: 503 });
+    }
     const pending = [...registry.values()].filter((p) => p.status === 'PENDING').length;
     if (pending >= MAX_PENDING) {
       return NextResponse.json({ error: 'TOO_MANY', message: 'تعداد تراکنش‌های آزمایشی در انتظار بیش از حد مجاز است' }, { status: 429 });
     }
-    const p: TestPayment = {
-      id: newId('TESTPAY'),
-      amount: TEST_AMOUNT,
-      status: 'PENDING',
-      createdAt: Date.now(),
-    };
+    const p: TestPayment = { id: newId(), amount: TEST_AMOUNT, status: 'PENDING', createdAt: Date.now() };
     registry.set(p.id, p);
-    // توجه: درگاه این پروژه ریدایرکت خارجی ندارد (شبیه‌سازی داخل اپ)؛
-    // صفحهٔ تست، چرخهٔ درگاه را با همین paymentId داخل صفحه ادامه می‌دهد.
-    return NextResponse.json({ ok: true, test: true, paymentId: p.id, amount: p.amount, redirectUrl: null });
-  }
-
-  // ─── gateway-confirm: شبیه‌سازی تأیید شاپرک ───
-  if (action === 'gateway-confirm') {
-    const paymentId = String(body.paymentId ?? '');
-    const cardNumber = String(body.cardNumber ?? '');
-    const pin2 = String(body.pin2 ?? '');
-    const otp = String(body.otp ?? '');
-    // همان قواعد اعتبارسنجی مسیر اصلی:
-    if (!paymentId || paymentId.length < 5) {
-      return NextResponse.json({ error: 'NOT_FOUND', message: 'تراکنش یافت نشد' }, { status: 404 });
+    try {
+      const cb = `${originOf(req)}/api/pay-test/callback?testPay=${encodeURIComponent(p.id)}`;
+      const started = await pspStart({
+        cfg,
+        amountToman: p.amount,
+        callbackUrl: cb,
+        description: 'تست درگاه پرداخت — چیزینی (۱٬۰۰۰ تومان)',
+        orderId: p.id,
+      });
+      return NextResponse.json({
+        ok: true, test: true, testPay: p.id, amount: p.amount,
+        redirectUrl: started.redirectUrl, psp: cfg.provider, pspTest: cfg.isTest, label: pspLabel(cfg),
+      });
+    } catch (err) {
+      p.status = 'FAILED';
+      return NextResponse.json({ error: 'PSP_START_FAILED', message: 'ارتباط با درگاه پرداخت ناموفق بود — چند لحظه بعد تلاش کنید' }, { status: 502 });
     }
-    if (!/^\d{16}$/.test(cardNumber) || pin2.trim().length < 4 || !(otp.trim().length >= 4 && otp.trim().length <= 8)) {
-      return NextResponse.json({ error: 'INVALID_FIELDS', message: 'فیلدهای کارت/رمز/OTP نامعتبر است' }, { status: 400 });
-    }
-    const p = registry.get(paymentId);
-    if (!p) return NextResponse.json({ error: 'NOT_FOUND', message: 'تراکنش یافت نشد' }, { status: 404 });
-    if (p.status === 'SUCCESS') {
-      return NextResponse.json({ ok: true, test: true, rrn: p.rrn ?? '', amount: p.amount, cardMask: p.cardMask });
-    }
-    if (p.status !== 'PENDING') {
-      return NextResponse.json({ error: 'NOT_PAYABLE', message: 'این تراکنش در وضعیت قابل پرداخت نیست' }, { status: 400 });
-    }
-    // همان فرمول RRN مسیر اصلی (شبیه‌سازی شبکهٔ شاپرک)
-    const rrn = String(Math.floor(100000000000 + Math.random() * 899999999999));
-    p.status = 'SUCCESS';
-    p.rrn = rrn;
-    p.cardMask = maskCard(cardNumber);
-    p.confirmedAt = Date.now();
-    return NextResponse.json({ ok: true, test: true, rrn, amount: p.amount, cardMask: p.cardMask, paymentId: p.id });
-  }
-
-  // ─── gateway-fail: ثبت شکست تراکنش آزمایشی ───
-  if (action === 'gateway-fail') {
-    const paymentId = String(body.paymentId ?? '');
-    const p = registry.get(paymentId);
-    if (p && p.status === 'PENDING') p.status = 'FAILED';
-    return NextResponse.json({ ok: true, test: true, status: p?.status ?? 'UNKNOWN' });
   }
 
   // ─── status: پیگیری وضعیت تراکنش آزمایشی ───
   if (action === 'status') {
-    const paymentId = String(body.paymentId ?? '');
-    const p = registry.get(paymentId);
+    const testPay = String(body.testPay ?? '');
+    const p = registry.get(testPay);
     if (!p) return NextResponse.json({ error: 'NOT_FOUND', message: 'تراکنش یافت نشد' }, { status: 404 });
     return NextResponse.json({
       ok: true,
       test: true,
-      payment: { id: p.id, amount: p.amount, status: p.status, rrn: p.rrn ?? null, cardMask: p.cardMask ?? null, createdAt: p.createdAt, confirmedAt: p.confirmedAt ?? null },
+      payment: { id: p.id, amount: p.amount, status: p.status, rrn: p.rrn ?? null, createdAt: p.createdAt, confirmedAt: p.confirmedAt ?? null },
     });
   }
 

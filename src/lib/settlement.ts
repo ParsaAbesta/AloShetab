@@ -1,14 +1,16 @@
-// ─── پلن ۱۹ (۱۴۰۵/۰۹/۲۷): تسویهٔ خودکار تراکنشی — «پلن جدید تقسیم سهم» + پاداش دوره‌ای معرف
+// ─── پلن مالی ۲٫۱ (۱۴۰۵/۱۰/۰۵ — پیام ۴۱): تسویهٔ خودکار تراکنشی ────────────────
 // تسویهٔ خدمات فقط پس از رضایت مشتری (Rating) و برای سفارش DONE؛ همه در یک تراکنش.
-// پلن ۱۹: سهم همکار انجام‌دهنده = ۶۶٪ مبلغ کل دریافتی → بانک مهر؛
-// سود خالص چیزی‌نی = ۳۴٪؛ حق معرف = ۵۰٪ سود خالص در «هر» خرید معرفی‌شده → از سهم شرکت کسر می‌شود.
-// کالا: سود خالص = فروش − خرید انبار − پیک؛ حق معرف = ۵۰٪ آن سود.
+// پلن ۲٫۱: سهم همکار انجام‌دهنده = ۶۷٪ مبلغ کل دریافتی؛ سود کل چیزینی = ۳۳٪؛
+// حق معرف = ۴۰٪ سود چیزینی در «هر» خرید معرفی‌شده؛ پاداش پلهای مشتری (هر ۳ میلیارد
+// خرید تجمعی → ۳۰ میلیون اعتبار). واریزها به حساب «ملی یا مهر» به انتخاب ادمین/مدیر
+// (تنظیم SETTLEMENT_DEST_BANK) انجام می‌شود.
 // محرمانگی: مبالغ سهم‌ها فقط در دیتابیس + بدنهٔ گزارش ایمیل بک‌اند می‌ماند؛
 // در پاسخ‌های API هرگز برنمی‌گردند (مسیر admin/reports خطوط مبالغ سهم را ماسک می‌کند).
 import { db } from '@/lib/db';
 import { getSettings } from '@/lib/settings';
-import { plan19SettingsFromRecord, settleServices19, settleGoods19 } from '@/lib/plan19';
+import { plan19SettingsFromRecord, settleServices19, settleGoods19, settlementDestFromRecord } from '@/lib/plan19';
 import { applyPeriodicBonusAtSettlement } from '@/lib/bonus';
+import { checkStepReward } from '@/lib/stepReward';
 import { queueReport, logActivity } from '@/lib/reports';
 import { formatJalaliTime } from '@/lib/jalali';
 
@@ -68,11 +70,15 @@ export async function settleOrder(orderId: string): Promise<{ ok: boolean; reaso
   // پاداش سقف‌دار دوره‌ای معرف (هر ۵ فاکتور → ۵۰۰ هزار تومان؛ انتقال از ملی به مهر)
   const bonus = await applyPeriodicBonusAtSettlement(order.referralCode ?? order.partnerCode, settle.company);
 
+  // پاداش پلهای مشتری (پلن ۲٫۱): هر ۳ میلیارد خرید تجمعی → ۳۰ میلیون اعتبار کیف پولی
+  await checkStepReward({ mobile: order.customer.mobile, nationalId: order.customer.nationalId });
+
+  const dest = settlementDestFromRecord(s);
   const routingNote = [
-    `بانک مهر (سهم همکار انجام‌دهنده — ۶۶٪ مبلغ کل دریافتی): ${settle.performer.toLocaleString('fa-IR')} تومان`,
-    referred ? `حق معرف (۵۰٪ سود خالص چیزی‌نی): ${settle.referrer.toLocaleString('fa-IR')} تومان` : 'بدون معرف',
-    `سود خالص چیزی‌نی — ۳۴٪ مبلغ کل دریافتی منهای حق معرف → بانک ملی: ${Math.max(0, bonus.melliAmount).toLocaleString('fa-IR')} تومان`,
-    bonus.triggered ? `⚡ پاداش دوره‌ای معرف در همین تسویه تریگر شد (${bonus.bonusDue.toLocaleString('fa-IR')} تومان)` : '',
+    `سهم همکار انجام‌دهنده (۶۷٪ مبلغ کل دریافتی — پلن ۲٫۱): ${settle.performer.toLocaleString('fa-IR')} تومان`,
+    referred ? `حق معرف (۴۰٪ سود چیزینی — پلن ۲٫۱): ${settle.referrer.toLocaleString('fa-IR')} تومان` : 'بدون معرف',
+    `سود کل چیزینی (۳۳٪ منهای حق معرف): ${Math.max(0, bonus.melliAmount).toLocaleString('fa-IR')} تومان`,
+    `مقصد واریز (به انتخاب ادمین/مدیر): ${dest.account.bank} — کارت ${dest.account.cardGrouped}`, bonus.triggered ? `⚡ پاداش دوره‌ای معرف در همین تسویه تریگر شد (${bonus.bonusDue.toLocaleString('fa-IR')} تومان)` : '',
     bonus.debtLeft > 0 ? `بدهی پاداش تأمین‌نشدهٔ شرکت: ${bonus.debtLeft.toLocaleString('fa-IR')} تومان` : '',
   ].filter(Boolean).join('\n');
 
@@ -92,7 +98,7 @@ export async function settleOrder(orderId: string): Promise<{ ok: boolean; reaso
   return { ok: true };
 }
 
-/** تسویهٔ حق معرف کالا هنگام تحویل — پلن ۱۹: حق معرف = ۵۰٪ سود خالص کالا در هر خرید معرفی‌شده */
+/** تسویهٔ حق معرف کالا هنگام تحویل — پلن ۲٫۱: حق معرف = ۴۰٪ سود چیزینی در هر خرید معرفی‌شده */
 export async function settleProductDelivery(productOrderId: string): Promise<{ ok: boolean; reason?: string }> {
   const po = await db.productOrder.findUnique({ where: { id: productOrderId } });
   if (!po) return { ok: false, reason: 'NOT_FOUND' };
@@ -104,13 +110,13 @@ export async function settleProductDelivery(productOrderId: string): Promise<{ o
   }
   if (!po.referrerCode && !po.partnerCode) return { ok: true }; // بدون معرف — حق معرفی وجود ندارد
 
-  // خرید از ارزان‌ترین انبار در لحظهٔ ثبت سفارش ذخیره شده است؛ اگر ثبت نشده باشد،
+  // خرید از میانهٔ مرجع در لحظهٔ ثبت سفارش ذخیره شده است؛ اگر ثبت نشده باشد،
   // برای جلوگیری از پورسانت اشتباه، تسویه متوقف و در گزارش اعلام می‌شود.
   if (po.purchaseAmount <= 0) {
     await queueReport(
       'REFERRAL',
       `تسویهٔ پورسانت کالای ${po.code} متوقف شد`,
-      `قیمت خرید انبار برای سفارش ${po.code} ثبت نشده است — قبل از واریز پورسانت، purchaseAmount را کامل کنید.`
+      `قیمت مرجع (میانهٔ فروشگاه‌های معتبر) برای سفارش ${po.code} ثبت نشده است — قبل از واریز پورسانت، purchaseAmount را کامل کنید.`
     );
     return { ok: false, reason: 'PURCHASE_UNKNOWN' };
   }
@@ -141,15 +147,18 @@ export async function settleProductDelivery(productOrderId: string): Promise<{ o
   });
   // پاداش سقف‌دار دوره‌ای معرف (هر ۵ فاکتور → ۵۰۰ هزار تومان؛ انتقال از ملی به مهر)
   const bonus = await applyPeriodicBonusAtSettlement(po.referrerCode ?? po.partnerCode, settle.company);
+  // پاداش پلهای مشتری (پلن ۲٫۱) — پس از تحویل کالا
+  await checkStepReward({ mobile: po.mobile, nationalId: null });
+  const destG = settlementDestFromRecord(s);
   await queueReport(
     'REFERRAL',
     `حق معرف کالای ${po.code} تسویه شد`,
     [
       `سفارش کالا: ${po.code} | معرف: ${po.partnerCode ?? po.referrerCode}`,
-      `سود خالص چیزی‌نی از کالا (فروش − خرید انبار − پیک): ${settle.profit.toLocaleString('fa-IR')} تومان`,
-      `حق معرف (۵۰٪ سود خالص کالا): ${settle.referrer.toLocaleString('fa-IR')} تومان`,
-      `سود خالص چیزی‌نی → بانک ملی: ${Math.max(0, bonus.melliAmount).toLocaleString('fa-IR')} تومان`,
-      bonus.debtLeft > 0 ? `بدهی پاداش تأمین‌نشده: ${bonus.debtLeft.toLocaleString('fa-IR')} تومان` : '',
+      `سود چیزینی از کالا (فروش − میانهٔ مرجع − ارسال — پلن ۲٫۱): ${settle.profit.toLocaleString('fa-IR')} تومان`,
+      `حق معرف (۴۰٪ سود چیزینی): ${settle.referrer.toLocaleString('fa-IR')} تومان`,
+      `سود نهایی چیزینی: ${Math.max(0, bonus.melliAmount).toLocaleString('fa-IR')} تومان`,
+      `مقصد واریز (به انتخاب ادمین/مدیر): ${destG.account.bank} — کارت ${destG.account.cardGrouped}`, bonus.debtLeft > 0 ? `بدهی پاداش تأمین‌نشده: ${bonus.debtLeft.toLocaleString('fa-IR')} تومان` : '',
       `زمان: ${formatJalaliTime(now)}`,
     ].filter(Boolean).join('\n')
   );

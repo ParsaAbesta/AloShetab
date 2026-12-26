@@ -6,6 +6,7 @@ import { computeOfferPolicy } from '@/lib/policy';
 import { freshCutoffJalaliKey, courierFeeFor, goodsSellBase } from '@/lib/inventory';
 import { isFirstInvoiceAnyDesk } from '@/lib/referral';
 import { loyaltyFor, pickDiscountAmount, LOYALTY_LABELS } from '@/lib/loyalty';
+import { plusRecordFor, plusPctFromRecord } from '@/lib/plus';
 import { queueReport, logActivity } from '@/lib/reports';
 import { formatJalaliTime } from '@/lib/jalali';
 import { HEAVY_GOODS_CATEGORIES, MIZKALA_PUBLIC_ENABLE } from '@/lib/constants';
@@ -34,6 +35,7 @@ const schema = z.object({
   })).max(8).optional(),
   notes: z.string().trim().max(2000).optional().nullable(),
   referrerCode: z.string().trim().min(4).max(40).optional().nullable(), // کد ملی معرف یا کد معرف همکار/معرف (v1.1)
+  care: z.boolean().optional(), // چیزینی کر کالا — تعویض ۷ روزه، اختیاری ۱٪ (پلن ۲٫۱)
 });
 
 const toThousands = (v: number) => Math.round(v / 1000) * 1000;
@@ -64,16 +66,13 @@ export async function POST(req: Request) {
   const shebaThreshold = parseInt(s.SHEBA_THRESHOLD || minInvoice.toString(), 10) || minInvoice;
   const courierSmall = parseInt(s.COURIER_FEE_SMALL || '250000', 10) || 250000;
   const courierHeavy = parseInt(s.COURIER_FEE_HEAVY || '750000', 10) || 750000;
-  const expertPct = Math.max((parseFloat(s.EXPERT_SHARE_PCT) || 18) / 100, 0.165);
-  const platformPct = Math.min(Math.max((parseFloat(s.PLATFORM_MARGIN_PCT) || 12) / 100, 0.1), 0.165);
   const cutoff = freshCutoffJalaliKey(s.PRICE_FRESH_FROM);
-  // پلن ۱۹: فروش کالا = مرجع بازار − ۱٬۰۰۰ تومان (فقط افزایش)
-  const undercut = Math.max(0, parseInt(s.GOODS_MARKET_UNDERCUT || '1000', 10) || 1000);
+  // پلن ۲٫۱: فروش کالا = میانهٔ فروشگاه‌های معتبر + حاشیهٔ شفاف ۵–۸٪
 
   // پایهٔ فروش — همان موتور میز کالا (پلن ۱۹: مرجع بازار − ۱٬۰۰۰ تومان، فقط افزایش؛
   // در نبود مرجع معتبر، قیمت ثبت‌شده) — هم‌روال با فهرست عمومی /api/products
   const offers = await db.productOffer.findMany({ where: { productId: product.id, active: true } });
-  const policy = computeOfferPolicy(
+  const policy = await computeOfferPolicy(
     offers.map((o) => ({
       side: (o.side as 'STORE' | 'WAREHOUSE') ?? 'STORE',
       offeredPrice: o.offeredPrice,
@@ -83,26 +82,25 @@ export async function POST(req: Request) {
       fetchedAt: o.fetchedAt,
       active: o.active,
       shamsi: o.fetchedShamsi,
-    })),
-    { expertPct, platformPct }
+    }))
   );
-  const gsb = goodsSellBase({ price: product.price, refPrice: product.refPrice, priceDate: product.priceDate }, policy, cutoff, undercut);
+  const gsb = await goodsSellBase({ price: product.price, refPrice: product.refPrice, priceDate: product.priceDate }, policy, cutoff);
   const sellBase = gsb.base;
 
-  // محاسبات صفحهٔ پرداخت — همان گردکردن کلاینت (هزار تومانی) برای هم‌خوانی کامل
+  // محاسبات صفحهٔ پرداخت — پلن ۲٫۱: قیمت فروش = میانهٔ مرجع + حاشیهٔ شفاف (همان sellBase)؛
+  // هیچ افزودنی کارشناس/پلتفرم جداگانه روی کالا ندارد؛ پوشش پایه (گارانتی سازنده و حقوق قانونی) رایگان است؛
+  // چیزینی کر کالا اختیاری با ۱٪ است (CARE_GOODS_PCT).
   const goodsTotal = sellBase * d.qty;
-  const expertShareAmount = toThousands(goodsTotal * expertPct);
-  const platformMarginAmount = toThousands(goodsTotal * platformPct);
-  // ─── هزینهٔ گارانتی کالا — درخواست مالک (۱۴۰۵/۰۹/۲۵): ۳٪ پایهٔ فروش، هزارتومانی — روی مبلغ افزوده می‌شود ───
-  const warrantyFee = toThousands(goodsTotal * 0.03);
-  const markupAmount = expertShareAmount + platformMarginAmount + warrantyFee;
+  const careGoodsPct = Math.min(Math.max(parseFloat(s.CARE_GOODS_PCT || '1') || 1, 0), 100);
+  const careFee = d.care === true ? toThousands((goodsTotal * careGoodsPct) / 100) : 0;
+  const markupAmount = careFee;
   const courierFee = courierFeeFor(product.category, product.section, courierSmall, courierHeavy);
   const servicesTotal = (d.serviceItems ?? []).reduce((sum, i) => sum + i.price * i.qty, 0);
 
-  // ─── وفاداری v1.0 + پلن ۱۹: کد معرف در هر سفارش ثبت می‌شود (حق معرف = ۵۰٪ سود خالص)؛
-  // «تخفیف ۲۰۰٬۰۰۰ تومانی» فقط خرید اول؛ باقی تخفیف‌ها نسبت به خریدهای مشتری (سقف‌های وفاداری).
-  // تخفیف وفاداری فقط روی (کالا + افزودنی) اعمال می‌شود؛ پیک و خدمات کنار خرید مشمول تخفیف نیستند.
-  // جمع تخفیف معرف و وفاداری ممنوع است — فقط بزرگ‌ترِ دو مقدار فاکتور می‌بیند.
+  // ─── پلن ۲٫۱: کد معرف در هر سفارش ثبت می‌شود (حق معرف = ۴۰٪ سود چیزینی)؛
+  // «تخفیف ۲۰۰٬۰۰۰ تومانی» فقط خرید اول؛ سایر تخفیف‌ها از نردبان وفاداری (برنزی→همکار).
+  // تخفیف فقط روی (کالا + افزودنی) اعمال می‌شود؛ پیک و خدمات کنار خرید مشمول تخفیف نیستند.
+  // تخفیف‌ها جمع نمی‌شوند — بزرگ‌ترینِ (معرف | وفاداری | چیزینی+) فاکتور می‌بیند.
   const loyalty = await loyaltyFor({ mobile: d.mobile });
   let referralAmt = 0;
   let referrerCode: string | null = null;
@@ -129,7 +127,8 @@ export async function POST(req: Request) {
     }
   }
   const discountBase = goodsTotal + markupAmount;
-  const pick = pickDiscountAmount({ referralAmt, loyaltyPct: loyalty.pct, base: discountBase, loyaltyTier: loyalty.tier });
+  const plusRec = await plusRecordFor([d.mobile]);
+  const pick = pickDiscountAmount({ referralAmt, loyaltyPct: loyalty.pct, plusPct: plusRec ? plusPctFromRecord(s) : 0, base: discountBase, loyaltyTier: loyalty.tier });
   const loyaltyAmount = pick.amount;
   const loyaltyPct = pick.pct;
 
@@ -158,9 +157,9 @@ export async function POST(req: Request) {
       unitPrice: sellBase,
       total,
       listTotal: goodsTotal,
-      markupPct: expertPct + platformPct,
-      expertSharePct: expertPct,
-      platformMarginPct: platformPct,
+      markupPct: gsb.marginPct, // حاشیهٔ شفاف کالا (٪) — پلن ۲٫۱
+      expertSharePct: 0, // افزودنی کارشناس حذف شد (پلن ۲٫۱) — حاشیهٔ شفاف جایگزین است
+      platformMarginPct: gsb.marginPct,
       markupAmount,
       purchaseAmount,
       courierFee,
@@ -214,12 +213,8 @@ export async function POST(req: Request) {
     code,
     total,
     goodsTotal,
-    expertSharePct: expertPct,
-    platformMarginPct: platformPct,
-    markupPct: expertPct + platformPct,
-    expertShareAmount,
-    platformMarginAmount,
-    warrantyFee,
+    marginPct: gsb.marginPct, // حاشیهٔ شفاف کالا (٪) — پلن ۲٫۱
+    careFee, // چیزینی کر کالا (اختیاری)
     markupAmount,
     courierFee,
     servicesTotal,

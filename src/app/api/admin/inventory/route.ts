@@ -18,8 +18,6 @@ export async function GET(req: Request) {
   if (!(await isAdmin())) return unauthorized();
   const section = new URL(req.url).searchParams.get('section') ?? 'GOODS';
   const s = await getSettings();
-  const expertPct = Math.max((parseFloat(s.EXPERT_SHARE_PCT) || 18) / 100, 0.165);
-  const platformPct = Math.min(Math.max((parseFloat(s.PLATFORM_MARGIN_PCT) || 12) / 100, 0.1), 0.165);
   const cutoff = freshCutoffJalaliKey(s.PRICE_FRESH_FROM);
 
   const rows = await db.product.findMany({
@@ -34,9 +32,10 @@ export async function GET(req: Request) {
   const ids = rows.map((p) => p.id);
   const offerRows = ids.length ? await db.productOffer.findMany({ where: { productId: { in: ids }, active: true } }) : [];
 
-  const products = rows.map((p) => {
+  const products: Array<Record<string, unknown>> = [];
+  for (const p of rows) {
     const pos = offerRows.filter((o) => o.productId === p.id);
-    const policy = computeOfferPolicy(
+    const policy = await computeOfferPolicy(
       pos.map((o) => ({
         side: (o.side as 'STORE' | 'WAREHOUSE') ?? 'STORE',
         offeredPrice: o.offeredPrice,
@@ -46,11 +45,10 @@ export async function GET(req: Request) {
         fetchedAt: o.fetchedAt,
         active: o.active,
         shamsi: o.fetchedShamsi,
-      })),
-      { expertPct, platformPct }
+      }))
     );
     const freshest = pos.reduce<string | null>((acc, o) => (!acc || o.fetchedAt > acc ? o.fetchedAt.toISOString() : acc), null);
-    return {
+    products.push({
       id: p.id,
       key: p.key,
       nameFa: p.nameFa,
@@ -87,11 +85,11 @@ export async function GET(req: Request) {
         freshestStock: policy.freshestStock,
         freshestStockWarehouse: policy.freshestStockWarehouse,
         freshestShamsi: freshest,
-        expertPct: policy.expertPct,
-        platformPct: policy.platformPct,
+        medianRef: policy.medianRef, // میانهٔ مرجع — پلن ۲٫۱
+        marginPct: policy.marginPct, // حاشیهٔ شفاف — پلن ۲٫۱
       },
-    };
-  });
+    });
+  }
   return NextResponse.json({ products, rule: PRICE_RULE_V3 });
 }
 
@@ -208,10 +206,8 @@ export async function POST(req: Request) {
     const prod = await db.product.findUnique({ where: { id: p.productId } });
     if (!prod) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
     const s = await getSettings();
-    const expertPct = Math.max((parseFloat(s.EXPERT_SHARE_PCT) || 18) / 100, 0.165);
-    const platformPct = Math.min(Math.max((parseFloat(s.PLATFORM_MARGIN_PCT) || 12) / 100, 0.1), 0.165);
     const pos = await db.productOffer.findMany({ where: { productId: prod.id, active: true } });
-    const policy = computeOfferPolicy(
+    const policy = await computeOfferPolicy(
       pos.map((o) => ({
         side: (o.side as 'STORE' | 'WAREHOUSE') ?? 'STORE',
         offeredPrice: o.offeredPrice,
@@ -220,18 +216,18 @@ export async function POST(req: Request) {
         storeName: o.storeName,
         fetchedAt: o.fetchedAt,
         active: o.active,
-      })),
-      { expertPct, platformPct }
+      }))
     );
     if (!policy.sellBase) {
       return NextResponse.json({ error: 'NO_STORE_OFFER', message: 'ابتدا استعلام حداقل یک فروشگاه فعال ثبت کنید' }, { status: 400 });
     }
+    const newPrice = roundPrice(policy.sellBase);
     await db.product.update({
       where: { id: prod.id },
-      data: { price: roundPrice(policy.sellBase), priceRule: 'V3_POLICY', priceUpdatedAt: new Date() },
+      data: { price: newPrice, priceRule: 'PLAN21_MEDIAN_MARGIN', priceUpdatedAt: new Date() },
     });
-    await logActivity('ADMIN', 'اعمال سیاست v3', `${prod.nameFa} → ${roundPrice(policy.sellBase)}`);
-    return NextResponse.json({ ok: true, price: roundPrice(policy.sellBase) });
+    await logActivity('ADMIN', 'اعمال سیاست پلن ۲٫۱ (میانهٔ مرجع + حاشیهٔ شفاف)', `${prod.nameFa} → ${newPrice} تومان (حاشیهٔ ${policy.marginPct}٪)`);
+    return NextResponse.json({ ok: true, price: newPrice });
   }
 
   // همگام‌سازی مرجع لحظه‌ای (tgju)

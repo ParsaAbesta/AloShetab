@@ -30,6 +30,7 @@ const schema = z.object({
   floor: z.string().trim().max(20).optional().nullable(),
   unit: z.string().trim().max(20).optional().nullable(),
   referralCode: z.string().trim().min(4).max(40).optional().nullable(), // کد ملی معرف (۱۰ رقم) یا کد معرف همکار/معرف (v1.1)
+  care: z.boolean().optional(), // چیزینی کر اختیاری — انجام مجدد یک‌ماهه (پلن ۲٫۱)
 });
 
 /** POST /api/orders → { code, total, needsExpertise, … } */
@@ -47,6 +48,8 @@ export async function POST(req: Request) {
     mode: d.mode,
     referralCode: d.referralCode,
     customerNationalId: d.nationalId,
+    customerMobile: d.mobile,
+    care: d.care === true,
     applyReferralDiscount: true,
   });
   if (quote.items.length === 0) {

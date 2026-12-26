@@ -1,14 +1,13 @@
 'use client';
 
-// ─── ChiziNi Order (سفارش‌گیر SG) v0.4 — ثبت سفارش الگوبرداری‌شده از مرجع بازار ────
+// ─── ChiziNi Order (سفارش‌گیر SG) v0.3 — جادوگر ثبت سفارش خدمات و ریزخدمات ────
 // نام رسمی برنامهٔ سفارش‌گیر: «ChiziNi Order» — همین برنامه بخش ثبت سفارش سایت
 // چیزینی را ارتقاء می‌دهد و اپ مستقل APK/Windows/iOS به مسیر /order اشاره می‌کند.
-// پیام ۳۶: تمام بخش‌های ثبت سفارش دقیقاً از روی مرجع بازار خدمات
-// الگوبرداری شد — جستجوی خدمات → انتخاب خدمت → محل و تماس → ثبت درخواست؛
-// پس از ثبت «سفارش برای متخصص‌های حوزه ارسال می‌شود» + «پیگیری سفارش‌ها» +
-// نوار وضعیت (ثبت درخواست → پذیرش پیشنهاد → زمان‌بندی → انجام) + کارت پرداخت آفلاین.
+// چهار مرحله: انتخاب خدمت → انتخاب ریزخدمات (مدل دقیق/توضیح) → اطلاعات تماس →
+// بازبینی و ثبت. پس از ثبت: کد پیگیری SG-XXXXXX + فاکتور چاپ‌شونده + پیگیری سفارش
+// + کارت «پرداخت آفلاین» (پیامک کد پیگیری رسید به شمارهٔ اعلام واریز + دو حساب ثبتی).
 // قیمت‌گذاری فقط سمت سرور انجام می‌شود؛ اقلام کارشناسی با برچسب «پس از کارشناسی».
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, Loader2, PackageSearch, Plus, Search, Trash2 } from 'lucide-react';
 import { useAs } from './store';
@@ -87,43 +86,15 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [city, setCity] = useState('');
-  const [region, setRegion] = useState('');
-  const [timePref, setTimePref] = useState(''); // '' = در اسرع وقت
   const [addr, setAddr] = useState('');
   const [notes, setNotes] = useState('');
   const [source, setSource] = useState<'WEB' | 'APP' | 'PHONE'>('WEB');
+  // پیام ۴۱ — زمان مدنظر (چیپس: در اسرع وقت / زمان مشخص) — در توضیحات سفارش ثبت می‌شود
+  const [when, setWhen] = useState<'ASAP' | 'SPECIFY' | ''>('');
+  const [whenText, setWhenText] = useState('');
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<SgResult | null>(null);
   const [invoiceOrder, setInvoiceOrder] = useState<SgOrderView | null>(null);
-
-  // ── پیام ۴۰ — باگ «برگشت به صفحه قبل» در اپ مستقل (مسیر /order):
-  // کل ویزارد یک ورودی تاریخچه می‌گیرد؛ برگشت سیستم به‌جای خروج از اپ، به کاتالوگ (مرحلهٔ ۱)
-  // برمی‌گردد — همان رفتار دکمهٔ «بازگشت» خود اپ. برگشت بین مراحل با دکمه‌های خود ویزارد است.
-  const wizEntryRef = useRef(false);
-  useEffect(() => {
-    if (!standalone || typeof window === 'undefined') return;
-    if (!wizEntryRef.current) {
-      wizEntryRef.current = true;
-      try { window.history.replaceState({ cnWiz: 'root' }, ''); } catch { /* noop */ }
-      return;
-    }
-    if (step > 1 && (window.history.state as { cnWiz?: string } | null)?.cnWiz !== 'wiz') {
-      try { window.history.pushState({ cnWiz: 'wiz' }, ''); } catch { /* noop */ }
-    }
-  }, [step, standalone]);
-  useEffect(() => {
-    if (!standalone) return;
-    const onPop = (e: PopStateEvent) => {
-      // back از ویزارد به ریشه: e.state همان ورودی «root» است (نه wiz)
-      const st = (e.state ?? null) as { cnWiz?: string } | null;
-      if (st?.cnWiz !== 'wiz') {
-        // بازگشت کامل به کاتالوگ — بدون خروج از اپ
-        setCart([]); setSvc(null); setStep(1); setResult(null); setInvoiceOrder(null); setRegion(''); setTimePref('');
-      }
-    };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, [standalone]);
 
   // ── پیگیری سفارش
   const [trackCode, setTrackCode] = useState('');
@@ -165,13 +136,13 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
   const patchItem = (subKey: string, p: Partial<CartItem>) => setCart((c) => c.map((x) => (x.subKey === subKey ? { ...x, ...p } : x)));
   const removeItem = (subKey: string) => setCart((c) => c.filter((x) => x.subKey !== subKey));
 
-  // v0.4 — الگوبرداری از مرجع: «خدمت مورد نظر و محل خود را مشخص کنید» — شهر برای ارسال به متخصص‌ها الزامی است
-  const canNext3 = name.trim().length >= 3 && /^0\d{10}$/.test(phone.trim()) && city.trim().length >= 2;
+  // پیام ۴۱ (بند ۵): شهر الزامی (مثل فرم مرجع) — هر بخشِ ناقص، پیام دقیقِ مشکل خودش را می‌دهد
+  const nameOk = name.trim().length >= 3;
+  const phoneOk = /^0\d{10}$/.test(phone.trim());
+  const cityOk = city.trim().length >= 2;
+  const emailOk = email.trim() === '' || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
+  const canNext3 = nameOk && phoneOk && cityOk && emailOk;
   // v0.2: مدل دقیق آپشن اختیاری است — هیچ سفارشی بدون مدل رد نمی‌شود
-
-  // v0.4 — ترکیب منطقه/محله در آدرس و زمان انجام در توضیحات (بدون تغییر اسکیمای API)
-  const composedAddr = [region.trim() ? `منطقه: ${region.trim()}` : '', addr.trim()].filter(Boolean).join('، ');
-  const composedNotes = [`زمان مدنظر: ${timePref.trim() || 'در اسرع وقت'}`, notes.trim()].filter(Boolean).join('\n');
 
   const submit = useCallback(async () => {
     if (!cat) return;
@@ -186,8 +157,8 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
           phone: phone.trim(),
           email: email.trim() || undefined,
           city: city.trim() || undefined,
-          address: composedAddr || undefined,
-          notes: composedNotes || undefined,
+          address: addr.trim() || undefined,
+          notes: [notes.trim(), when === 'ASAP' ? 'زمان مدنظر: در اسرع وقت' : when === 'SPECIFY' && whenText.trim() ? `زمان مدنظر: ${whenText.trim()}` : ''].filter(Boolean).join(' — ') || undefined,
           source,
         }),
       });
@@ -201,7 +172,7 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
     } finally {
       setSending(false);
     }
-  }, [cat, cart, name, phone, email, city, addr, region, timePref, notes, source, en, composedAddr, composedNotes]);
+  }, [cat, cart, name, phone, email, city, addr, notes, source, when, whenText, en]);
 
   const track = useCallback(async () => {
     setTracking(true);
@@ -224,8 +195,6 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
     setStep(1);
     setResult(null);
     setInvoiceOrder(null);
-    setRegion('');
-    setTimePref('');
   };
 
   const resultOrder = useMemo<SgOrderView | null>(() => {
@@ -236,9 +205,9 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
       phone: phone.trim(),
       email: email.trim(),
       city: city.trim(),
-      address: composedAddr,
+      address: addr.trim(),
       source,
-      notes: composedNotes,
+      notes: notes.trim(),
       status: 'NEW',
       quotePending: result.quotePending,
       subtotal: result.subtotal,
@@ -248,7 +217,7 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
       items: cart.map((c) => ({ titleFa: c.titleFa, serviceName: c.serviceName, model: c.model, unit: c.unit, qty: c.qty, unitPrice: c.unitPrice ?? 0, lineTotal: (c.unitPrice ?? 0) * c.qty, details: c.details })),
       payments: [],
     };
-  }, [result, name, phone, email, city, addr, region, timePref, notes, source, cart, composedAddr, composedNotes]);
+  }, [result, name, phone, email, city, addr, notes, source, cart]);
 
   if (loadErr) {
     return (
@@ -277,8 +246,8 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
           <span aria-hidden className="pointer-events-none absolute -left-10 -top-10 h-40 w-40 rounded-full bg-[#F5B841]/10 blur-2xl" />
           <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
             <CheckCircle2 className="h-14 w-14 text-emerald-600" />
-            <p className="text-lg font-extrabold">{L('سفارش شما با موفقیت ثبت شد', 'Your order has been registered')}</p>
-            <p className="max-w-md text-sm text-muted-foreground">{L('سفارش شما برای متخصص‌های حوزهٔ مربوطه ارسال شد؛ وضعیت و پیشنهاد قیمت را از بخش «پیگیری سفارش‌ها» دنبال کنید. فاکتور نیز روی سرور چیزینی ثبت و به ایمیل شرکت و پنل‌های مدیر/ادمین ارسال شد.', 'Your request has been sent to the relevant specialists; follow status and quotes from "Track your orders". The invoice is also registered on the ChiziNi server and emailed to the company and manager/admin panels.')}</p>
+            <p className="text-lg font-extrabold">{L('سفارش شما ثبت شد', 'Your order has been registered')}</p>
+            <p className="text-sm text-muted-foreground">{L('فاکتور روی سرور چیزینی ثبت و به ایمیل شرکت و پنل‌های مدیر/ادمین ارسال شد.', 'The invoice is registered on the ChiziNi server and sent to the company email and manager/admin panels.')}</p>
             <p className="text-sm">{L('کد پیگیری', 'Tracking code')}: <b className="ltr-num text-lg text-emerald-700" dir="ltr">{result.code}</b></p>
             <p className="text-sm">
               {L('مبلغ نهایی', 'Final amount')}:{' '}
@@ -289,15 +258,6 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
                 {L('سفارش شما شامل اقلام کارشناسی است؛ کارشناس چیزینی برای قیمت قطعی و هماهنگی با شما تماس می‌گیرد.', 'Your order includes expert-priced items; a ChiziNi expert will call you for exact pricing and coordination.')}
               </p>
             ) : null}
-            {/* مراحل بعدی — الگوبرداری از مرجع */}
-            <div className="w-full rounded-xl bg-secondary/40 p-3 text-start">
-              <p className="text-sm font-extrabold">{L('مراحل بعدی', 'Next steps')}</p>
-              <ul className="mt-1.5 space-y-1 text-xs leading-6 text-muted-foreground">
-                <li>{money(1)}. {L('متخصص‌های چیزینی درخواست شما را بررسی و پیشنهاد قیمت را در سفارش ثبت می‌کنند.', 'ChiziNi experts review your request and register price quotes on the order.')}</li>
-                <li>{money(2)}. {L('از «پیگیری سفارش‌ها» با کد سفارش و شمارهٔ تماسِ همان سفارش، وضعیت را ببینید.', 'From "Track your orders" — with the order code and its phone — follow the status.')}</li>
-                <li>{money(3)}. {L('پس از «پذیرش پیشنهاد» هماهنگی و انجام خدمت؛ فاکتور و پرداخت مستقیم با چیزینی.', 'After "offer accepted" we coordinate and perform the service; invoicing and payment are directly with ChiziNi.')}</li>
-              </ul>
-            </div>
             {/* کارت پرداخت آفلاین (ChiziNi Order v0.3): اعلام واریز با پیامک + دو حساب ثبتی */}
             <div className="w-full rounded-2xl border border-emerald-600/30 bg-emerald-50/50 p-4 text-start dark:bg-emerald-950/20">
               <p className="text-sm font-extrabold">{L('پرداخت غیرآنلاین (کارت‌به‌کارت)', 'Offline payment (card transfer)')}</p>
@@ -318,7 +278,7 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
               <Button onClick={() => setInvoiceOrder(resultOrder)}>{L('مشاهدهٔ فاکتور', 'View invoice')}</Button>
               <Button variant="outline" onClick={reset}>{L('ثبت سفارش جدید', 'New order')}</Button>
               <Button variant="ghost" onClick={() => { setStep(1); setResult(null); }}>
-                {L('پیگیری سفارش‌ها', 'Track orders')}
+                {L('پیگیری سفارش', 'Track order')}
               </Button>
             </div>
           </CardContent>
@@ -340,7 +300,7 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
               <span className="ms-2 text-base font-bold">{L('سفارش‌گیر چیزینی', 'سفارش‌گیر چیزینی')}</span>
             </h1>
             <p className="text-xs text-muted-foreground">
-              {L('جستجوی خدمات و ثبت درخواست — دریافت سریع قیمت هر خدمت؛ سفارش شما برای متخصص‌های حوزهٔ مربوطه ارسال می‌شود.', 'Search services and submit a request — quick quotes for every service; your order goes to the relevant specialists.')}
+              {L('ثبت سفارش خدمات، ریزخدمات، کالا و هماهنگی‌ها — فاکتور مشتری روی سرور چیزینی + ایمیل + پنل‌های مدیر/ادمین', 'Register services, sub-services, goods and coordination orders — invoice on the ChiziNi server + email + manager/admin panels')}
             </p>
           </div>
         </div>
@@ -352,22 +312,18 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
         ) : null}
       </div>
 
-      {/* پیگیری سفارش‌ها — الگوبرداری از مرجع */}
+      {/* پیگیری سفارش */}
       <Card className={cn('border-dashed', embedded ? 'mb-4' : 'mb-6')}>
         <CardContent className="flex flex-wrap items-end gap-2 py-4">
-          <p className="w-full text-sm font-extrabold">{L('پیگیری سفارش‌ها', 'Track your orders')}</p>
-          <p className="w-full pb-1 text-[11px] leading-5 text-muted-foreground">
-            {L('با کد سفارش (CNR-…) و شمارهٔ تماسِ ثبت‌شده در همان سفارش، وضعیت و پیشنهاد قیمت را ببینید.', 'Use the order code (SG-…) plus the phone registered on that order to see status and quotes.')}
-          </p>
           <div className="flex-1 min-w-[150px]">
             <Label htmlFor="sg-track-code" className="text-xs">{L('کد سفارش', 'Order code')}</Label>
-            <Input id="sg-track-code" dir="ltr" placeholder="CNR-123456" value={trackCode} onChange={(e) => setTrackCode(e.target.value)} className="ltr-num" />
+            <Input id="sg-track-code" dir="ltr" placeholder="SG-123456" value={trackCode} onChange={(e) => setTrackCode(e.target.value)} className="ltr-num" />
           </div>
           <div className="flex-1 min-w-[150px]">
             <Label htmlFor="sg-track-phone" className="text-xs">{L('شمارهٔ تماس سفارش', 'Order phone')}</Label>
             <Input id="sg-track-phone" dir="ltr" placeholder="09…" value={trackPhone} onChange={(e) => setTrackPhone(e.target.value)} className="ltr-num" />
           </div>
-          <Button variant="outline" onClick={track} disabled={tracking || !/^(CNR|SG)-\d{6}$/.test(trackCode.trim()) || !/^0\d{10}$/.test(trackPhone.trim())} className="gap-2">
+          <Button variant="outline" onClick={track} disabled={tracking || !/^SG-\d{6}$/.test(trackCode.trim()) || !/^0\d{10}$/.test(trackPhone.trim())} className="gap-2">
             {tracking ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackageSearch className="h-4 w-4" />}
             {L('پیگیری', 'Track')}
           </Button>
@@ -377,10 +333,10 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
       {/* مرحله‌ها */}
       <div className="mb-5 flex items-center gap-1.5 text-xs">
         {[
-          { n: 1, t: L('جستجوی خدمات', 'Find services') },
-          { n: 2, t: L('انتخاب خدمت', 'Choose service') },
-          { n: 3, t: L('محل و تماس', 'Location & contact') },
-          { n: 4, t: L('ثبت درخواست', 'Submit request') },
+          { n: 1, t: L('خدمت', 'Service') },
+          { n: 2, t: L('ریزخدمات', 'Sub-services') },
+          { n: 3, t: L('تماس', 'Contact') },
+          { n: 4, t: L('ثبت', 'Submit') },
         ].map((s, i) => (
           <div key={s.n} className="flex items-center gap-1.5">
             {i > 0 ? <span className="text-muted-foreground/50">›</span> : null}
@@ -404,7 +360,7 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <div className="relative flex-1 min-w-[220px]">
               <Search className="absolute top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" style={{ insetInlineStart: 10 }} />
-              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('جستجوی خدمات — چه خدمتی نیاز دارید؟', 'Search services — what do you need?')} className="pe-3 ps-9" />
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('جستجوی خدمت یا ریزخدمت…', 'Search services or sub-services…')} className="pe-3 ps-9" />
             </div>
             <button
               type="button"
@@ -437,7 +393,7 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
                   </p>
                   <Button size="sm" className="mt-auto w-full" onClick={() => { setSvc(s); setStep(2); }}>
                     <Plus className="h-4 w-4" />
-                    {L('ثبت سفارش', 'Order')}
+                    {L('انتخاب', 'Select')}
                   </Button>
                 </CardContent>
               </Card>
@@ -446,24 +402,6 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
           {filtered.length === 0 ? (
             <p className="py-10 text-center text-sm text-muted-foreground">{L('موردی با این جستجو یافت نشد — عبارت دیگری را امتحان کنید.', 'Nothing found — try another search term.')}</p>
           ) : null}
-
-          {/* شیوهٔ کار — الگوبرداری از مرجع */}
-          <div className="mt-6 rounded-2xl border border-dashed p-4">
-            <p className="text-sm font-extrabold">{L('شیوهٔ کار چیزینی', 'How ChiziNi works')}</p>
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {[
-                { t: L('ثبت درخواست', 'Submit request'), d: L('از «جستجوی خدمات» سرویس مورد نظر را انتخاب و خدمت و محل خود را مشخص کنید.', 'Pick a service and specify what you need and where.') },
-                { t: L('بررسی متخصص‌ها', 'Expert review'), d: L('سفارش شما برای متخصص‌های همان حوزه ارسال و بررسی می‌شود.', 'Your request is sent to specialists of that field for review.') },
-                { t: L('دریافت و پذیرش پیشنهاد', 'Get & accept quote'), d: L('پیشنهاد قیمت را بررسی و در صورت تمایل «پذیرش پیشنهاد» را انتخاب کنید.', 'Review the quote and accept the offer you like.') },
-                { t: L('انجام خدمت و پرداخت', 'Done & pay'), d: L('پس از هماهنگی، خدمت انجام و فاکتور رسمی روی سرور چیزینی صادر می‌شود.', 'After coordination the service is done and an official invoice is issued.') },
-              ].map((x, i) => (
-                <div key={i} className="rounded-xl bg-secondary/40 p-3">
-                  <p className="text-xs font-extrabold">{money(i + 1)}. {x.t}</p>
-                  <p className="mt-1 text-[11px] leading-5 text-muted-foreground">{x.d}</p>
-                </div>
-              ))}
-            </div>
-          </div>
         </>
       ) : null}
 
@@ -558,66 +496,59 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
         </>
       ) : null}
 
-      {/* ── مرحله ۳: محل و تماس — ترتیب مرجع: اول نام شهر، بعد منطقه، آدرس، زمان، توضیحات، سپس تماس */}
+      {/* ── مرحله ۳: اطلاعات سفارش و تماس — ترتیب مثل فرم مرجع: شهر ← آدرس ← زمان ← توضیحات ← تماس (پیام ۳۷) */}
       {step === 3 ? (
         <Card>
           <CardContent className="grid gap-3 p-5 sm:grid-cols-2">
-            <p className="text-sm font-extrabold sm:col-span-2">{L('محل درخواست', 'Request location')}</p>
             <div>
-              <Label htmlFor="sg-city">{en ? 'City name *' : 'نام شهر'} *</Label>
-              <Input id="sg-city" value={city} onChange={(e) => setCity(e.target.value)} placeholder={en ? 'e.g. Tehran' : 'مثلاً تهران'} />
+              <Label htmlFor="sg-city">{en ? 'City' : 'شهر'} *</Label>
+              <Input id="sg-city" value={city} onChange={(e) => setCity(e.target.value)} placeholder={en ? 'e.g. Tehran' : 'مثلاً تهران'} className={city.trim() && !cityOk ? 'border-destructive' : ''} />
+              {city.trim() && !cityOk && <p className="mt-1 text-[11px] font-bold text-destructive">{en ? 'City name is too short — enter at least 2 characters' : 'نام شهر خیلی کوتاه است — حداقل ۲ حرف وارد کنید'}</p>}
+              {!city.trim() && <p className="mt-1 text-[11px] text-muted-foreground">{en ? 'Required — where the service/goods are delivered' : 'الزامی — محل انجام خدمت یا ارسال کالا'}</p>}
             </div>
             <div>
-              <Label htmlFor="sg-region">{en ? 'District / neighborhood (optional)' : 'منطقه / محله (اختیاری)'}</Label>
-              <Input id="sg-region" value={region} onChange={(e) => setRegion(e.target.value)} placeholder={en ? 'e.g. Saadat-Abad' : 'مثلاً سعادت‌آباد'} />
+              <Label htmlFor="sg-addr">{en ? 'Exact address (optional — for onsite/shipment)' : 'آدرس دقیق (اختیاری — خدمات در محل/ارسال)'}</Label>
+              <Input id="sg-addr" value={addr} onChange={(e) => setAddr(e.target.value)} placeholder={en ? 'Neighborhood, street, plaque…' : 'محله، خیابان، پلاک…'} />
             </div>
             <div className="sm:col-span-2">
-              <Label htmlFor="sg-addr">{en ? 'Exact address (optional — onsite services)' : 'آدرس دقیق (اختیاری — خدمات در محل)'}</Label>
-              <Input id="sg-addr" value={addr} onChange={(e) => setAddr(e.target.value)} placeholder={en ? 'Address (for onsite services)' : 'برای خدمات در محل'} />
-            </div>
-            <div className="sm:col-span-2">
-              <Label>{en ? 'Preferred time' : 'زمان انجام درخواست'}</Label>
-              <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setTimePref('')}
-                  className={cn('rounded-full px-3 py-1.5 text-xs font-bold', timePref.trim() === '' ? 'bg-primary text-primary-foreground' : 'border hover:bg-secondary')}
-                >
-                  {L('در اسرع وقت', 'As soon as possible')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { if (timePref.trim() === '') setTimePref(' '); }}
-                  className={cn('rounded-full px-3 py-1.5 text-xs font-bold', timePref.trim() !== '' ? 'bg-primary text-primary-foreground' : 'border hover:bg-secondary')}
-                >
-                  {L('زمان مشخص', 'Specific time')}
-                </button>
-                {timePref.trim() !== '' ? (
-                  <Input
-                    value={timePref}
-                    onChange={(e) => setTimePref(e.target.value)}
-                    placeholder={en ? 'e.g. Thursday 10 a.m.' : 'مثلاً پنجشنبه ساعت ۱۰ صبح'}
-                    className="h-9 w-full sm:w-72"
-                  />
-                ) : null}
+              <Label>{en ? 'Preferred time' : 'زمان مدنظر'}</Label>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {([['ASAP', L('در اسرع وقت', 'As soon as possible')], ['SPECIFY', L('زمان مشخص', 'Specific time')]] as const).map(([v, lbl]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setWhen(v as 'ASAP' | 'SPECIFY' | '')}
+                    className={cn('rounded-full px-3 py-1.5 text-xs font-bold', when === v ? 'bg-primary text-primary-foreground' : 'border hover:bg-secondary')}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+                {when === 'ASAP' && <span className="self-center text-[11px] text-emerald-600 dark:text-emerald-400">{en ? 'The expert will contact you for the earliest slot' : 'کارشناس برای نخستین نوبت با شما تماس می‌گیرد'}</span>}
               </div>
+              {when === 'SPECIFY' && (
+                <Input className="mt-2" value={whenText} onChange={(e) => setWhenText(e.target.value)} placeholder={en ? 'e.g. tomorrow 10–12 AM' : 'مثلاً فردا ۱۰ تا ۱۲ صبح'} />
+              )}
             </div>
             <div className="sm:col-span-2">
-              <Label htmlFor="sg-notes">{en ? 'Request description (optional)' : 'توضیحات درخواست (اختیاری)'}</Label>
+              <Label htmlFor="sg-notes">{en ? 'Order notes' : 'توضیحات سفارش'}</Label>
               <Input id="sg-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={en ? 'Anything the expert should know' : 'هر نکته‌ای که کارشناس باید بداند'} />
             </div>
-            <p className="mt-2 text-sm font-extrabold sm:col-span-2">{L('مشخصات تماس', 'Contact details')}</p>
             <div>
               <Label htmlFor="sg-name">{en ? 'Full name' : 'نام و نام خانوادگی'} *</Label>
-              <Input id="sg-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={en ? 'Full name' : 'مثلاً رضا محمدی'} />
+              <Input id="sg-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={en ? 'Full name' : 'مثلاً رضا محمدی'} className={name.trim() && !nameOk ? 'border-destructive' : ''} />
+              {name.trim() && !nameOk && <p className="mt-1 text-[11px] font-bold text-destructive">{en ? 'Name is too short — enter full name (at least 3 characters)' : 'نام خیلی کوتاه است — نام و نام خانوادگی کامل (حداقل ۳ حرف) وارد کنید'}</p>}
+              {!name.trim() && <p className="mt-1 text-[11px] text-muted-foreground">{en ? 'Required — for the invoice and coordination calls' : 'الزامی — برای فاکتور و تماس هماهنگی'}</p>}
             </div>
             <div>
               <Label htmlFor="sg-phone">{en ? 'Phone' : 'شمارهٔ تماس'} *</Label>
-              <Input id="sg-phone" dir="ltr" className="ltr-num" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="09123456789" />
+              <Input id="sg-phone" dir="ltr" className={phone.trim() && !phoneOk ? "ltr-num border-destructive" : "ltr-num"} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="09123456789" />
+              {phone.trim() && !phoneOk && <p className="mt-1 text-[11px] font-bold text-destructive">{en ? 'Mobile must be 11 digits starting with 09' : 'موبایل باید ۱۱ رقم و با ۰۹ شروع شود'}</p>}
+              {!phone.trim() && <p className="mt-1 text-[11px] text-muted-foreground">{en ? 'Required — for coordination and order tracking' : 'الزامی — برای هماهنگی و پیگیری سفارش'}</p>}
             </div>
-            <div>
+            <div className="sm:col-span-2">
               <Label htmlFor="sg-email">{en ? 'Email (optional — invoice copy)' : 'ایمیل (اختیاری — نسخهٔ فاکتور)'}</Label>
-              <Input id="sg-email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+              <Input id="sg-email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className={email.trim() && !emailOk ? 'border-destructive' : ''} />
+              {email.trim() && !emailOk && <p className="mt-1 text-[11px] font-bold text-destructive">{en ? 'Email format is invalid — e.g. name@example.com' : 'قالب ایمیل درست نیست — مثلاً name@example.com'}</p>}
             </div>
             <div className="sm:col-span-2">
               <Label>{en ? 'Order source' : 'منبع ثبت سفارش'}</Label>
@@ -634,6 +565,18 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
                 ))}
               </div>
             </div>
+            {/* پیام ۴۱ (بند ۵) — بنر بخش‌های ناقص: کدام بخش ناقص است و مشکل آن چیست */}
+            {!canNext3 && (
+              <div className="sm:col-span-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-6">
+                <p className="font-bold">{en ? 'Incomplete sections:' : 'بخش‌های ناقص:'}</p>
+                <ul className="mt-1 list-inside list-disc space-y-0.5 text-muted-foreground">
+                  {!cityOk && <li>{en ? 'City — required, at least 2 characters' : 'شهر — الزامی است؛ حداقل ۲ حرف'}</li>}
+                  {!nameOk && <li>{en ? 'Full name — required, at least 3 characters' : 'نام و نام خانوادگی — الزامی؛ حداقل ۳ حرف'}</li>}
+                  {!phoneOk && <li>{en ? 'Phone — 11 digits starting with 09' : 'شمارهٔ تماس — ۱۱ رقم و شروع با ۰۹'}</li>}
+                  {!emailOk && <li>{en ? 'Email — format is invalid' : 'ایمیل — قالب درست نیست'}</li>}
+                </ul>
+              </div>
+            )}
             <div className="mt-1 flex justify-between sm:col-span-2">
               <Button variant="ghost" onClick={() => setStep(2)} className="gap-1">
                 <ArrowRight className="h-4 w-4 rtl:hidden" />
@@ -695,8 +638,7 @@ export default function Sofareshgir({ embedded = false, standalone = false }: { 
             </div>
             <div className="mt-3 rounded-xl bg-secondary/40 p-3 text-sm leading-6">
               <p><b>{name.trim()}</b> — <span className="ltr-num" dir="ltr">{phone.trim()}</span>{email.trim() ? ` · ${email.trim()}` : ''}</p>
-              {city.trim() || region.trim() || addr.trim() ? <p className="text-muted-foreground">{[city.trim(), region.trim() ? `منطقه ${region.trim()}` : '', addr.trim()].filter(Boolean).join('، ')}</p> : null}
-              <p className="text-xs text-muted-foreground">{L('زمان انجام', 'Preferred time')}: {timePref.trim() || L('در اسرع وقت', 'As soon as possible')}</p>
+              {city.trim() || addr.trim() ? <p className="text-muted-foreground">{[city.trim(), addr.trim()].filter(Boolean).join('، ')}</p> : null}
               {notes.trim() ? <p className="text-xs text-muted-foreground">{L('توضیحات', 'Notes')}: {notes.trim()}</p> : null}
             </div>
             <div className="mt-4 flex justify-between">

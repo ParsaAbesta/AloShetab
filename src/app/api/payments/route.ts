@@ -5,17 +5,26 @@ import { queueReport, logActivity } from '@/lib/reports';
 import { maskCard } from '@/lib/constants';
 import { ORDER_STATUS } from '@/lib/constants';
 import { logGeo } from '@/lib/geo';
+import { pspConfig, pspStart, pspLabel } from '@/lib/psp';
 
 export const dynamic = 'force-dynamic';
 
-// ─── پیام ۲۷ (بازسازی): پرداخت‌ها — درگاه شبیه‌سازی‌شدهٔ شاپرک/شتاب + کارت‌به‌کارت با رسید
+// ─── پیام ۴۱ (پلن مالی ۲٫۱): پرداخت‌ها — درگاه واقعی PSP (zibal/zarinpal) + کارت‌به‌کارت
+// جریان واقعی: action=gateway-start ← ریدایرکت به درگاه ← callback GET با verify سمت سرور.
+// درگاه شبیه‌سازی (init/gateway-confirm) فقط fallback وقتی PSP کانفیگ نشده باقی می‌ماند.
 // هیچ دادهٔ کارتی (PAN/رمز/OTP) ذخیره نمی‌شود؛ فقط ماسک کارت و شمارهٔ رسید ثبت می‌شود.
-// گام واقعیِ درگاه شاپرک پس از فعال‌سازی PSP با همان سه action جایگزین می‌شود.
+// کدهای سفارش جدید CN- و قدیمی AS- هر دو پذیرفته می‌شوند (پیام ۳۹).
+const ORDER_CODE_RE = /^(AS|CN)-\d{6}$/;
 const initSchema = z.object({
   action: z.literal('init'),
-  code: z.string().trim().regex(/^(CN|AS)-\d{6}$/),
+  code: z.string().trim().regex(ORDER_CODE_RE),
   mobile: z.string().trim().regex(/^09\d{9}$/),
   method: z.enum(['GATEWAY', 'CARD_TRANSFER']),
+});
+const startSchema = z.object({
+  action: z.literal('gateway-start'),
+  code: z.string().trim().regex(ORDER_CODE_RE),
+  mobile: z.string().trim().regex(/^09\d{9}$/),
 });
 const confirmSchema = z.object({
   action: z.literal('gateway-confirm'),
@@ -30,14 +39,71 @@ const failSchema = z.object({
 });
 const cardSubmitSchema = z.object({
   action: z.literal('card-submit'),
-  code: z.string().trim().regex(/^(CN|AS)-\d{6}$/),
+  code: z.string().trim().regex(ORDER_CODE_RE),
   mobile: z.string().trim().regex(/^09\d{9}$/),
   rrn: z.string().trim().min(6).max(40),
 });
 
-/** POST /api/payments — چهار action: init | gateway-confirm | gateway-fail | card-submit */
+/** URL کامل callback بر پایهٔ هدرهای درخواست (دامنهٔ عمومی پشت Cloudflare) */
+function originOf(req: Request): string {
+  const proto = req.headers.get('x-forwarded-proto') || 'https';
+  const host = req.headers.get('x-forwarded-host') || req.headers.get('host');
+  return host ? `${proto}://${host}` : new URL(req.url).origin;
+}
+
+/** GET /api/payments — کانفیگ عمومی درگاه: واقعی یا شبیه‌سازی (برای انتخاب مسیر UI) */
+export async function GET() {
+  const cfg = pspConfig();
+  if (!cfg) return NextResponse.json({ ok: true, psp: null, simulated: true });
+  return NextResponse.json({
+    ok: true,
+    psp: cfg.provider,
+    pspTest: cfg.isTest,
+    label: pspLabel(cfg),
+    simulated: false,
+  });
+}
+
+/** POST /api/payments — پنج action: gateway-start | init | gateway-confirm | gateway-fail | card-submit */
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
+
+  const start = startSchema.safeParse(body);
+  if (start.success) {
+    const cfg = pspConfig();
+    if (!cfg) {
+      return NextResponse.json({ error: 'PSP_NOT_CONFIGURED', message: 'درگاه واقعی هنوز کانفیگ نشده — از درگاه داخلی استفاده کنید' }, { status: 503 });
+    }
+    const order = await db.order.findUnique({
+      where: { code: start.data.code },
+      include: { customer: true },
+    });
+    if (!order || order.customer.mobile !== start.data.mobile) {
+      return NextResponse.json({ error: 'NOT_FOUND', message: 'سفارش با این کد و موبایل یافت نشد' }, { status: 404 });
+    }
+    if (order.status !== ORDER_STATUS.PENDING_PAYMENT) {
+      return NextResponse.json({ error: 'NOT_PAYABLE', message: 'این سفارش در وضعیت قابل پرداخت نیست' }, { status: 400 });
+    }
+    const payment = await db.payment.create({
+      data: { orderId: order.id, method: 'GATEWAY', status: 'PENDING', amount: order.total },
+    });
+    try {
+      const cb = `${originOf(req)}/api/payments/callback?paymentId=${encodeURIComponent(payment.id)}`;
+      const started = await pspStart({
+        cfg,
+        amountToman: order.total,
+        callbackUrl: cb,
+        description: `پرداخت سفارش ${order.code} — چیزینی`,
+        orderId: payment.id,
+        mobile: order.customer.mobile,
+      });
+      return NextResponse.json({ ok: true, paymentId: payment.id, redirectUrl: started.redirectUrl, psp: cfg.provider, pspTest: cfg.isTest, label: pspLabel(cfg) });
+    } catch (err) {
+      await db.payment.update({ where: { id: payment.id }, data: { status: 'FAILED' } }).catch(() => {});
+      await logActivity('CUSTOMER', `آغاز پرداخت درگاه واقعی ${order.code} شکست خورد`, err instanceof Error ? err.message : 'خطای نامعلوم');
+      return NextResponse.json({ error: 'PSP_START_FAILED', message: 'ارتباط با درگاه پرداخت ناموفق بود — چند لحظه بعد تلاش کنید' }, { status: 502 });
+    }
+  }
 
   const init = initSchema.safeParse(body);
   if (init.success) {

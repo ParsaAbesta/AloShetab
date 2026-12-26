@@ -1,5 +1,5 @@
-// ─── پیام ۲۷ (بازسازی): لایهٔ موجودی و قیمت کالا — پلن v3 (پیام ۱۴) + گزارش روزانه
-// «فروش به گران‌ترین فروشگاه | خرید از ارزان‌ترین انبار | موجودی فقط از بروزترین استعلام»
+// ─── پلن مالی ۲٫۱ (پیام ۴۱): لایهٔ موجودی و قیمت کالا + گزارش روزانه
+// «قیمت فروش = میانهٔ فروشگاه‌های معتبر + حاشیهٔ شفاف ۵–۸٪ | موجودی فقط از بروزترین استعلام»
 import { db } from '@/lib/db';
 import { getSettings } from '@/lib/settings';
 import { queueReport, logActivity } from '@/lib/reports';
@@ -7,33 +7,47 @@ import { formatJalali, tehranDateKey } from '@/lib/jalali';
 import { HEAVY_GOODS_CATEGORIES } from '@/lib/constants';
 import { computeOfferPolicy } from '@/lib/policy';
 
-/** برچسب قاعدهٔ قیمت نسخهٔ v3 */
-export const PRICE_RULE_V3 = 'SELL=MAX(STORE) · STOCK=FRESHEST(WAREHOUSE) · BUY=MIN(WAREHOUSE)';
+/** برچسب قاعدهٔ قیمت — پلن ۲٫۱ */
+export const PRICE_RULE_V3 = 'SELL=MEDIAN(STORES)×(1+MARGIN) · STOCK=FRESHEST(WAREHOUSE)';
 
 /** پلن ۱۹ — قاعدهٔ قیمت میز کالا: فروش = مرجع بازار − ۱٬۰۰۰ تومان، فقط افزایش (گوه به بالا)
  *  مرجع بازار = قیمت مرجع ثبت‌شده (دیجی‌کالا/ترب و…) یا گران‌ترین فروشگاه فعال —
  *  هر‌کدام تازه‌تر/بزرگ‌تر ملاک است؛ قیمت نمایشی هرگز کاهش نمی‌یابد. */
-export const PRICE_RULE_MARKET_UNDERCUT = 'SELL=MAX(PRICE, MARKET_REF−UNDERCUT) · RATCHET-UP-ONLY · BUY=MIN(WAREHOUSE) · STOCK=FRESHEST(WAREHOUSE)';
+export const PRICE_RULE_MARKET_UNDERCUT = 'SELL=MEDIAN(STORES)×(1+MARGIN) · MARKET-FOLLOW · STOCK=FRESHEST(WAREHOUSE)';
 
 /** محاسبهٔ پایهٔ فروش کالا بر پایهٔ پلن ۱۹ — مشترک بین فهرست عمومی و صفحهٔ پرداخت
  *  تا قیمت نمایشی و قیمت تسویه هرگز اختلاف نداشته باشند.
  *  بازار مرجع: بزرگ‌ترینِ (قیمت مرجع تازه، گران‌ترین فروشگاه فعال) — بدون مرجع معتبر ← قیمت ثبت‌شده */
-export function goodsSellBase(
+export async function goodsSellBase(
   p: { price: number; refPrice: number | null; priceDate?: string | null; priceRule?: string | null },
-  policy: { sellBase: number | null },
-  cutoffJalali: string,
-  undercut: number
-): { base: number; rule: string; marketRef: number | null } {
+  policy: { sellBase: number | null; medianRef: number | null },
+  cutoffJalali: string
+): Promise<{ base: number; rule: string; marketRef: number | null; marginPct: number }> {
   const fresh = isPriceFresh(p.priceDate, cutoffJalali);
-  let marketRef = 0;
-  if (fresh && p.refPrice && p.refPrice > 0) marketRef = p.refPrice;
-  if (fresh && policy.sellBase && policy.sellBase > marketRef) marketRef = policy.sellBase;
-  if (marketRef <= 0) {
-    return { base: p.price, rule: p.priceRule || PRICE_RULE_MARKET_UNDERCUT, marketRef: null };
+  // پلن ۲٫۱ — قیمت فروش = میانهٔ فروشگاه‌های معتبر × (۱ + حاشیهٔ ۵–۸٪)؛ اگر سیاست
+  // مبتنی بر استعلام نداریم، مرجع ثبت‌شدهٔ کالا (refPrice) × حاشیه ملاک است؛ اگر
+  // هیچ مرجعی نیست، قیمت ثبت‌شدهٔ کالا (دستی/انبار) حفظ می‌شود. قیمت مثل مرجع،
+  // هر دو جهت نوسان بازار را دنبال می‌کند (بدون گوه به بالا و بدون «زیر مرجع»).
+  let marketRef: number | null = null;
+  let marginPct = 6;
+  try {
+    const { getSettings } = await import('@/lib/settings');
+    const s = await getSettings();
+    marginPct = Math.min(
+      Math.max(parseFloat(s.GOODS_MARGIN_PCT || '6') || 6, parseFloat(s.GOODS_MARGIN_PCT_MIN || '5') || 5),
+      parseFloat(s.GOODS_MARGIN_PCT_MAX || '8') || 8,
+    );
+  } catch { /* پیش‌فرض ۶٪ */ }
+  if (fresh && policy.sellBase && policy.sellBase > 0) {
+    marketRef = policy.medianRef ?? policy.sellBase;
+  } else if (fresh && p.refPrice && p.refPrice > 0) {
+    marketRef = p.refPrice;
   }
-  const target = roundPrice(marketRef - Math.max(0, undercut)); // مرجع − ۱٬۰۰۰ تومان
-  // گوه به بالا: فقط افزایش نسبت به قیمت نمایشی فعلی لحاظ می‌شود؛ کاهش هرگز
-  return { base: Math.max(p.price, target), rule: PRICE_RULE_MARKET_UNDERCUT, marketRef };
+  if (marketRef == null || marketRef <= 0) {
+    return { base: p.price, rule: p.priceRule || PRICE_RULE_MARKET_UNDERCUT, marketRef: null, marginPct };
+  }
+  const target = roundPrice(marketRef * (1 + marginPct / 100));
+  return { base: Math.max(1000, target), rule: PRICE_RULE_MARKET_UNDERCUT, marketRef, marginPct };
 }
 
 /** گیت تازگی — قیمت فقط بعد از مرز شمسی تنظیم‌شده معتبر است (مقایسهٔ رشته‌ای ۱۴۰۵/۰۸/۱۰) */
@@ -104,9 +118,10 @@ export async function generateDailyReport(actor = 'SYSTEM'): Promise<{ reportId?
   const ids = products.map((p) => p.id);
   const offers = ids.length ? await db.productOffer.findMany({ where: { productId: { in: ids }, active: true } }) : [];
 
-  const items: DailyReportItem[] = products.map((p) => {
+  const items: DailyReportItem[] = [];
+  for (const p of products) {
     const pos = offers.filter((o) => o.productId === p.id);
-    const policy = computeOfferPolicy(
+    const policy = await computeOfferPolicy(
       pos.map((o) => ({
         side: (o.side as 'STORE' | 'WAREHOUSE') ?? 'STORE',
         offeredPrice: o.offeredPrice,
@@ -117,11 +132,10 @@ export async function generateDailyReport(actor = 'SYSTEM'): Promise<{ reportId?
         active: o.active,
       }))
     );
-    // پلن ۱۹: پایهٔ فروش = مرجع بازار − ۱٬۰۰۰ تومان، فقط افزایش (گوه به بالا)
-    const undercut = Math.max(0, parseInt(s.GOODS_MARKET_UNDERCUT || '1000', 10) || 1000);
-    const gsb = goodsSellBase({ price: p.price, refPrice: p.refPrice, priceDate: p.priceDate }, policy, cutoff, undercut);
+    // پلن ۲٫۱: قیمت فروش = میانهٔ مرجع × (۱ + حاشیهٔ شفاف) — دنبال‌کنندهٔ بازار
+    const gsb = await goodsSellBase({ price: p.price, refPrice: p.refPrice, priceDate: p.priceDate }, policy, cutoff);
     const fresh = isPriceFresh(p.priceDate, cutoff);
-    return {
+    items.push({
       productId: p.id,
       title: p.nameFa,
       listPrice: gsb.base,
@@ -133,8 +147,8 @@ export async function generateDailyReport(actor = 'SYSTEM'): Promise<{ reportId?
       priceDate: p.priceDate ?? '',
       fresh,
       changed: gsb.base !== p.price,
-    };
-  });
+    });
+  }
 
   const dateShamsi = formatJalali(new Date(), 'fa');
   const report = await db.dailyPriceReport.create({
